@@ -79,6 +79,16 @@ export const AuthProvider = ({ children }) => {
     [user]
   );
 
+  const updateUserFields = useCallback(
+    async (fields = {}) => {
+      if (!user) return;
+      const updatedUser = { ...user, ...fields };
+      setUser(updatedUser);
+      await AsyncStorage.setItem("userData", JSON.stringify(updatedUser));
+    },
+    [user]
+  );
+
   const markEmailVerified = useCallback(async () => {
     if (!user) return;
     const updatedUser = { ...user, isEmailVerified: true };
@@ -115,6 +125,7 @@ export const AuthProvider = ({ children }) => {
         logout,
         deleteAccount,
         refreshUserProfile,
+        updateUserFields,
         markEmailVerified,
         refreshUserVerification,
         registerPushToken,

@@ -1,5 +1,5 @@
 import React from "react";
-import { View, Text, Pressable, StyleSheet } from "react-native";
+import { Text, Pressable, StyleSheet } from "react-native";
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -12,7 +12,7 @@ import { hapticSelect } from "../../utils/haptics";
 const Chip = ({
   label,
   icon,
-  tone = "cream", // 'yellow' | 'green' | 'purple' | 'blue' | 'cream' | 'danger'
+  tone = "cream", // 'yellow' | 'green' | 'purple' | 'blue' | 'cream' | 'danger' | 'white'
   selected = false,
   onPress,
   size = "md", // 'sm' | 'md'
@@ -25,12 +25,17 @@ const Chip = ({
     transform: [{ scale: scale.value }],
   }));
 
-  let bg = COLORS.surfaceMuted;
+  let bg = COLORS.surfaceSoft;
   let border = COLORS.border;
   let textColor = COLORS.inkSoft;
   let accent = COLORS.yellow;
 
-  if (tone === "danger") {
+  if (tone === "white") {
+    bg = COLORS.white;
+    border = COLORS.border;
+    textColor = COLORS.ink;
+    accent = COLORS.green;
+  } else if (tone === "danger") {
     bg = COLORS.dangerTint;
     border = COLORS.dangerBorder;
     textColor = COLORS.dangerEdge;
@@ -38,7 +43,7 @@ const Chip = ({
   } else if (selected) {
     const t = TONES[tone === "cream" ? "yellow" : tone] || TONES.yellow;
     bg = t.accent;
-    border = t.edge;
+    border = t.accent;
     textColor = tone === "cream" || tone === "yellow" ? COLORS.ink : COLORS.white;
     accent = COLORS.white;
   } else if (TONES[tone]) {
@@ -56,7 +61,6 @@ const Chip = ({
         {
           backgroundColor: bg,
           borderColor: border,
-          borderBottomWidth: isTappable ? 3 : 2,
         },
         animStyle,
         style,
@@ -84,7 +88,9 @@ const Chip = ({
     </Animated.View>
   );
 
-  if (!isTappable) return content;
+  if (!isTappable) {
+    return content;
+  }
 
   return (
     <Pressable
@@ -96,7 +102,7 @@ const Chip = ({
       }}
       onPress={() => {
         hapticSelect();
-        onPress();
+        onPress?.();
       }}
     >
       {content}
@@ -108,22 +114,21 @@ const styles = StyleSheet.create({
   chip: {
     flexDirection: "row",
     alignItems: "center",
-    alignSelf: "flex-start",
-    paddingHorizontal: 12,
-    paddingVertical: 6,
     borderRadius: RADII.pill,
-    borderWidth: 2,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
   },
   chipSm: {
-    paddingHorizontal: 9,
-    paddingVertical: 4,
+    paddingHorizontal: 11,
+    paddingVertical: 5,
   },
   label: {
-    fontFamily: FONTS.extraBold,
+    fontFamily: FONTS.bold,
     fontSize: 13,
   },
   labelSm: {
-    fontSize: 11,
+    fontSize: 11.5,
   },
 });
 

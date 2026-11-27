@@ -6,6 +6,7 @@ import {
   Button,
   DecoCard,
   Chip,
+  AmbientGlowBackdrop,
   StaggerItem,
 } from "../../components/ui";
 import SuxessIllustration from "../../components/icons/SuxessIllustration";
@@ -13,6 +14,7 @@ import SuxessIllustration from "../../components/icons/SuxessIllustration";
 const WelcomeScreen = ({ navigation }) => {
   return (
     <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
+      <AmbientGlowBackdrop tone="yellow" height={280} />
       <View style={styles.topBody}>
         <StaggerItem index={0}>
           <View style={styles.brandRow}>

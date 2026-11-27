@@ -17,11 +17,11 @@ import Animated, {
   useAnimatedStyle,
   withSpring,
 } from "react-native-reanimated";
-import { COLORS, FONTS, RADII, SPACE, TYPE, SPRINGS, EDGE_DEPTH } from "../../theme/tokens";
+import { COLORS, FONTS, RADII, SPACE, TYPE, SPRINGS } from "../../theme/tokens";
 import { AuthContext } from "../../context/AuthContext";
 import api from "../../services/api";
 import { ChatScreenSkeleton } from "../../components/SkeletonLoader";
-import { Avatar, Card, EmptyState } from "../../components/ui";
+import { Avatar, EmptyState } from "../../components/ui";
 import SuxessIcon from "../../components/icons/SuxessIcon";
 import { hapticTap } from "../../utils/haptics";
 
@@ -34,7 +34,7 @@ const ChatScreen = ({ navigation }) => {
   const [newMessage, setNewMessage] = useState("");
   const [loading, setLoading] = useState(true);
   const [androidKbHeight, setAndroidKbHeight] = useState(0);
-  const sendPressed = useSharedValue(0);
+  const sendScale = useSharedValue(1);
 
   useEffect(() => {
     if (Platform.OS !== "android") return;
@@ -80,11 +80,8 @@ const ChatScreen = ({ navigation }) => {
     }
   };
 
-  const sendFaceStyle = useAnimatedStyle(() => ({
-    transform: [
-      { translateY: sendPressed.value * EDGE_DEPTH },
-      { scale: 1 - sendPressed.value * 0.03 },
-    ],
+  const sendAnimStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: sendScale.value }],
   }));
 
   const canSend = newMessage.trim().length > 0;
@@ -92,14 +89,16 @@ const ChatScreen = ({ navigation }) => {
   return (
     <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
       <View style={styles.header}>
-        <Card
-          onPress={() => navigation.goBack()}
-          padding={8}
-          radius={12}
-          style={styles.backBtn}
+        <Pressable
+          onPress={() => {
+            hapticTap();
+            navigation.goBack();
+          }}
+          style={styles.backCircle}
+          hitSlop={8}
         >
           <SuxessIcon name="arrow-left" size={18} color={COLORS.ink} />
-        </Card>
+        </Pressable>
 
         <View style={styles.headerCenter}>
           <Avatar name={otherUserName || "Match"} size={36} verified />
@@ -111,7 +110,7 @@ const ChatScreen = ({ navigation }) => {
           </View>
         </View>
 
-        <View style={{ width: 42 }} />
+        <View style={{ width: 40 }} />
       </View>
 
       <KeyboardAvoidingView
@@ -129,7 +128,7 @@ const ChatScreen = ({ navigation }) => {
           <View style={styles.emptyWrap}>
             <EmptyState
               illustration="empty-chat"
-              tone="yellow"
+              tone="cream"
               title="Say Hello!"
               subtitle="Coordinate lesson times, study materials, and goals directly here."
             />
@@ -151,7 +150,14 @@ const ChatScreen = ({ navigation }) => {
                     isMine ? styles.myMessage : styles.theirMessage,
                   ]}
                 >
-                  <Text style={styles.messageText}>{item.body}</Text>
+                  <Text
+                    style={[
+                      styles.messageText,
+                      isMine && { color: COLORS.white },
+                    ]}
+                  >
+                    {item.body}
+                  </Text>
                 </View>
               );
             }}
@@ -160,54 +166,45 @@ const ChatScreen = ({ navigation }) => {
           />
         )}
 
+        {/* Fluentify Capsule Chat Input Bar (Image 3 right phone) */}
         <View style={styles.inputBar}>
-          <TextInput
-            style={styles.input}
-            value={newMessage}
-            onChangeText={setNewMessage}
-            placeholder="Write a message..."
-            placeholderTextColor={COLORS.placeholder}
-            multiline
-            cursorColor={COLORS.ink}
-          />
-
-          <View style={styles.sendOuter}>
-            <View
-              style={[
-                styles.sendEdge,
-                {
-                  backgroundColor: canSend
-                    ? COLORS.yellowEdge
-                    : COLORS.borderStrong,
-                },
-              ]}
+          <View style={styles.inputPill}>
+            <TextInput
+              style={styles.input}
+              value={newMessage}
+              onChangeText={setNewMessage}
+              placeholder="Write a message..."
+              placeholderTextColor={COLORS.placeholder}
+              multiline
+              cursorColor={COLORS.ink}
             />
+
             <Pressable
               disabled={!canSend}
               onPressIn={() => {
-                if (canSend) sendPressed.value = withSpring(1, SPRINGS.snappy);
+                if (canSend) sendScale.value = withSpring(0.92, SPRINGS.snappy);
               }}
               onPressOut={() => {
-                sendPressed.value = withSpring(0, SPRINGS.snappy);
+                sendScale.value = withSpring(1, SPRINGS.snappy);
               }}
               onPress={handleSend}
             >
               <Animated.View
                 style={[
-                  styles.sendFace,
+                  styles.sendCircle,
                   {
                     backgroundColor: canSend
-                      ? COLORS.yellow
+                      ? COLORS.green
                       : COLORS.surfaceMuted,
                   },
-                  sendFaceStyle,
+                  sendAnimStyle,
                 ]}
               >
                 <SuxessIcon
                   name="send"
-                  size={18}
-                  color={canSend ? COLORS.ink : COLORS.placeholder}
-                  accentColor={COLORS.white}
+                  size={16}
+                  color={canSend ? COLORS.white : COLORS.placeholder}
+                  accentColor={COLORS.yellow}
                 />
               </Animated.View>
             </Pressable>
@@ -228,13 +225,16 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: SPACE.md,
-    paddingVertical: SPACE.sm,
-    borderBottomWidth: 2,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
     borderBottomColor: COLORS.border,
     backgroundColor: COLORS.surface,
   },
-  backBtn: {
-    width: 42,
+  backCircle: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: COLORS.surfaceSoft,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -247,14 +247,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACE.xs,
   },
   headerTitle: {
-    fontFamily: FONTS.black,
+    fontFamily: FONTS.extraBold,
     fontSize: 16,
     color: COLORS.ink,
   },
   headerSubtitle: {
     ...TYPE.overline,
     fontSize: 10,
-    color: COLORS.greenEdge,
+    color: COLORS.green,
   },
   keyboardAvoidingView: {
     flex: 1,
@@ -268,73 +268,61 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACE.md,
     paddingVertical: SPACE.md,
   },
-  // Static bubbles follow the flat 2px solid border rule (no shadow, no 3D lip)
   messageBubble: {
     paddingVertical: 11,
-    paddingHorizontal: 15,
-    borderRadius: RADII.lg,
+    paddingHorizontal: 16,
+    borderRadius: 20,
     maxWidth: "80%",
     marginBottom: 8,
-    borderWidth: 2,
   },
   myMessage: {
-    backgroundColor: COLORS.yellowTint,
-    borderColor: COLORS.yellowBorder,
+    backgroundColor: COLORS.green,
     alignSelf: "flex-end",
     borderBottomRightRadius: 6,
   },
   theirMessage: {
     backgroundColor: COLORS.surface,
+    borderWidth: 1,
     borderColor: COLORS.border,
     alignSelf: "flex-start",
     borderBottomLeftRadius: 6,
   },
   messageText: {
-    fontFamily: FONTS.bold,
+    fontFamily: FONTS.body,
     fontSize: 15,
     color: COLORS.ink,
     lineHeight: 21,
   },
   inputBar: {
-    flexDirection: "row",
-    alignItems: "flex-end",
     paddingHorizontal: SPACE.md,
     paddingVertical: 10,
-    borderTopWidth: 2,
-    borderTopColor: COLORS.border,
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.cream,
+  },
+  inputPill: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    backgroundColor: COLORS.white,
+    borderRadius: 28,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    paddingLeft: 18,
+    paddingRight: 6,
+    paddingVertical: 6,
   },
   input: {
     flex: 1,
-    minHeight: 48,
-    maxHeight: 104,
-    backgroundColor: COLORS.cream,
-    borderRadius: RADII.md,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    marginRight: 10,
-    fontFamily: FONTS.bold,
+    minHeight: 38,
+    maxHeight: 100,
+    fontFamily: FONTS.body,
     fontSize: 15,
     color: COLORS.ink,
-    borderWidth: 2,
-    borderColor: COLORS.border,
+    paddingVertical: 8,
+    marginRight: 8,
   },
-  sendOuter: {
-    position: "relative",
-    paddingBottom: EDGE_DEPTH,
-  },
-  sendEdge: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    top: EDGE_DEPTH,
-    bottom: 0,
-    borderRadius: RADII.sm,
-  },
-  sendFace: {
-    width: 48,
-    height: 48,
-    borderRadius: RADII.sm,
+  sendCircle: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: "center",
     justifyContent: "center",
   },

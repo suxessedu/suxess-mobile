@@ -3,11 +3,13 @@ import {
   View,
   Text,
   StyleSheet,
+  ScrollView,
   RefreshControl,
   Pressable,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
+import Svg, { Path } from "react-native-svg";
 import Animated, {
   useSharedValue,
   useAnimatedScrollHandler,
@@ -16,6 +18,7 @@ import { AuthContext } from "../../context/AuthContext";
 import { COLORS, FONTS, RADII, SPACE, TYPE } from "../../theme/tokens";
 import api from "../../services/api";
 import RequestCard from "../../components/RequestCard";
+import TutorProfileSheet from "../../components/TutorProfileSheet";
 import { HomeScreenSkeleton } from "../../components/SkeletonLoader";
 import {
   Avatar,
@@ -26,16 +29,11 @@ import {
   StaggerItem,
   SparklineKpiGrid,
   WeeklyActivityChart,
+  NotificationBellPill,
+  AmbientGlowBackdrop,
 } from "../../components/ui";
 import SuxessIcon from "../../components/icons/SuxessIcon";
 import { hapticTap } from "../../utils/haptics";
-
-const QUICK_SUBJECTS = [
-  { label: "Mathematics", icon: "maths" },
-  { label: "English", icon: "english" },
-  { label: "WAEC / JAMB", icon: "exam-prep" },
-  { label: "Coding", icon: "coding" },
-];
 
 function buildFallbackParentCards(kpis = []) {
   const active = kpis[0]?.value || 0;
@@ -57,7 +55,7 @@ function buildFallbackParentCards(kpis = []) {
       key: "matched",
       label: "Active Tutors",
       value: matched,
-      badge: matched > 0 ? "Live Match" : "Ready",
+      badge: matched > 0 ? "Live" : "Ready",
       tone: "yellow",
       points: [1, 2, 1.8, 2.5, 2.2, 3, Math.max(1.5, matched + 1.5)],
     },
@@ -65,15 +63,15 @@ function buildFallbackParentCards(kpis = []) {
       key: "requests",
       label: "Open Requests",
       value: active,
-      badge: active > 0 ? "In Queue" : "Clear",
+      badge: active > 0 ? "Matching" : "Clear",
       tone: "purple",
       points: [1, 1.4, 2, 1.5, 2.2, 1.9, Math.max(1.2, active + 1)],
     },
     {
       key: "completed",
-      label: "Milestones Done",
+      label: "Milestones",
       value: completed,
-      badge: "Completed",
+      badge: "Sessions",
       tone: "blue",
       points: [1, 1.6, 2.1, 2.4, 2.8, 3.2, Math.max(1.8, completed + 1.5)],
     },
@@ -123,7 +121,51 @@ function buildFallbackTeacherCards(kpis = []) {
   ];
 }
 
-const ParentHomeContent = ({ user, navigation, data, scrollY }) => {
+/**
+ * Bold Fluentify Promo Card ('Talk Your Way to Fluency' pattern from Image 3)
+ */
+const SwirlPromoCard = ({ eyebrow, title, subtitle, bg, textColor = COLORS.white, onPress }) => (
+  <Pressable
+    onPress={() => {
+      hapticTap();
+      onPress?.();
+    }}
+    style={[styles.swirlCard, { backgroundColor: bg }]}
+  >
+    <Svg width={130} height={120} viewBox="0 0 130 120" style={styles.swirlSvg}>
+      <Path
+        d="M36 4C68 8 90 32 82 54C75 72 50 70 50 52C50 34 80 26 108 46C126 60 128 92 112 116"
+        stroke={COLORS.white}
+        strokeWidth="6.5"
+        strokeLinecap="round"
+        fill="none"
+        opacity={0.22}
+      />
+    </Svg>
+
+    <Text style={[styles.swirlEyebrow, { color: textColor, opacity: 0.78 }]}>
+      {eyebrow}
+    </Text>
+    <Text style={[styles.swirlTitle, { color: textColor }]}>{title}</Text>
+    <Text style={[styles.swirlSubtitle, { color: textColor, opacity: 0.88 }]}>
+      {subtitle}
+    </Text>
+
+    <View style={styles.swirlBottom}>
+      <View style={styles.swirlArrowCircle}>
+        <SuxessIcon name="arrow-up-right" size={18} color={bg} />
+      </View>
+    </View>
+  </Pressable>
+);
+
+const ParentHomeContent = ({
+  user,
+  navigation,
+  data,
+  scrollY,
+  onSelectFeaturedTutor,
+}) => {
   const isVerified = user?.verificationStatus === "Verified";
   const isPending = user?.verificationStatus === "Pending";
 
@@ -139,13 +181,80 @@ const ParentHomeContent = ({ user, navigation, data, scrollY }) => {
     bars: [],
   };
 
+  const featuredTutors = Array.isArray(data.featuredTutors)
+    ? data.featuredTutors
+    : [];
+
   return (
     <>
+      {/* Deen Connect Pill Search Bar */}
+      <StaggerItem index={0}>
+        <Pressable
+          onPress={() => {
+            hapticTap();
+            navigation.navigate("Tutors");
+          }}
+          style={styles.searchTriggerPill}
+        >
+          <SuxessIcon
+            name="search"
+            size={18}
+            color={COLORS.inkMuted}
+            accentColor={COLORS.yellow}
+          />
+          <Text style={styles.searchPlaceholder}>
+            Find a verified tutor or subject...
+          </Text>
+        </Pressable>
+      </StaggerItem>
+
+      {/* Deen Connect Featured Tutors Circular Photo Strip */}
+      {featuredTutors.length > 0 && (
+        <StaggerItem index={1}>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>Featured Tutors</Text>
+            <Pressable
+              onPress={() => navigation.navigate("Tutors")}
+              hitSlop={8}
+            >
+              <Text style={styles.seeAllLink}>See All</Text>
+            </Pressable>
+          </View>
+
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.featuredStrip}
+          >
+            {featuredTutors.map((tutor) => (
+              <Pressable
+                key={tutor.id}
+                onPress={() => {
+                  hapticTap();
+                  onSelectFeaturedTutor(tutor);
+                }}
+                style={styles.featuredItem}
+              >
+                <Avatar
+                  name={tutor.name}
+                  uri={tutor.avatarUrl}
+                  size={62}
+                  verified
+                />
+                <Text style={styles.featuredName} numberOfLines={1}>
+                  {(tutor.name || "").split(" ")[0]}
+                </Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+        </StaggerItem>
+      )}
+
       {!isVerified && (
-        <StaggerItem index={0}>
+        <StaggerItem index={2}>
           <StepPath
-            title="Account Safety Path"
-            actionLabel={isPending ? "In Review" : "Verify Now"}
+            title="Complete Safety Verification"
+            actionLabel={isPending ? "In Review" : "Verify"}
             onPress={
               isPending ? undefined : () => navigation.navigate("Verification")
             }
@@ -167,51 +276,34 @@ const ParentHomeContent = ({ user, navigation, data, scrollY }) => {
         </StaggerItem>
       )}
 
-      <StaggerItem index={1}>
+      {/* Fluentify Diagonal-Hatched Main CTA Card */}
+      <StaggerItem index={3}>
         <DecoCard tone="yellow" scrollY={scrollY} style={styles.heroCard}>
-          <Text style={styles.heroOverline}>PARENT MARKETPLACE</Text>
-          <Text style={styles.heroTitle}>Find a Tutor Who Clicks</Text>
-          <Text style={styles.heroSub}>
-            Tell Koko your child's subject and goals—get matched with vetted home or online tutors in minutes.
-          </Text>
-
-          <View style={styles.quickChipsRow}>
-            {QUICK_SUBJECTS.map((s) => (
-              <Chip
-                key={s.label}
-                label={s.label}
-                icon={s.icon}
-                tone="cream"
-                size="sm"
-                onPress={() => navigation.navigate("RequestTutor")}
-              />
-            ))}
+          <View style={styles.heroTopRow}>
+            <Chip label="Personalized Match" tone="white" size="sm" />
           </View>
-
+          <Text style={styles.heroTitle}>Request a Specialist Tutor</Text>
+          <Text style={styles.heroSub}>
+            Share your child's grade, subjects, and schedule—Koko shortlists vetted educators in minutes.
+          </Text>
           <Button
-            title="Find a Tutor"
-            icon={
-              <SuxessIcon
-                name="search"
-                size={18}
-                color={COLORS.ink}
-                accentColor={COLORS.white}
-              />
-            }
+            title="Start Tutor Request"
+            variant="green"
             onPress={() => navigation.navigate("RequestTutor")}
             style={{ marginTop: SPACE.sm }}
           />
         </DecoCard>
       </StaggerItem>
 
-      <StaggerItem index={2}>
+      {/* Bento Sparkline KPIs */}
+      <StaggerItem index={4}>
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Learning Pulse</Text>
+          <Text style={styles.sectionTitle}>Learning Analytics</Text>
           <Pressable
             onPress={() => navigation.navigate("My Requests")}
             hitSlop={8}
           >
-            <Text style={styles.seeAllLink}>Details</Text>
+            <Text style={styles.seeAllLink}>Bookings</Text>
           </Pressable>
         </View>
 
@@ -219,9 +311,7 @@ const ParentHomeContent = ({ user, navigation, data, scrollY }) => {
           cards={cards}
           onCardPress={() => navigation.navigate("My Requests")}
         />
-      </StaggerItem>
 
-      <StaggerItem index={3}>
         <WeeklyActivityChart
           title={weekly.title || "Weekly Study Hours"}
           total={weekly.total || 0}
@@ -231,14 +321,14 @@ const ParentHomeContent = ({ user, navigation, data, scrollY }) => {
       </StaggerItem>
 
       {data.latestItem && (
-        <StaggerItem index={4}>
+        <StaggerItem index={5}>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Current Lesson</Text>
+            <Text style={styles.sectionTitle}>Current Booking</Text>
             <Pressable
               onPress={() => navigation.navigate("My Requests")}
               hitSlop={8}
             >
-              <Text style={styles.seeAllLink}>See All</Text>
+              <Text style={styles.seeAllLink}>All</Text>
             </Pressable>
           </View>
           <RequestCard
@@ -246,7 +336,7 @@ const ParentHomeContent = ({ user, navigation, data, scrollY }) => {
             level={data.latestItem.level}
             status={
               data.latestItem.status === "Pending"
-                ? "Matching"
+                ? "In Progress"
                 : data.latestItem.status
             }
             submittedTime={data.latestItem.submittedTime}
@@ -260,56 +350,16 @@ const ParentHomeContent = ({ user, navigation, data, scrollY }) => {
       )}
 
       {!user?.isPremium && (
-        <StaggerItem index={5}>
-          <DecoCard
-            tone="purple"
-            scrollY={scrollY}
+        <StaggerItem index={6}>
+          <SwirlPromoCard
+            eyebrow="SUXESS ASSURED"
+            title={"Priority Tutor Vetting\n& Advisor Support"}
+            subtitle="1-on-1 academic advisor + instant free tutor replacement guarantee."
+            bg={COLORS.purple}
             onPress={() => navigation.navigate("ContactAdmin")}
-            style={styles.premiumCard}
-          >
-            <View style={styles.premiumTopRow}>
-              <View style={styles.crownBadge}>
-                <SuxessIcon
-                  name="crown"
-                  size={20}
-                  color={COLORS.white}
-                  accentColor={COLORS.yellow}
-                />
-              </View>
-              <Chip label="SUXESS ASSURED" tone="purple" size="sm" />
-            </View>
-            <Text style={styles.premiumTitle}>Priority Tutor Vetting</Text>
-            <Text style={styles.premiumBody}>
-              Get a dedicated academic advisor, hand-screened senior examiners, and instant free replacement guarantee.
-            </Text>
-            <View style={styles.perkRow}>
-              <Chip label="1-on-1 Advisor" icon="shield" tone="cream" size="sm" />
-              <Chip label="Free Tutor Swap" icon="check" tone="cream" size="sm" />
-            </View>
-          </DecoCard>
+          />
         </StaggerItem>
       )}
-
-      <StaggerItem index={6}>
-        <Pressable
-          onPress={() => {
-            hapticTap();
-            navigation.navigate("NewsList");
-          }}
-          style={styles.newsStrip}
-        >
-          <SuxessIcon
-            name="news"
-            size={20}
-            color={COLORS.blueEdge}
-            accentColor={COLORS.yellow}
-          />
-          <Text style={styles.newsStripText} numberOfLines={1}>
-            WAEC / JAMB study guides & platform news
-          </Text>
-          <SuxessIcon name="chevron-right" size={16} color={COLORS.blueEdge} />
-        </Pressable>
-      </StaggerItem>
     </>
   );
 };
@@ -332,51 +382,66 @@ const TeacherHomeContent = ({ user, navigation, data, scrollY }) => {
       {!user?.profileComplete && (
         <StaggerItem index={0}>
           <StepPath
-            title="Finish Tutor Setup"
-            actionLabel="Complete"
+            title="Complete Tutor Profile"
+            actionLabel="Setup"
             onPress={() => navigation.navigate("TeacherOnboarding")}
             style={{ marginBottom: SPACE.md }}
             steps={[
               { label: "Verified", icon: "check", state: "done" },
-              { label: "Subjects & Bank", icon: "tutor", state: "active" },
-              { label: "Accept Jobs", icon: "star", state: "locked" },
+              { label: "Photo & Bio", icon: "tutor", state: "active" },
+              { label: "Live Directory", icon: "star", state: "locked" },
             ]}
           />
         </StaggerItem>
       )}
 
-      <StaggerItem index={1}>
+      {!user?.avatarUrl && user?.profileComplete && (
+        <StaggerItem index={1}>
+          <DecoCard
+            tone="green"
+            onPress={() => navigation.navigate("TeacherOnboarding")}
+            style={{ marginBottom: SPACE.md }}
+          >
+            <Chip
+              label="STAND OUT TO PARENTS"
+              tone="white"
+              size="sm"
+              style={{ alignSelf: "flex-start", marginBottom: 8 }}
+            />
+            <Text style={styles.heroTitle}>Add Your Portrait Photo</Text>
+            <Text style={styles.heroSub}>
+              Tutors with a friendly portrait photo get shortlisted faster in the Parents directory.
+            </Text>
+          </DecoCard>
+        </StaggerItem>
+      )}
+
+      <StaggerItem index={2}>
         <DecoCard tone="blue" scrollY={scrollY} style={styles.heroCard}>
-          <Text style={styles.heroOverline}>EDUCATOR WORKSPACE</Text>
+          <View style={styles.heroTopRow}>
+            <Chip label="Educator Hub" tone="white" size="sm" />
+          </View>
           <Text style={styles.heroTitle}>Explore Open Student Requests</Text>
           <Text style={styles.heroSub}>
-            Flip through verified family requests looking for online or home lessons in your specialist subjects.
+            Scan verified family requests looking for online or home lessons in your specialist subjects.
           </Text>
           <Button
-            title="Scan Student Requests"
+            title="Explore Student Requests"
             variant="blue"
-            icon={
-              <SuxessIcon
-                name="search"
-                size={18}
-                color={COLORS.white}
-                accentColor={COLORS.yellow}
-              />
-            }
             onPress={() => navigation.navigate("Browse")}
             style={{ marginTop: SPACE.sm }}
           />
         </DecoCard>
       </StaggerItem>
 
-      <StaggerItem index={2}>
+      <StaggerItem index={3}>
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Educator Metrics</Text>
+          <Text style={styles.sectionTitle}>Educator Analytics</Text>
           <Pressable
             onPress={() => navigation.navigate("My Requests")}
             hitSlop={8}
           >
-            <Text style={styles.seeAllLink}>My Lessons</Text>
+            <Text style={styles.seeAllLink}>Bookings</Text>
           </Pressable>
         </View>
 
@@ -386,9 +451,7 @@ const TeacherHomeContent = ({ user, navigation, data, scrollY }) => {
             navigation.navigate(item.key === "open" ? "Browse" : "My Requests")
           }
         />
-      </StaggerItem>
 
-      <StaggerItem index={3}>
         <WeeklyActivityChart
           title={weekly.title || "Teaching Activity"}
           total={weekly.total || 0}
@@ -400,12 +463,12 @@ const TeacherHomeContent = ({ user, navigation, data, scrollY }) => {
       {data.latestItem && (
         <StaggerItem index={4}>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Active Assignment</Text>
+            <Text style={styles.sectionTitle}>Active Student</Text>
             <Pressable
               onPress={() => navigation.navigate("My Requests")}
               hitSlop={8}
             >
-              <Text style={styles.seeAllLink}>All Lessons</Text>
+              <Text style={styles.seeAllLink}>All</Text>
             </Pressable>
           </View>
           <RequestCard
@@ -423,46 +486,13 @@ const TeacherHomeContent = ({ user, navigation, data, scrollY }) => {
       )}
 
       <StaggerItem index={5}>
-        <DecoCard
-          tone="green"
-          scrollY={scrollY}
+        <SwirlPromoCard
+          eyebrow="PUBLIC TUTOR CARD"
+          title={"Update Subjects,\nPhoto & Payouts"}
+          subtitle="Keep your profile card sharp so parents book you directly."
+          bg={COLORS.green}
           onPress={() => navigation.navigate("TeacherOnboarding")}
-          style={styles.premiumCard}
-        >
-          <View style={styles.premiumTopRow}>
-            <Chip
-              label="TUTOR PROFILE & PAYOUTS"
-              icon="wallet"
-              tone="green"
-              size="sm"
-            />
-          </View>
-          <Text style={styles.premiumTitle}>Keep Your Subjects & Rates Sharp</Text>
-          <Text style={styles.premiumBody}>
-            Update your teaching mode, travel radius, or bank payout details anytime to boost match accuracy.
-          </Text>
-        </DecoCard>
-      </StaggerItem>
-
-      <StaggerItem index={6}>
-        <Pressable
-          onPress={() => {
-            hapticTap();
-            navigation.navigate("NewsList");
-          }}
-          style={styles.newsStrip}
-        >
-          <SuxessIcon
-            name="news"
-            size={20}
-            color={COLORS.blueEdge}
-            accentColor={COLORS.yellow}
-          />
-          <Text style={styles.newsStripText} numberOfLines={1}>
-            Educator announcements & exam updates
-          </Text>
-          <SuxessIcon name="chevron-right" size={16} color={COLORS.blueEdge} />
-        </Pressable>
+        />
       </StaggerItem>
     </>
   );
@@ -475,6 +505,7 @@ const HomeTab = () => {
 
   const [dashboardData, setDashboardData] = useState({
     kpis: [],
+    featuredTutors: [],
     analyticsCards: [],
     weeklyChart: null,
     latestItem: null,
@@ -482,6 +513,7 @@ const HomeTab = () => {
     unreadNewsCount: 0,
   });
   const [isLoading, setIsLoading] = useState(true);
+  const [previewTutor, setPreviewTutor] = useState(null);
 
   const fetchData = useCallback(() => {
     const loadData = async () => {
@@ -511,46 +543,8 @@ const HomeTab = () => {
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
-      <View style={styles.hudBar}>
-        <Pressable
-          style={styles.profileCluster}
-          onPress={() => {
-            hapticTap();
-            navigation.navigate("Account");
-          }}
-        >
-          <Avatar
-            name={user?.fullName}
-            size={42}
-            verified={user?.verificationStatus === "Verified"}
-          />
-          <View style={{ flexShrink: 1 }}>
-            <Text style={styles.greetingSub}>
-              {isParent ? "PARENT PORTAL" : "TUTOR PORTAL"}
-            </Text>
-            <Text style={styles.hudName} numberOfLines={1}>
-              Hi, {firstName}
-            </Text>
-          </View>
-        </Pressable>
-
-        <View style={styles.hudRight}>
-          <Chip
-            label={String(dashboardData.unreadNewsCount || 0)}
-            icon="news"
-            tone="blue"
-            size="sm"
-            onPress={() => navigation.navigate("NewsList")}
-          />
-          <Chip
-            label={String(dashboardData.unreadCount || 0)}
-            icon="notifications"
-            tone="yellow"
-            size="sm"
-            onPress={() => navigation.navigate("Notifications")}
-          />
-        </View>
-      </View>
+      {/* Soft Airy Brand Wash Backdrop (Image 2 & Image 3) */}
+      <AmbientGlowBackdrop tone={isParent ? "yellow" : "blue"} height={245} />
 
       <Animated.ScrollView
         onScroll={scrollHandler}
@@ -561,12 +555,50 @@ const HomeTab = () => {
           <RefreshControl
             refreshing={isLoading && dashboardData.kpis.length > 0}
             onRefresh={fetchData}
-            tintColor={COLORS.yellowEdge}
-            colors={[COLORS.yellowEdge, COLORS.green]}
+            tintColor={COLORS.green}
+            colors={[COLORS.green, COLORS.yellowEdge]}
             progressBackgroundColor={COLORS.surface}
           />
         }
       >
+        {/* Top Header Row: Avatar + Brand on left, Image 2 Conjoined Notification Pill on right */}
+        <View style={styles.topUtilityRow}>
+          <Pressable
+            onPress={() => {
+              hapticTap();
+              navigation.navigate("Account");
+            }}
+            style={styles.brandLeft}
+          >
+            <Avatar
+              name={user?.fullName}
+              uri={user?.avatarUrl}
+              size={40}
+              verified={user?.verificationStatus === "Verified"}
+            />
+            <Text style={styles.brandWordmark}>Suxess</Text>
+          </Pressable>
+
+          <NotificationBellPill
+            unreadCount={dashboardData.unreadCount || 0}
+            unreadNewsCount={dashboardData.unreadNewsCount || 0}
+            onPressNotifications={() => navigation.navigate("Notifications")}
+            onPressMenu={() => navigation.navigate("NewsList")}
+          />
+        </View>
+
+        {/* Image 2 Editorial Greeting */}
+        <View style={styles.greetingBlock}>
+          <Text style={styles.greetingLine}>
+            Hi, <Text style={styles.greetingBold}>{firstName}</Text>
+          </Text>
+          <Text style={styles.greetingSubtitle}>
+            {isParent
+              ? "Your verified tutor marketplace, always here."
+              : "Your verified teaching workspace, always ready."}
+          </Text>
+        </View>
+
         {isLoading && !dashboardData.kpis.length ? (
           <HomeScreenSkeleton />
         ) : isParent ? (
@@ -575,6 +607,7 @@ const HomeTab = () => {
             navigation={navigation}
             data={dashboardData}
             scrollY={scrollY}
+            onSelectFeaturedTutor={setPreviewTutor}
           />
         ) : (
           <TeacherHomeContent
@@ -585,6 +618,17 @@ const HomeTab = () => {
           />
         )}
       </Animated.ScrollView>
+
+      <TutorProfileSheet
+        visible={!!previewTutor}
+        tutor={previewTutor}
+        onClose={() => setPreviewTutor(null)}
+        ctaLabel="Book This Tutor"
+        onPressCta={(tutor) => {
+          setPreviewTutor(null);
+          navigation.navigate("RequestTutor", { preselectedTutor: tutor });
+        }}
+      />
     </SafeAreaView>
   );
 };
@@ -594,126 +638,150 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.cream,
   },
-  hudBar: {
+  scrollContent: {
+    paddingHorizontal: SPACE.md,
+    paddingTop: SPACE.xs,
+    paddingBottom: SPACE.xxl,
+  },
+  topUtilityRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: SPACE.md,
-    paddingVertical: 10,
-    backgroundColor: COLORS.surface,
-    borderBottomWidth: 2,
-    borderBottomColor: COLORS.border,
+    marginBottom: SPACE.md,
   },
-  profileCluster: {
+  brandLeft: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    flex: 1,
-    marginRight: SPACE.xs,
   },
-  greetingSub: {
-    ...TYPE.overline,
-    fontSize: 10,
-  },
-  hudName: {
-    fontFamily: FONTS.black,
-    fontSize: 19,
+  brandWordmark: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 18,
     color: COLORS.ink,
-    lineHeight: 22,
   },
-  hudRight: {
+  greetingBlock: {
+    marginBottom: SPACE.md,
+    paddingHorizontal: 2,
+  },
+  greetingLine: {
+    fontFamily: FONTS.body,
+    fontSize: 30,
+    lineHeight: 36,
+    color: COLORS.inkMuted,
+  },
+  greetingBold: {
+    fontFamily: FONTS.extraBold,
+    color: COLORS.ink,
+  },
+  greetingSubtitle: {
+    fontFamily: FONTS.body,
+    fontSize: 15.5,
+    color: COLORS.inkSoft,
+    marginTop: 2,
+  },
+  searchTriggerPill: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: 10,
+    backgroundColor: COLORS.white,
+    borderRadius: RADII.pill,
+    height: 50,
+    paddingHorizontal: 18,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    marginBottom: SPACE.md,
   },
-  scrollContent: {
-    padding: SPACE.md,
-    paddingBottom: SPACE.xxl,
+  searchPlaceholder: {
+    fontFamily: FONTS.body,
+    fontSize: 14.5,
+    color: COLORS.placeholder,
+  },
+  featuredStrip: {
+    gap: 14,
+    paddingBottom: SPACE.md,
+    paddingHorizontal: 2,
+  },
+  featuredItem: {
+    alignItems: "center",
+    width: 68,
+  },
+  featuredName: {
+    fontFamily: FONTS.bold,
+    fontSize: 12.5,
+    color: COLORS.ink,
+    marginTop: 6,
+    textAlign: "center",
   },
   heroCard: {
     marginBottom: SPACE.md,
   },
-  heroOverline: {
-    ...TYPE.overline,
-    marginBottom: 4,
+  heroTopRow: {
+    flexDirection: "row",
+    marginBottom: SPACE.xs,
   },
   heroTitle: {
     ...TYPE.h1,
-    marginBottom: 6,
+    marginBottom: 4,
   },
   heroSub: {
     ...TYPE.body,
-    marginBottom: SPACE.sm,
-  },
-  quickChipsRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 6,
-    marginBottom: 4,
+    fontSize: 14.5,
   },
   sectionHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     marginBottom: SPACE.xs,
-    marginTop: 2,
+    marginTop: 4,
   },
   sectionTitle: {
     ...TYPE.h2,
   },
   seeAllLink: {
-    fontFamily: FONTS.black,
-    fontSize: 13,
-    color: COLORS.blueEdge,
+    fontFamily: FONTS.bold,
+    fontSize: 13.5,
+    color: COLORS.green,
   },
-  premiumCard: {
+  swirlCard: {
+    borderRadius: RADII.xl,
+    padding: SPACE.lg,
+    marginTop: 4,
+    marginBottom: SPACE.sm,
+    overflow: "hidden",
+    position: "relative",
+  },
+  swirlSvg: {
+    position: "absolute",
+    top: -6,
+    right: -8,
+  },
+  swirlEyebrow: {
+    ...TYPE.overline,
+    marginBottom: 6,
+  },
+  swirlTitle: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 22,
+    lineHeight: 27,
+    marginBottom: 6,
+  },
+  swirlSubtitle: {
+    fontFamily: FONTS.body,
+    fontSize: 13.5,
+    lineHeight: 20,
+    maxWidth: "84%",
+  },
+  swirlBottom: {
+    alignItems: "flex-end",
     marginTop: SPACE.xs,
-    marginBottom: SPACE.md,
   },
-  premiumTopRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    marginBottom: SPACE.xs,
-  },
-  crownBadge: {
-    width: 34,
-    height: 34,
-    borderRadius: 11,
-    backgroundColor: COLORS.purpleEdge,
+  swirlArrowCircle: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: COLORS.white,
     alignItems: "center",
     justifyContent: "center",
-  },
-  premiumTitle: {
-    ...TYPE.h2,
-    marginBottom: 4,
-  },
-  premiumBody: {
-    ...TYPE.body,
-    fontSize: 14,
-  },
-  perkRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 6,
-    marginTop: SPACE.sm,
-  },
-  newsStrip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    backgroundColor: COLORS.blueTint,
-    borderRadius: RADII.lg,
-    borderWidth: 2,
-    borderColor: COLORS.blueBorder,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-  },
-  newsStripText: {
-    fontFamily: FONTS.extraBold,
-    fontSize: 14,
-    color: COLORS.ink,
-    flex: 1,
   },
 });
 

@@ -1,79 +1,80 @@
 /**
- * Suxess Design System Tokens
- * Single source of truth for colors, radii, spacing, Nunito typography,
- * and the 3 shared spring presets + 3 durations.
+ * Suxess Design System Tokens — Airy Modern Editorial (Fluentify + Deen Connect Pattern)
+ * Preserves Suxess brand colors (Yellow, Green, Purple, Blue, Warm Cream)
+ * with sleek full-pill actions, soft 1px hairline borders, and subtle ambient washes.
  */
 
 export const COLORS = {
-  // Brand Core (Preserved from Suxess theme)
-  cream: "#FFFDF7",
-  bg: "#FFFDF7",
+  // Airy Warm Canvas & Crisp Surfaces
+  cream: "#FAF9F5",
+  bg: "#FAF9F5",
   surface: "#FFFFFF",
-  surfaceMuted: "#F4F1E6",
+  surfaceMuted: "#F2F0E8",
+  surfaceSoft: "#F6F5F0",
 
-  // Primary Yellow
+  // Primary Brand Yellow
   yellow: "#FFC300",
-  yellowEdge: "#CC9900",
-  yellowTint: "#FFF6D6",
-  yellowBorder: "#EBD078",
-  yellowSoft: "#FFE999",
+  yellowEdge: "#D9A400",
+  yellowTint: "#FFF8DB",
+  yellowBorder: "#F3E19B",
+  yellowSoft: "#FFEC9E",
 
-  // Brand Green
+  // Brand Green (Deen Connect active / Verified / Book CTA)
   green: "#2EB85C",
-  greenEdge: "#218843",
-  greenTint: "#E8F8EE",
-  greenBorder: "#A9E0BC",
-  greenSoft: "#B8ECC9",
+  greenEdge: "#1F9246",
+  greenTint: "#EAF8EF",
+  greenBorder: "#CBEBD6",
+  greenSoft: "#C2F0D1",
   limeSpine: "#A3E635",
 
-  // Brand Purple
-  purple: "#B968FF",
-  purpleEdge: "#883AD1",
-  purpleTint: "#F3E8FF",
-  purpleBorder: "#D5B3FF",
-  purpleSoft: "#DEC4FF",
+  // Brand Purple (Fluentify accent / Suxess Assured)
+  purple: "#8B5CF6",
+  purpleEdge: "#6D28D9",
+  purpleTint: "#F3EEFF",
+  purpleBorder: "#DFD2FE",
+  purpleSoft: "#E4D7FF",
 
   // Brand Blue
   blue: "#1CB0F6",
-  blueEdge: "#1182BA",
-  blueTint: "#E3F5FE",
-  blueBorder: "#A6DDFB",
-  blueSoft: "#B8E6FD",
+  blueEdge: "#0E8AC8",
+  blueTint: "#EAF7FE",
+  blueBorder: "#CBE9FC",
+  blueSoft: "#C4E9FD",
 
   // Semantic Danger / Warning
   danger: "#EF4444",
-  dangerEdge: "#B91C1C",
-  dangerTint: "#FEECEC",
-  dangerBorder: "#F8B4B4",
+  dangerEdge: "#DC2626",
+  dangerTint: "#FEF2F2",
+  dangerBorder: "#FECACA",
 
   warning: "#F59E0B",
   warningEdge: "#B45309",
   warningTint: "#FEF3C7",
-  warningBorder: "#FCD34D",
+  warningBorder: "#FDE68A",
 
-  // High-Contrast Ink & Flat Borders (WCAG AA/AAA verified on cream & pastel tints)
-  ink: "#14171A",
-  inkSoft: "#3F464E",
-  inkMuted: "#6B6B63",
-  placeholder: "#949287",
+  // Editorial Ink & Hairline Borders
+  ink: "#15171A",
+  inkSoft: "#4A5058",
+  inkMuted: "#767B82",
+  placeholder: "#9CA0A6",
 
-  border: "#E5E1D3",
-  borderStrong: "#CFCAB8",
+  border: "#EAE7DC",
+  borderStrong: "#DCD7C8",
   white: "#FFFFFF",
 
-  // Legacy compatibility aliases for services/contexts
+  // Legacy compatibility aliases
   brand: "#FFC300",
-  brandDark: "#CC9900",
-  brandInk: "#14171A",
+  brandDark: "#D9A400",
+  brandInk: "#15171A",
   primary: "#FFC300",
-  primaryLight: "#FFF6D6",
-  background: "#FFFDF7",
-  textPrimary: "#14171A",
-  textSecondary: "#6B6B63",
-  textPlaceholder: "#949287",
-  surfaceAlt: "#F4F1E6",
-  cardLip: "#CFCAB8",
-  success: "#218843",
+  primaryLight: "#FFF8DB",
+  background: "#FAF9F5",
+  textPrimary: "#15171A",
+  textSecondary: "#767B82",
+  textPlaceholder: "#9CA0A6",
+  surfaceAlt: "#F2F0E8",
+  cardLip: "#EAE7DC",
+  success: "#1F9246",
   error: "#EF4444",
 };
 
@@ -83,39 +84,39 @@ export const TONES = {
     border: COLORS.yellowBorder,
     edge: COLORS.yellowEdge,
     accent: COLORS.yellow,
-    accentSecondary: "#FFD84D",
+    accentSecondary: "#FFE27A",
     ink: COLORS.ink,
-    subInk: "#5C4700",
+    subInk: "#6E5200",
   },
   green: {
     bg: COLORS.greenTint,
     border: COLORS.greenBorder,
     edge: COLORS.greenEdge,
     accent: COLORS.green,
-    accentSecondary: "#6EE094",
+    accentSecondary: "#86E6A6",
     ink: COLORS.ink,
-    subInk: "#165B2D",
+    subInk: "#186A34",
   },
   purple: {
     bg: COLORS.purpleTint,
     border: COLORS.purpleBorder,
     edge: COLORS.purpleEdge,
     accent: COLORS.purple,
-    accentSecondary: "#D7A6FF",
+    accentSecondary: "#C4B5FD",
     ink: COLORS.ink,
-    subInk: "#531E85",
+    subInk: "#5B21B6",
   },
   blue: {
     bg: COLORS.blueTint,
     border: COLORS.blueBorder,
     edge: COLORS.blueEdge,
     accent: COLORS.blue,
-    accentSecondary: "#7DD4FC",
+    accentSecondary: "#93DCFD",
     ink: COLORS.ink,
-    subInk: "#0C577C",
+    subInk: "#0C6999",
   },
   cream: {
-    bg: COLORS.surfaceMuted,
+    bg: COLORS.surfaceSoft,
     border: COLORS.border,
     edge: COLORS.borderStrong,
     accent: COLORS.yellow,
@@ -129,8 +130,8 @@ export const RADII = {
   xs: 10,
   sm: 14,
   md: 18,
-  lg: 22,
-  xl: 26,
+  lg: 24,
+  xl: 28,
   pill: 999,
 };
 
@@ -141,7 +142,7 @@ export const SPACE = {
   md: 16,
   lg: 22,
   xl: 30,
-  xxl: 42,
+  xxl: 44,
 };
 
 export const FONTS = {
@@ -153,13 +154,13 @@ export const FONTS = {
 
 export const TYPE = {
   hero: {
-    fontFamily: FONTS.black,
+    fontFamily: FONTS.extraBold,
     fontSize: 30,
     lineHeight: 36,
     color: COLORS.ink,
   },
   h1: {
-    fontFamily: FONTS.black,
+    fontFamily: FONTS.extraBold,
     fontSize: 24,
     lineHeight: 30,
     color: COLORS.ink,
@@ -171,7 +172,7 @@ export const TYPE = {
     color: COLORS.ink,
   },
   h3: {
-    fontFamily: FONTS.extraBold,
+    fontFamily: FONTS.bold,
     fontSize: 16,
     lineHeight: 22,
     color: COLORS.ink,
@@ -189,44 +190,44 @@ export const TYPE = {
     color: COLORS.ink,
   },
   caption: {
-    fontFamily: FONTS.bold,
+    fontFamily: FONTS.body,
     fontSize: 12,
     lineHeight: 16,
     color: COLORS.inkMuted,
   },
   overline: {
-    fontFamily: FONTS.black,
+    fontFamily: FONTS.bold,
     fontSize: 11,
     lineHeight: 14,
-    letterSpacing: 0.8,
+    letterSpacing: 0.7,
     textTransform: "uppercase",
     color: COLORS.inkMuted,
   },
 };
 
-// Strictly ONLY 3 shared spring presets and 3 durations across the entire app
+// Strictly 3 shared spring presets and 3 durations
 export const SPRINGS = {
   snappy: {
-    damping: 19,
+    damping: 20,
     stiffness: 340,
     mass: 0.75,
   },
   smooth: {
     damping: 24,
-    stiffness: 190,
-    mass: 0.95,
+    stiffness: 195,
+    mass: 0.9,
   },
   bouncy: {
-    damping: 12,
-    stiffness: 250,
+    damping: 14,
+    stiffness: 240,
     mass: 0.8,
   },
 };
 
 export const DURATIONS = {
   fast: 160,
-  normal: 280,
+  normal: 260,
   slow: 400,
 };
 
-export const EDGE_DEPTH = 4;
+export const EDGE_DEPTH = 0;

@@ -1,31 +1,35 @@
-import React from "react";
-import { View, Text, StyleSheet } from "react-native";
-import { COLORS, TONES, FONTS } from "../../theme/tokens";
+import React, { useState } from "react";
+import { View, Text, Image, Pressable, StyleSheet } from "react-native";
+import { COLORS, FONTS } from "../../theme/tokens";
 import SuxessIcon from "../icons/SuxessIcon";
+import { hapticTap } from "../../utils/haptics";
 
-const TONE_CYCLE = ["yellow", "blue", "green", "purple"];
+const AVATAR_PALETTES = [
+  { bg: COLORS.yellowTint, border: COLORS.yellowBorder, ink: COLORS.ink },
+  { bg: COLORS.greenTint, border: COLORS.greenBorder, ink: COLORS.greenEdge },
+  { bg: COLORS.purpleTint, border: COLORS.purpleBorder, ink: COLORS.purpleEdge },
+  { bg: COLORS.blueTint, border: COLORS.blueBorder, ink: COLORS.blueEdge },
+];
 
 const Avatar = ({
   name = "User",
-  size = 52,
-  tone,
+  uri,
+  size = 48,
+  shape = "circle", // 'circle' | 'rounded'
   verified = false,
+  editable = false,
+  onPress,
   style,
 }) => {
-  const code = (name || "U").charCodeAt(0) || 0;
-  const resolvedTone = tone || TONE_CYCLE[code % TONE_CYCLE.length];
-  const palette = TONES[resolvedTone] || TONES.yellow;
+  const [imgError, setImgError] = useState(false);
+  const cleanName = (name || "U").trim();
+  const initial = cleanName.charAt(0).toUpperCase();
+  const paletteIndex = cleanName.charCodeAt(0) % AVATAR_PALETTES.length;
+  const palette = AVATAR_PALETTES[paletteIndex];
+  const radius = shape === "circle" ? size / 2 : Math.round(size * 0.28);
+  const showPhoto = Boolean(uri) && !imgError;
 
-  const initials = (name || "U")
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() || "")
-    .join("");
-
-  const radius = Math.round(size * 0.34);
-
-  return (
+  const inner = (
     <View style={[{ width: size, height: size, position: "relative" }, style]}>
       <View
         style={[
@@ -34,53 +38,105 @@ const Avatar = ({
             width: size,
             height: size,
             borderRadius: radius,
-            backgroundColor: palette.accent,
-            borderColor: palette.edge,
+            backgroundColor: palette.bg,
+            borderColor: palette.border,
           },
         ]}
       >
-        <Text
+        {showPhoto ? (
+          <Image
+            source={{ uri }}
+            style={{ width: "100%", height: "100%", borderRadius: radius }}
+            resizeMode="cover"
+            onError={() => setImgError(true)}
+          />
+        ) : (
+          <Text
+            style={{
+              fontFamily: FONTS.extraBold,
+              fontSize: Math.round(size * 0.42),
+              color: palette.ink,
+            }}
+          >
+            {initial}
+          </Text>
+        )}
+      </View>
+
+      {editable ? (
+        <View style={styles.cameraBadge}>
+          <SuxessIcon
+            name="camera"
+            size={Math.max(12, Math.round(size * 0.22))}
+            color={COLORS.ink}
+            accentColor={COLORS.white}
+          />
+        </View>
+      ) : verified ? (
+        <View
           style={[
-            styles.initials,
+            styles.verifiedBadge,
             {
-              fontSize: Math.round(size * 0.38),
-              color: resolvedTone === "yellow" ? COLORS.ink : COLORS.white,
+              width: Math.max(18, Math.round(size * 0.34)),
+              height: Math.max(18, Math.round(size * 0.34)),
+              borderRadius: Math.max(9, Math.round(size * 0.17)),
             },
           ]}
         >
-          {initials || "S"}
-        </Text>
-      </View>
-
-      {verified ? (
-        <View style={styles.verifiedBadge}>
-          <SuxessIcon name="shield" size={14} color={COLORS.green} accentColor={COLORS.white} />
+          <SuxessIcon
+            name="check"
+            size={Math.max(10, Math.round(size * 0.2))}
+            color={COLORS.white}
+            accentColor={COLORS.greenSoft}
+          />
         </View>
       ) : null}
     </View>
   );
+
+  if (typeof onPress === "function") {
+    return (
+      <Pressable
+        onPress={() => {
+          hapticTap();
+          onPress();
+        }}
+      >
+        {inner}
+      </Pressable>
+    );
+  }
+
+  return inner;
 };
 
 const styles = StyleSheet.create({
   face: {
-    borderWidth: 2,
-    borderBottomWidth: 3,
+    borderWidth: 1.5,
     alignItems: "center",
     justifyContent: "center",
-  },
-  initials: {
-    fontFamily: FONTS.black,
+    overflow: "hidden",
   },
   verifiedBadge: {
     position: "absolute",
-    right: -4,
-    bottom: -4,
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    backgroundColor: COLORS.surface,
+    right: -2,
+    bottom: -2,
+    backgroundColor: COLORS.green,
     borderWidth: 2,
-    borderColor: COLORS.border,
+    borderColor: COLORS.white,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  cameraBadge: {
+    position: "absolute",
+    right: -2,
+    bottom: -2,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: COLORS.yellow,
+    borderWidth: 2,
+    borderColor: COLORS.white,
     alignItems: "center",
     justifyContent: "center",
   },

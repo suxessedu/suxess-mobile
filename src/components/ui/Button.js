@@ -8,7 +8,7 @@ import Animated, {
   withSequence,
   withTiming,
 } from "react-native-reanimated";
-import { COLORS, FONTS, RADII, SPRINGS, DURATIONS, EDGE_DEPTH } from "../../theme/tokens";
+import { COLORS, FONTS, RADII, SPRINGS, DURATIONS } from "../../theme/tokens";
 import { hapticTap } from "../../utils/haptics";
 
 const LoadingDots = ({ color }) => {
@@ -42,16 +42,15 @@ const LoadingDots = ({ color }) => {
 };
 
 /**
- * Physical Suxess Button:
- * - Zero glossy highlights, zero drop shadows
- * - 4px solid darker bottom edge that physically compresses on press + 0.97 scale
- * - Ghost variant is flat with subtle press scale
+ * Fluentify / Deen Connect Sleek Full-Pill Button:
+ * - Smooth capsule silhouette (borderRadius: 999), zero chunky 3D lip, zero glossy strip
+ * - Tactile UI-thread spring scale (~0.97) + light haptics on press
  */
 const Button = ({
   title,
   onPress,
-  variant = "primary", // 'primary' | 'secondary' | 'ghost' | 'danger' | 'green' | 'blue'
-  size = "lg", // 'lg' (54px) | 'sm' (44px)
+  variant = "primary", // 'primary' | 'secondary' | 'ghost' | 'danger' | 'green' | 'blue' | 'purple'
+  size = "lg", // 'lg' (54px) | 'sm' (40px)
   disabled = false,
   loading = false,
   icon,
@@ -59,8 +58,6 @@ const Button = ({
   textStyle,
 }) => {
   const pressed = useSharedValue(0);
-  const isGhost = variant === "ghost";
-  const edge = isGhost ? 0 : EDGE_DEPTH;
 
   const handlePressIn = () => {
     if (disabled || loading) return;
@@ -79,64 +76,43 @@ const Button = ({
   };
 
   const faceAnimatedStyle = useAnimatedStyle(() => ({
-    transform: [
-      { translateY: pressed.value * edge },
-      { scale: 1 - pressed.value * 0.025 },
-    ],
+    transform: [{ scale: 1 - pressed.value * 0.03 }],
   }));
 
   let faceBg = COLORS.yellow;
-  let edgeBg = COLORS.yellowEdge;
   let textColor = COLORS.ink;
   let borderWidth = 0;
   let borderColor = "transparent";
 
   if (disabled) {
     faceBg = COLORS.surfaceMuted;
-    edgeBg = COLORS.borderStrong;
     textColor = COLORS.placeholder;
   } else if (variant === "secondary") {
-    faceBg = COLORS.surface;
-    edgeBg = COLORS.borderStrong;
+    faceBg = COLORS.surfaceSoft;
     textColor = COLORS.ink;
-    borderWidth = 2;
+    borderWidth = 1;
     borderColor = COLORS.border;
   } else if (variant === "green" || variant === "success") {
     faceBg = COLORS.green;
-    edgeBg = COLORS.greenEdge;
+    textColor = COLORS.white;
+  } else if (variant === "purple") {
+    faceBg = COLORS.purple;
     textColor = COLORS.white;
   } else if (variant === "blue") {
     faceBg = COLORS.blue;
-    edgeBg = COLORS.blueEdge;
     textColor = COLORS.white;
   } else if (variant === "danger") {
     faceBg = COLORS.danger;
-    edgeBg = COLORS.dangerEdge;
     textColor = COLORS.white;
   } else if (variant === "ghost") {
     faceBg = "transparent";
-    edgeBg = "transparent";
     textColor = COLORS.inkMuted;
   }
 
-  const minHeight = size === "sm" ? 44 : 54;
-  const radius = size === "sm" ? RADII.sm : RADII.md;
+  const minHeight = size === "sm" ? 40 : 54;
 
   return (
-    <View style={[styles.wrapper, { paddingBottom: edge }, style]}>
-      {!isGhost && (
-        <View
-          style={[
-            styles.edgeLayer,
-            {
-              top: edge,
-              borderRadius: radius,
-              backgroundColor: edgeBg,
-            },
-          ]}
-        />
-      )}
-
+    <View style={[styles.wrapper, style]}>
       <Pressable
         onPressIn={handlePressIn}
         onPressOut={handlePressOut}
@@ -148,11 +124,11 @@ const Button = ({
             styles.face,
             {
               minHeight,
-              borderRadius: radius,
+              borderRadius: RADII.pill,
               backgroundColor: faceBg,
               borderWidth,
               borderColor,
-              paddingHorizontal: size === "sm" ? 16 : 22,
+              paddingHorizontal: size === "sm" ? 18 : 24,
             },
             faceAnimatedStyle,
           ]}
@@ -184,12 +160,6 @@ const styles = StyleSheet.create({
   wrapper: {
     position: "relative",
   },
-  edgeLayer: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 0,
-  },
   face: {
     alignItems: "center",
     justifyContent: "center",
@@ -203,12 +173,12 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   label: {
-    fontFamily: FONTS.black,
+    fontFamily: FONTS.extraBold,
     fontSize: 16,
-    letterSpacing: 0.3,
+    letterSpacing: 0.1,
   },
   labelSm: {
-    fontSize: 14,
+    fontSize: 13.5,
   },
   dotsRow: {
     flexDirection: "row",

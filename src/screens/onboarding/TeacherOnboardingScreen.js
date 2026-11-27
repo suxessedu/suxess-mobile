@@ -6,13 +6,17 @@ import api from "../../services/api";
 import { AuthContext } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import SubjectPicker from "../../components/SubjectPicker";
+import { pickAndUploadAvatar } from "../../utils/avatarUpload";
 import {
+  Avatar,
   Button,
   Card,
   DecoCard,
   Chip,
   Input,
   ProgressBar,
+  CleanScreenHeader,
+  AmbientGlowBackdrop,
   CelebrationOverlay,
   StaggerItem,
 } from "../../components/ui";
@@ -21,19 +25,21 @@ import { FormScreenSkeleton } from "../../components/SkeletonLoader";
 import KeyboardSafeScrollView from "../../components/KeyboardSafeScrollView";
 
 const MODE_OPTIONS = [
-  { key: "physical", label: "In-Person", icon: "location", tone: "yellow" },
-  { key: "online", label: "Online", icon: "online", tone: "blue" },
-  { key: "both", label: "Hybrid", icon: "tutor", tone: "green" },
+  { key: "physical", label: "Home Visit", icon: "location", tone: "yellow" },
+  { key: "online", label: "Online Live", icon: "online", tone: "blue" },
+  { key: "both", label: "Both", icon: "tutor", tone: "green" },
 ];
 
 const TeacherOnboardingScreen = ({ navigation }) => {
-  const { user, refreshUserProfile } = useContext(AuthContext);
+  const { user, refreshUserProfile, updateUserFields } = useContext(AuthContext);
   const { showToast } = useToast();
 
   const [formData, setFormData] = useState({
     tutoringMode: "both",
     serviceRadiusKm: "15",
   });
+  const [avatarUrl, setAvatarUrl] = useState(user?.avatarUrl || null);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [loadingProfile, setLoadingProfile] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGeocoding, setIsGeocoding] = useState(false);
@@ -51,6 +57,9 @@ const TeacherOnboardingScreen = ({ navigation }) => {
             ...res.data,
             serviceRadiusKm: String(res.data.serviceRadiusKm || 15),
           }));
+          if (res.data.avatarUrl) {
+            setAvatarUrl(res.data.avatarUrl);
+          }
         }
       })
       .catch(() => {})
@@ -61,6 +70,30 @@ const TeacherOnboardingScreen = ({ navigation }) => {
       isMounted = false;
     };
   }, []);
+
+  const handleUploadPhoto = async () => {
+    setUploadingPhoto(true);
+    try {
+      const uploadedUrl = await pickAndUploadAvatar({ showToast });
+      if (uploadedUrl) {
+        setAvatarUrl(uploadedUrl);
+        await updateUserFields({ avatarUrl: uploadedUrl });
+        showToast({
+          title: "Photo Updated!",
+          message: "Parents can now see your profile portrait in the Tutors directory.",
+          type: "success",
+        });
+      }
+    } catch (error) {
+      showToast({
+        title: "Upload Failed",
+        message: error.response?.data?.message || "Could not upload photo right now.",
+        type: "error",
+      });
+    } finally {
+      setUploadingPhoto(false);
+    }
+  };
 
   const handleInputChange = (field, value) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -158,12 +191,11 @@ const TeacherOnboardingScreen = ({ navigation }) => {
         .filter(Boolean)
     : [];
 
-  // Calculate live profile completion progress across 5 sections
   const completedSections = [
+    Boolean(avatarUrl),
     Boolean(formData.tutoringMode && (!requiresLocation || formData.homeAddress?.trim())),
     Boolean(formData.highestQualification?.trim() && selectedSubjectsList.length > 0),
-    Boolean(formData.teachingPhilosophy?.trim() || formData.lessonPlanning?.trim()),
-    Boolean(formData.guarantorName?.trim()),
+    Boolean(formData.teachingPhilosophy?.trim() || formData.teachingExperience?.trim()),
     Boolean(formData.bankName?.trim() && formData.accountNumber?.trim()),
   ].filter(Boolean).length;
 
@@ -185,7 +217,7 @@ const TeacherOnboardingScreen = ({ navigation }) => {
           <Text style={styles.overline}>PROFILE READY</Text>
           <Text style={styles.successTitle}>Tutor Profile Live!</Text>
           <Text style={styles.successSubtitle}>
-            Your teaching mode, subjects, and bank payout details are active for student matching.
+            Parents can now view your photo, subjects, and credentials in the Suxess Tutors directory.
           </Text>
         </DecoCard>
 
@@ -193,7 +225,7 @@ const TeacherOnboardingScreen = ({ navigation }) => {
           title="Go to Dashboard"
           variant="green"
           onPress={() => {
-            refreshUserProfile({ tutoringMode: formData.tutoringMode });
+            refreshUserProfile({ tutoringMode: formData.tutoringMode, avatarUrl });
             if (navigation.canGoBack()) navigation.goBack();
           }}
           style={{ width: "100%" }}
@@ -204,37 +236,45 @@ const TeacherOnboardingScreen = ({ navigation }) => {
 
   return (
     <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
-      <View style={styles.header}>
-        {navigation.canGoBack() ? (
-          <Card
-            onPress={() => navigation.goBack()}
-            padding={8}
-            radius={12}
-            style={styles.backBtn}
-          >
-            <SuxessIcon name="arrow-left" size={18} color={COLORS.ink} />
-          </Card>
-        ) : (
-          <View style={{ width: 42 }} />
-        )}
-        <View style={styles.progressWrap}>
-          <Text style={styles.progressLabel}>
-            TUTOR SETUP ({completedSections}/5)
-          </Text>
-          <ProgressBar progress={completedSections / 5} tone="green" height={10} />
-        </View>
-        <View style={{ width: 42 }} />
+      <AmbientGlowBackdrop tone="green" height={190} />
+
+      <CleanScreenHeader
+        title="Tutor Profile"
+        onBack={navigation.canGoBack() ? () => navigation.goBack() : undefined}
+      />
+
+      <View style={styles.progressHeader}>
+        <ProgressBar progress={completedSections / 5} tone="green" height={8} />
       </View>
 
       <KeyboardSafeScrollView contentContainerStyle={styles.scrollContainer}>
+        {/* Portrait Photo Upload Card */}
         <StaggerItem index={0}>
-          <DecoCard tone="blue" style={{ marginBottom: SPACE.lg }}>
-            <Text style={styles.overline}>TEACHING PROFILE</Text>
-            <Text style={styles.heroTitle}>Stand Out to Families</Text>
-            <Text style={styles.heroSub}>
-              Complete your teaching setup so our matching engine pairs you with high-fit students.
-            </Text>
-          </DecoCard>
+          <Card style={styles.photoCard}>
+            <View style={styles.photoRow}>
+              <Avatar
+                name={user?.fullName}
+                uri={avatarUrl}
+                size={82}
+                editable
+                onPress={handleUploadPhoto}
+              />
+              <View style={{ flex: 1, marginLeft: SPACE.md }}>
+                <Text style={styles.photoTitle}>Your Tutor Portrait</Text>
+                <Text style={styles.photoSub}>
+                  Upload a clear, friendly headshot—parents see this on your tutor card before booking.
+                </Text>
+                <Button
+                  title={avatarUrl ? "Change Photo" : "Upload Photo"}
+                  size="sm"
+                  variant="secondary"
+                  loading={uploadingPhoto}
+                  onPress={handleUploadPhoto}
+                  style={{ alignSelf: "flex-start", marginTop: 10 }}
+                />
+              </View>
+            </View>
+          </Card>
         </StaggerItem>
 
         <StaggerItem index={1}>
@@ -254,7 +294,7 @@ const TeacherOnboardingScreen = ({ navigation }) => {
                 >
                   <SuxessIcon
                     name={opt.icon}
-                    size={22}
+                    size={20}
                     color={COLORS.ink}
                     accentColor={COLORS.yellow}
                   />
@@ -352,8 +392,8 @@ const TeacherOnboardingScreen = ({ navigation }) => {
           />
 
           <Input
-            label="Teaching Experience"
-            placeholder="Years of experience, WAEC/JAMB track record..."
+            label="Bio & Teaching Experience"
+            placeholder="Years of experience, exam track record (shown on your profile card)..."
             multiline
             value={formData.teachingExperience || ""}
             onChangeText={(v) => handleInputChange("teachingExperience", v)}
@@ -436,48 +476,37 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.cream,
   },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: SPACE.md,
-    paddingVertical: SPACE.sm,
-    borderBottomWidth: 2,
-    borderBottomColor: COLORS.border,
-    backgroundColor: COLORS.surface,
-  },
-  backBtn: {
-    width: 42,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  progressWrap: {
-    flex: 1,
-    paddingHorizontal: SPACE.md,
-  },
-  progressLabel: {
-    ...TYPE.overline,
-    textAlign: "center",
-    marginBottom: 4,
+  progressHeader: {
+    paddingHorizontal: SPACE.lg,
+    paddingBottom: SPACE.xs,
   },
   scrollContainer: {
-    padding: SPACE.lg,
+    paddingHorizontal: SPACE.lg,
+    paddingTop: SPACE.xs,
     paddingBottom: SPACE.xxl,
+  },
+  photoCard: {
+    marginBottom: SPACE.md,
+  },
+  photoRow: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  photoTitle: {
+    ...TYPE.h3,
+  },
+  photoSub: {
+    ...TYPE.caption,
+    marginTop: 3,
+    lineHeight: 17,
   },
   overline: {
     ...TYPE.overline,
     marginBottom: 4,
   },
-  heroTitle: {
-    ...TYPE.h1,
-    marginBottom: 4,
-  },
-  heroSub: {
-    ...TYPE.body,
-  },
   sectionTitle: {
     ...TYPE.h2,
-    marginTop: SPACE.sm,
+    marginTop: SPACE.xs,
     marginBottom: SPACE.sm,
   },
   modeGrid: {
@@ -493,7 +522,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   modeLabel: {
-    fontFamily: FONTS.black,
+    fontFamily: FONTS.bold,
     fontSize: 13,
     color: COLORS.ink,
     textAlign: "center",
@@ -503,7 +532,7 @@ const styles = StyleSheet.create({
     alignItems: "flex-end",
   },
   fieldLabel: {
-    fontFamily: FONTS.extraBold,
+    fontFamily: FONTS.bold,
     fontSize: 13,
     color: COLORS.inkSoft,
     marginBottom: 6,

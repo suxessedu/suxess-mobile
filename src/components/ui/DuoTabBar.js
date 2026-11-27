@@ -12,32 +12,28 @@ import SuxessIcon from "../icons/SuxessIcon";
 import { hapticSelect } from "../../utils/haptics";
 
 const TAB_META = {
-  Home: { icon: "home", label: "Home", fill: COLORS.yellowTint, border: COLORS.yellowEdge, color: COLORS.ink, accent: COLORS.yellow },
-  Browse: { icon: "search", label: "Explore", fill: COLORS.blueTint, border: COLORS.blueEdge, color: COLORS.blueEdge, accent: COLORS.blue },
-  "My Requests": { icon: "requests", label: "Lessons", fill: COLORS.greenTint, border: COLORS.greenEdge, color: COLORS.greenEdge, accent: COLORS.green },
-  Account: { icon: "account", label: "Profile", fill: COLORS.purpleTint, border: COLORS.purpleEdge, color: COLORS.purpleEdge, accent: COLORS.purple },
+  Home: { icon: "home", label: "Home" },
+  Tutors: { icon: "tutor", label: "Tutors" },
+  Browse: { icon: "search", label: "Explore" },
+  "My Requests": { icon: "calendar", label: "Bookings" },
+  Account: { icon: "account", label: "Profile" },
 };
 
 const TabButton = ({ route, isFocused, onPress }) => {
   const meta = TAB_META[route.name] || TAB_META.Home;
   const scale = useSharedValue(1);
-  const rotate = useSharedValue(0);
 
   useEffect(() => {
     if (isFocused) {
       scale.value = withSequence(
-        withSpring(1.16, SPRINGS.bouncy),
+        withSpring(1.12, SPRINGS.bouncy),
         withSpring(1, SPRINGS.snappy)
-      );
-      rotate.value = withSequence(
-        withSpring(-6, SPRINGS.bouncy),
-        withSpring(0, SPRINGS.snappy)
       );
     }
   }, [isFocused]);
 
   const iconAnimStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }, { rotate: `${rotate.value}deg` }],
+    transform: [{ scale: scale.value }],
   }));
 
   return (
@@ -48,23 +44,12 @@ const TabButton = ({ route, isFocused, onPress }) => {
       }}
       style={styles.tabItem}
     >
-      <Animated.View
-        style={[
-          styles.iconPill,
-          isFocused && {
-            backgroundColor: meta.fill,
-            borderColor: meta.border,
-            borderWidth: 2,
-            borderBottomWidth: 3,
-          },
-          iconAnimStyle,
-        ]}
-      >
+      <Animated.View style={[styles.iconSlot, iconAnimStyle]}>
         <SuxessIcon
           name={meta.icon}
-          size={22}
-          color={isFocused ? meta.color : COLORS.placeholder}
-          accentColor={isFocused ? meta.accent : COLORS.borderStrong}
+          size={21}
+          color={isFocused ? COLORS.green : COLORS.inkMuted}
+          accentColor={isFocused ? COLORS.yellow : COLORS.borderStrong}
         />
       </Animated.View>
       <Text style={[styles.label, isFocused && styles.labelFocused]}>
@@ -74,72 +59,83 @@ const TabButton = ({ route, isFocused, onPress }) => {
   );
 };
 
+/**
+ * Deen Connect Floating White Capsule Bottom Navigation Bar (Image 1)
+ */
 const DuoTabBar = ({ state, navigation }) => {
   const insets = useSafeAreaInsets();
 
   return (
     <View
+      pointerEvents="box-none"
       style={[
-        styles.bar,
-        { paddingBottom: Math.max(insets.bottom, 8) },
+        styles.outerWrap,
+        { paddingBottom: Math.max(insets.bottom, 10) },
       ]}
     >
-      {state.routes.map((route, index) => {
-        const isFocused = state.index === index;
-        const onPress = () => {
-          const event = navigation.emit({
-            type: "tabPress",
-            target: route.key,
-            canPreventDefault: true,
-          });
-          if (!isFocused && !event.defaultPrevented) {
-            navigation.navigate(route.name);
-          }
-        };
+      <View style={styles.capsule}>
+        {state.routes.map((route, index) => {
+          const isFocused = state.index === index;
+          const onPress = () => {
+            const event = navigation.emit({
+              type: "tabPress",
+              target: route.key,
+              canPreventDefault: true,
+            });
+            if (!isFocused && !event.defaultPrevented) {
+              navigation.navigate(route.name);
+            }
+          };
 
-        return (
-          <TabButton
-            key={route.key}
-            route={route}
-            isFocused={isFocused}
-            onPress={onPress}
-          />
-        );
-      })}
+          return (
+            <TabButton
+              key={route.key}
+              route={route}
+              isFocused={isFocused}
+              onPress={onPress}
+            />
+          );
+        })}
+      </View>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  bar: {
+  outerWrap: {
+    backgroundColor: COLORS.cream,
+    paddingHorizontal: 16,
+    paddingTop: 6,
+  },
+  capsule: {
     flexDirection: "row",
+    alignItems: "center",
     backgroundColor: COLORS.surface,
-    borderTopWidth: 2,
-    borderTopColor: COLORS.border,
-    paddingTop: 8,
+    borderRadius: 30,
+    paddingVertical: 10,
     paddingHorizontal: 8,
+    borderWidth: 1,
+    borderColor: COLORS.border,
   },
   tabItem: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
   },
-  iconPill: {
-    width: 48,
-    height: 36,
-    borderRadius: RADII.sm,
+  iconSlot: {
+    height: 26,
     alignItems: "center",
     justifyContent: "center",
   },
   label: {
-    fontFamily: FONTS.bold,
-    fontSize: 11,
+    fontFamily: FONTS.body,
+    fontSize: 11.5,
     color: COLORS.inkMuted,
-    marginTop: 3,
+    marginTop: 2,
   },
   labelFocused: {
-    fontFamily: FONTS.black,
-    color: COLORS.ink,
+    fontFamily: FONTS.extraBold,
+    color: COLORS.green,
   },
 });
 

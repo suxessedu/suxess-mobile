@@ -35,6 +35,7 @@ import TeacherOnboardingScreen from "./src/screens/onboarding/TeacherOnboardingS
 import RequestTutorScreen from "./src/screens/parent/RequestTutorScreen";
 import RequestSuccessScreen from "./src/screens/parent/RequestSuccessScreen";
 import TutorSuggestionsScreen from "./src/screens/parent/TutorSuggestionsScreen";
+import BrowseTutorsScreen from "./src/screens/parent/BrowseTutorsScreen";
 import PaymentInstructionsScreen from "./src/screens/parent/PaymentInstructionsScreen";
 import RequestDetailScreen from "./src/screens/common/RequestDetailScreen";
 import ChatScreen from "./src/screens/common/ChatScreen";
@@ -111,6 +112,9 @@ function MainAppTabs() {
       }}
     >
       <Tab.Screen name="Home" component={HomeTab} />
+      {user?.role === "parent" && (
+        <Tab.Screen name="Tutors" component={BrowseTutorsScreen} />
+      )}
       {user?.role === "teacher" && user?.verificationStatus === "Verified" && (
         <Tab.Screen name="Browse" component={BrowseRequestsScreen} />
       )}

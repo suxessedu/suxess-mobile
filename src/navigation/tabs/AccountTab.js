@@ -9,6 +9,7 @@ import Animated, {
 import { COLORS, FONTS, SPACE, TYPE, SPRINGS } from "../../theme/tokens";
 import { AuthContext } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
+import { pickAndUploadAvatar } from "../../utils/avatarUpload";
 import {
   Avatar,
   Button,
@@ -17,6 +18,7 @@ import {
   Chip,
   BottomSheet,
   ProgressBar,
+  AmbientGlowBackdrop,
   StaggerItem,
 } from "../../components/ui";
 import SuxessIcon from "../../components/icons/SuxessIcon";
@@ -60,7 +62,7 @@ const GroupRow = ({ icon, accent, label, detail, onPress, isLast = false }) => {
   return (
     <Pressable
       onPressIn={() => {
-        scale.value = withSpring(0.98, SPRINGS.snappy);
+        scale.value = withSpring(0.985, SPRINGS.snappy);
       }}
       onPressOut={() => {
         scale.value = withSpring(1, SPRINGS.snappy);
@@ -79,7 +81,7 @@ const GroupRow = ({ icon, accent, label, detail, onPress, isLast = false }) => {
       >
         <SuxessIcon
           name={icon}
-          size={21}
+          size={20}
           color={COLORS.ink}
           accentColor={accent}
         />
@@ -94,10 +96,35 @@ const GroupRow = ({ icon, accent, label, detail, onPress, isLast = false }) => {
 };
 
 const AccountTab = ({ navigation }) => {
-  const { user, logout, deleteAccount } = useContext(AuthContext);
+  const { user, logout, deleteAccount, updateUserFields } = useContext(AuthContext);
   const { showToast } = useToast();
   const [showDeleteSheet, setShowDeleteSheet] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+
+  const handleUploadPhoto = async () => {
+    setUploadingPhoto(true);
+    try {
+      const uploadedUrl = await pickAndUploadAvatar({ showToast });
+      if (uploadedUrl) {
+        await updateUserFields({ avatarUrl: uploadedUrl });
+        showToast({
+          title: "Photo Saved!",
+          message: "Your profile photo has been updated.",
+          type: "success",
+        });
+      }
+    } catch (error) {
+      showToast({
+        title: "Upload Failed",
+        message:
+          error.response?.data?.message || "Could not upload photo right now.",
+        type: "error",
+      });
+    } finally {
+      setUploadingPhoto(false);
+    }
+  };
 
   const handleConfirmDelete = async () => {
     setIsDeleting(true);
@@ -120,6 +147,8 @@ const AccountTab = ({ navigation }) => {
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
+      <AmbientGlowBackdrop tone={isTutor ? "blue" : "purple"} height={210} />
+
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -129,8 +158,10 @@ const AccountTab = ({ navigation }) => {
             <View style={styles.heroHeaderRow}>
               <Avatar
                 name={user?.fullName}
-                size={68}
-                verified={isVerified}
+                uri={user?.avatarUrl}
+                size={76}
+                editable
+                onPress={handleUploadPhoto}
               />
               <View style={{ flex: 1, marginLeft: SPACE.md }}>
                 <Text style={styles.userName} numberOfLines={2}>
@@ -139,6 +170,20 @@ const AccountTab = ({ navigation }) => {
                 <Text style={styles.userEmail} numberOfLines={1}>
                   {user?.email}
                 </Text>
+                <Chip
+                  label={
+                    uploadingPhoto
+                      ? "Uploading..."
+                      : user?.avatarUrl
+                      ? "Update Photo"
+                      : "Upload Photo"
+                  }
+                  icon="camera"
+                  tone="white"
+                  size="sm"
+                  onPress={handleUploadPhoto}
+                  style={{ alignSelf: "flex-start", marginTop: 8 }}
+                />
               </View>
             </View>
 
@@ -146,13 +191,13 @@ const AccountTab = ({ navigation }) => {
               <Chip
                 label={isTutor ? "Educator" : "Parent / Student"}
                 icon={isTutor ? "tutor" : "parent"}
-                tone="yellow"
+                tone="white"
                 size="sm"
               />
               <Chip
                 label={user?.verificationStatus || "Unverified"}
                 icon={isVerified ? "shield" : "clock"}
-                tone={isVerified ? "green" : "cream"}
+                tone={isVerified ? "green" : "white"}
                 size="sm"
               />
             </View>
@@ -161,16 +206,22 @@ const AccountTab = ({ navigation }) => {
           <Card style={styles.standingCard}>
             <View style={styles.standingHeader}>
               <Text style={styles.standingTitle}>
-                {isTutor ? "Educator Trust Standing" : "Family Trust Standing"}
+                {isTutor ? "Educator Standing" : "Family Trust Standing"}
               </Text>
               <Text style={styles.standingPct}>
-                {isVerified ? (user?.profileComplete === false ? "75%" : "100%") : "45%"}
+                {isVerified
+                  ? user?.profileComplete === false
+                    ? "75%"
+                    : "100%"
+                  : "45%"}
               </Text>
             </View>
             <ProgressBar
-              progress={isVerified ? (user?.profileComplete === false ? 0.75 : 1) : 0.45}
+              progress={
+                isVerified ? (user?.profileComplete === false ? 0.75 : 1) : 0.45
+              }
               tone="green"
-              height={10}
+              height={8}
               style={{ marginBottom: SPACE.sm }}
             />
             <View style={styles.badgesRow}>
@@ -196,8 +247,8 @@ const AccountTab = ({ navigation }) => {
                 <GroupRow
                   icon="settings"
                   accent={COLORS.yellow}
-                  label="Teaching Profile & Bank Payouts"
-                  detail="Subjects, travel radius, and payout account"
+                  label="Tutor Profile, Photo & Payouts"
+                  detail="Portrait photo, subjects, travel radius & bank"
                   onPress={() => navigation.navigate("TeacherOnboarding")}
                   isLast={isVerified}
                 />
@@ -266,7 +317,14 @@ const AccountTab = ({ navigation }) => {
             <Button
               title="Delete My Account"
               variant="ghost"
-              icon={<SuxessIcon name="delete" size={16} color={COLORS.danger} accentColor={COLORS.dangerBorder} />}
+              icon={
+                <SuxessIcon
+                  name="delete"
+                  size={16}
+                  color={COLORS.danger}
+                  accentColor={COLORS.dangerBorder}
+                />
+              }
               textStyle={{ color: COLORS.dangerEdge }}
               onPress={() => setShowDeleteSheet(true)}
               style={{ marginTop: SPACE.xs }}
@@ -320,9 +378,9 @@ const styles = StyleSheet.create({
     ...TYPE.h3,
   },
   standingPct: {
-    fontFamily: FONTS.black,
+    fontFamily: FONTS.extraBold,
     fontSize: 14,
-    color: COLORS.greenEdge,
+    color: COLORS.green,
   },
   heroHeaderRow: {
     flexDirection: "row",
@@ -331,11 +389,11 @@ const styles = StyleSheet.create({
   },
   userName: {
     ...TYPE.h1,
-    fontSize: 22,
+    fontSize: 21,
   },
   userEmail: {
     ...TYPE.body,
-    fontSize: 14,
+    fontSize: 13.5,
     marginTop: 2,
   },
   badgesRow: {
@@ -360,11 +418,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACE.md,
   },
   groupRowDivider: {
-    borderBottomWidth: 1.5,
+    borderBottomWidth: 1,
     borderBottomColor: COLORS.border,
   },
   rowTitle: {
-    fontFamily: FONTS.extraBold,
+    fontFamily: FONTS.bold,
     fontSize: 15,
     color: COLORS.ink,
   },

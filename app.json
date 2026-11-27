@@ -2,7 +2,7 @@
   "expo": {
     "name": "Suxess",
     "slug": "mobile",
-    "version": "1.0.3",
+    "version": "1.0.4",
     "orientation": "portrait",
     "icon": "./assets/logo.jpeg",
     "userInterfaceStyle": "light",
@@ -10,7 +10,7 @@
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#FFFDF7"
+      "backgroundColor": "#FAF9F5"
     },
     "plugins": [
       [
@@ -20,21 +20,27 @@
           "color": "#FFC300",
           "defaultChannel": "default"
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow Suxess to access your photos so you can upload your profile picture."
+        }
       ]
     ],
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.suxess.mobile",
-      "buildNumber": "1.0.3"
+      "buildNumber": "1.0.4"
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/logo.jpeg",
-        "backgroundColor": "#FFFDF7"
+        "backgroundColor": "#FAF9F5"
       },
       "edgeToEdgeEnabled": true,
       "package": "com.suxess.mobile",
-      "versionCode": 4,
+      "versionCode": 5,
       "googleServicesFile": "./google-services.json"
     },
     "web": {

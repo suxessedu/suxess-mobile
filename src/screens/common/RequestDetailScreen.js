@@ -563,7 +563,8 @@ const RequestDetailScreen = ({ navigation }) => {
               <View style={styles.tutorHeaderRow}>
                 <Avatar
                   name={details.assignedTeacher.name}
-                  size={54}
+                  uri={details.assignedTeacher.avatarUrl}
+                  size={56}
                   verified
                 />
                 <View style={{ flex: 1, marginLeft: SPACE.sm }}>
@@ -902,7 +903,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: SPACE.md,
     paddingVertical: SPACE.sm,
-    borderBottomWidth: 2,
+    borderBottomWidth: 1,
     borderBottomColor: COLORS.border,
     backgroundColor: COLORS.surface,
   },

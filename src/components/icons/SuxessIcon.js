@@ -645,6 +645,68 @@ const SuxessIcon = ({
           />
         );
 
+      case "arrow-up-right":
+        return (
+          <Path
+            d="M7 17L17 7M9.5 7H17V14.5"
+            stroke={color}
+            strokeWidth={2.4}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        );
+
+      case "bell-outline":
+        return (
+          <G>
+            <Path
+              d="M12 3.8C8.8 3.8 6.4 6.2 6.4 9.5V13.4L4.7 15.6C4.2 16.3 4.7 17.2 5.6 17.2H18.4C19.3 17.2 19.8 16.3 19.3 15.6L17.6 13.4V9.5C17.6 6.2 15.2 3.8 12 3.8Z"
+              stroke={color}
+              strokeWidth={1.9}
+              strokeLinejoin="round"
+              fill="none"
+            />
+            <Path
+              d="M9.8 17.6C10.1 18.9 11 19.8 12 19.8C13 19.8 13.9 18.9 14.2 17.6"
+              stroke={color}
+              strokeWidth={1.9}
+              strokeLinecap="round"
+              fill="none"
+            />
+          </G>
+        );
+
+      case "menu-lines":
+        return (
+          <Path
+            d="M4.8 7.5H19.2M4.8 12H19.2M4.8 16.5H19.2"
+            stroke={color}
+            strokeWidth={2}
+            strokeLinecap="round"
+          />
+        );
+
+      case "filter":
+        return (
+          <Path
+            d="M4.5 7H19.5M7.5 12H16.5M10.5 17H13.5"
+            stroke={color}
+            strokeWidth={2.3}
+            strokeLinecap="round"
+          />
+        );
+
+      case "camera":
+        return (
+          <G>
+            <Path
+              d="M4 8.5C4 7.4 4.9 6.5 6 6.5H8L9.3 4.8C9.7 4.3 10.3 4 10.9 4H13.1C13.7 4 14.3 4.3 14.7 4.8L16 6.5H18C19.1 6.5 20 7.4 20 8.5V17.5C20 18.6 19.1 19.5 18 19.5H6C4.9 19.5 4 18.6 4 17.5V8.5Z"
+              fill={color}
+            />
+            <Circle cx="12" cy="13" r="3.4" fill={accentColor} />
+          </G>
+        );
+
       default:
         return <Circle cx="12" cy="12" r="8" fill={color} />;
     }

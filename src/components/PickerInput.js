@@ -154,16 +154,9 @@ const styles = StyleSheet.create({
   },
   triggerOuter: {
     position: "relative",
-    paddingBottom: 3,
   },
   triggerEdge: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    top: 3,
-    bottom: 0,
-    borderRadius: RADII.md,
-    backgroundColor: COLORS.borderStrong,
+    display: "none",
   },
   triggerBox: {
     flexDirection: "row",
@@ -171,10 +164,10 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     backgroundColor: COLORS.surface,
     borderRadius: RADII.md,
-    borderWidth: 2,
+    borderWidth: 1,
     borderColor: COLORS.border,
     minHeight: 54,
-    paddingHorizontal: 14,
+    paddingHorizontal: 16,
   },
   triggerBoxActive: {
     borderColor: COLORS.yellowEdge,

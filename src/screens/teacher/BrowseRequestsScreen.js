@@ -8,7 +8,7 @@ import api from "../../services/api";
 import RequestCard from "../../components/RequestCard";
 import RadarSearchModal from "../../components/RadarSearchModal";
 import { MyRequestsSkeleton } from "../../components/SkeletonLoader";
-import { EmptyState, Chip } from "../../components/ui";
+import { EmptyState, Chip, AmbientGlowBackdrop } from "../../components/ui";
 
 const BrowseRequestsScreen = () => {
   const navigation = useNavigation();
@@ -51,6 +51,7 @@ const BrowseRequestsScreen = () => {
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
+      <AmbientGlowBackdrop tone="blue" height={190} />
       <View style={styles.header}>
         <View style={{ flex: 1 }}>
           <Text style={styles.overline}>OPEN OPPORTUNITIES</Text>
@@ -59,7 +60,7 @@ const BrowseRequestsScreen = () => {
         <Chip
           label="Scan Live"
           icon="search"
-          tone="yellow"
+          tone="white"
           size="sm"
           onPress={() => fetchData(true)}
         />
@@ -133,10 +134,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: SPACE.md,
     paddingTop: SPACE.md,
-    paddingBottom: SPACE.sm,
-    backgroundColor: COLORS.surface,
-    borderBottomWidth: 2,
-    borderBottomColor: COLORS.border,
+    paddingBottom: SPACE.xs,
   },
   overline: {
     ...TYPE.overline,

@@ -40,7 +40,7 @@ const Input = ({
           <View style={[styles.iconWrap, multiline && { marginTop: 4 }]}>
             <SuxessIcon
               name={icon}
-              size={19}
+              size={18}
               color={focused ? COLORS.ink : COLORS.inkMuted}
               accentColor={COLORS.yellow}
             />
@@ -70,7 +70,7 @@ const Input = ({
           <Pressable onPress={() => setHidden(!hidden)} style={styles.eyeBtn} hitSlop={8}>
             <SuxessIcon
               name={hidden ? "eye" : "eye-off"}
-              size={20}
+              size={19}
               color={COLORS.inkMuted}
               accentColor={COLORS.yellow}
             />
@@ -95,7 +95,7 @@ const styles = StyleSheet.create({
     marginBottom: SPACE.md,
   },
   label: {
-    fontFamily: FONTS.extraBold,
+    fontFamily: FONTS.bold,
     fontSize: 13,
     color: COLORS.inkSoft,
     marginBottom: 6,
@@ -106,10 +106,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     backgroundColor: COLORS.surface,
     borderRadius: RADII.md,
-    borderWidth: 2,
+    borderWidth: 1,
     borderColor: COLORS.border,
     minHeight: 54,
-    paddingHorizontal: 14,
+    paddingHorizontal: 16,
   },
   multilineBox: {
     minHeight: 96,
@@ -118,6 +118,7 @@ const styles = StyleSheet.create({
   },
   fieldFocused: {
     borderColor: COLORS.yellowEdge,
+    borderWidth: 1.5,
     backgroundColor: COLORS.white,
   },
   fieldError: {
@@ -129,8 +130,8 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
-    fontFamily: FONTS.bold,
-    fontSize: 16,
+    fontFamily: FONTS.body,
+    fontSize: 15.5,
     color: COLORS.ink,
     paddingVertical: 10,
   },

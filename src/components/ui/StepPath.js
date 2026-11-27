@@ -117,13 +117,12 @@ const styles = StyleSheet.create({
   container: {
     backgroundColor: COLORS.surface,
     borderRadius: RADII.lg,
-    borderWidth: 2,
+    borderWidth: 1,
     borderColor: COLORS.border,
     padding: SPACE.md,
   },
   tappableBorder: {
-    borderBottomWidth: 4,
-    borderBottomColor: COLORS.borderStrong,
+    borderColor: COLORS.yellowBorder,
   },
   topHeader: {
     flexDirection: "row",
@@ -152,9 +151,7 @@ const styles = StyleSheet.create({
   },
   barTrack: {
     width: "100%",
-    backgroundColor: COLORS.surfaceMuted,
-    borderWidth: 2,
-    borderColor: COLORS.border,
+    backgroundColor: COLORS.surfaceSoft,
     justifyContent: "center",
     paddingHorizontal: 2,
   },
@@ -173,9 +170,9 @@ const styles = StyleSheet.create({
   nodeCircle: {
     width: 30,
     height: 30,
-    borderRadius: 11,
-    backgroundColor: COLORS.surfaceMuted,
-    borderWidth: 2,
+    borderRadius: 15,
+    backgroundColor: COLORS.surfaceSoft,
+    borderWidth: 1,
     borderColor: COLORS.border,
     alignItems: "center",
     justifyContent: "center",

@@ -5,13 +5,13 @@ import Animated, {
   useAnimatedStyle,
   withSpring,
 } from "react-native-reanimated";
-import { COLORS, TONES, RADII, SPACE, SPRINGS, EDGE_DEPTH } from "../../theme/tokens";
+import { COLORS, TONES, RADII, SPACE, SPRINGS } from "../../theme/tokens";
 import { hapticTap } from "../../utils/haptics";
 
 /**
- * Suxess Card:
- * - Static (no onPress): FLAT 2px solid border in a darker tint, zero shadow, zero 3D lip.
- * - Tappable (with onPress): 4px solid darker bottom edge that compresses on press + 0.98 scale.
+ * Fluentify Clean Editorial Card:
+ * - Soft rounded corners (24px), crisp 1px warm border, zero chunky 3D lip, zero drop shadow.
+ * - Tappable cards compress gently with a 0.982 spring scale + haptic tap.
  */
 const Card = ({
   children,
@@ -25,21 +25,18 @@ const Card = ({
   const isTappable = typeof onPress === "function";
   const pressed = useSharedValue(0);
 
-  const palette = tone && TONES[tone]
-    ? TONES[tone]
-    : {
-        bg: COLORS.surface,
-        border: COLORS.border,
-        edge: COLORS.borderStrong,
-      };
+  const palette =
+    tone && TONES[tone]
+      ? TONES[tone]
+      : {
+          bg: COLORS.surface,
+          border: COLORS.border,
+        };
 
   const faceStyle = useAnimatedStyle(() => {
     if (!isTappable) return {};
     return {
-      transform: [
-        { translateY: pressed.value * EDGE_DEPTH },
-        { scale: 1 - pressed.value * 0.02 },
-      ],
+      transform: [{ scale: 1 - pressed.value * 0.02 }],
     };
   });
 
@@ -47,7 +44,7 @@ const Card = ({
     return (
       <View
         style={[
-          styles.flatCard,
+          styles.cardBase,
           {
             backgroundColor: palette.bg,
             borderColor: palette.border,
@@ -64,61 +61,42 @@ const Card = ({
   }
 
   return (
-    <View style={[styles.tappableWrapper, { paddingBottom: EDGE_DEPTH }, style]}>
-      <View
+    <Pressable
+      onPressIn={() => {
+        pressed.value = withSpring(1, SPRINGS.snappy);
+      }}
+      onPressOut={() => {
+        pressed.value = withSpring(0, SPRINGS.snappy);
+      }}
+      onPress={() => {
+        hapticTap();
+        onPress?.();
+      }}
+      style={style}
+    >
+      <Animated.View
         style={[
-          styles.edgeBase,
+          styles.cardBase,
           {
-            top: EDGE_DEPTH,
+            backgroundColor: palette.bg,
+            borderColor: palette.border,
             borderRadius: radius,
-            backgroundColor: palette.edge,
+            padding,
           },
+          faceStyle,
+          contentStyle,
         ]}
-      />
-      <Pressable
-        onPressIn={() => {
-          pressed.value = withSpring(1, SPRINGS.snappy);
-        }}
-        onPressOut={() => {
-          pressed.value = withSpring(0, SPRINGS.snappy);
-        }}
-        onPress={() => {
-          hapticTap();
-          onPress();
-        }}
       >
-        <Animated.View
-          style={[
-            styles.flatCard,
-            {
-              backgroundColor: palette.bg,
-              borderColor: palette.border,
-              borderRadius: radius,
-              padding,
-            },
-            contentStyle,
-            faceStyle,
-          ]}
-        >
-          {children}
-        </Animated.View>
-      </Pressable>
-    </View>
+        {children}
+      </Animated.View>
+    </Pressable>
   );
 };
 
 const styles = StyleSheet.create({
-  flatCard: {
-    borderWidth: 2,
-  },
-  tappableWrapper: {
-    position: "relative",
-  },
-  edgeBase: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 0,
+  cardBase: {
+    borderWidth: 1,
+    overflow: "hidden",
   },
 });
 

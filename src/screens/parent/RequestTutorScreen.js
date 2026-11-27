@@ -1,7 +1,8 @@
 import React, { useState, useContext, useRef } from "react";
 import { View, Text, StyleSheet, Keyboard } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { COLORS, FONTS, RADII, SPACE, TYPE } from "../../theme/tokens";
+import { useRoute } from "@react-navigation/native";
+import { COLORS, FONTS, SPACE, TYPE } from "../../theme/tokens";
 import api from "../../services/api";
 import { AuthContext } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
@@ -10,12 +11,14 @@ import SubjectPicker from "../../components/SubjectPicker";
 import RadarSearchModal from "../../components/RadarSearchModal";
 import KeyboardSafeScrollView from "../../components/KeyboardSafeScrollView";
 import {
+  Avatar,
   Button,
   Card,
   DecoCard,
   Chip,
   Input,
-  ProgressBar,
+  CleanScreenHeader,
+  AmbientGlowBackdrop,
   StaggerItem,
 } from "../../components/ui";
 import SuxessIcon, { resolveSubjectIconName } from "../../components/icons/SuxessIcon";
@@ -33,9 +36,20 @@ const durationOptions = Array.from({ length: 12 }, (_, i) => ({
 }));
 
 const RequestTutorScreen = ({ navigation }) => {
+  const route = useRoute();
+  const preselectedTutor = route.params?.preselectedTutor || null;
+  const initialSubject = route.params?.initialSubject || preselectedTutor?.subjects || "";
+
   const { user } = useContext(AuthContext);
   const { showToast } = useToast();
-  const [formData, setFormData] = useState({ tutoringMode: "physical" });
+
+  const initialMode =
+    preselectedTutor?.tutoringMode === "online" ? "online" : "physical";
+
+  const [formData, setFormData] = useState({
+    tutoringMode: initialMode,
+    subjects: initialSubject,
+  });
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showSubjectPicker, setShowSubjectPicker] = useState(false);
@@ -101,6 +115,7 @@ const RequestTutorScreen = ({ navigation }) => {
       const response = await api.post("/parents/request", {
         ...formData,
         parentId: user.id,
+        preferredTutorId: preselectedTutor?.id || undefined,
       });
 
       pendingSuggestionsRef.current = response.data;
@@ -130,6 +145,7 @@ const RequestTutorScreen = ({ navigation }) => {
         requestId: pendingSuggestionsRef.current.requestId,
         amountNgn: pendingSuggestionsRef.current.amountNgn,
         tutoringMode: pendingSuggestionsRef.current.tutoringMode,
+        preselectedTutorId: preselectedTutor?.id,
       });
     }
   };
@@ -148,46 +164,42 @@ const RequestTutorScreen = ({ navigation }) => {
         .filter(Boolean)
     : [];
 
-  const filledSteps = [
-    Boolean(formData.tutoringMode),
-    Boolean(
-      formData.studentName?.trim() &&
-        formData.studentAge?.trim() &&
-        formData.studentGrade?.trim() &&
-        selectedSubjectsList.length > 0
-    ),
-    Boolean(formData.schedule || formData.duration || formData.learningGoals?.trim()),
-    Boolean(
-      formData.parentContact?.trim() &&
-        (!isPhysical || formData.houseAddress?.trim())
-    ),
-  ].filter(Boolean).length;
-
   return (
     <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
-      <View style={styles.header}>
-        <Card
-          onPress={() => navigation.goBack()}
-          padding={8}
-          radius={12}
-          style={styles.backBtn}
-        >
-          <SuxessIcon name="arrow-left" size={18} color={COLORS.ink} />
-        </Card>
+      <AmbientGlowBackdrop tone="yellow" height={180} />
 
-        <View style={styles.progressWrap}>
-          <Text style={styles.progressLabel}>
-            MATCH REQUEST ({filledSteps}/4)
-          </Text>
-          <ProgressBar progress={filledSteps / 4} tone="yellow" height={10} />
-        </View>
-
-        <View style={{ width: 42 }} />
-      </View>
+      <CleanScreenHeader
+        title={preselectedTutor ? "Book Tutor" : "Request a Tutor"}
+        onBack={() => navigation.goBack()}
+      />
 
       <KeyboardSafeScrollView contentContainerStyle={styles.scrollContainer}>
-        <StaggerItem index={0}>
-          <Text style={styles.sectionTitle}>How Should They Teach?</Text>
+        {preselectedTutor && (
+          <StaggerItem index={0}>
+            <Card tone="green" style={styles.preselectedBanner}>
+              <View style={styles.preselectedRow}>
+                <Avatar
+                  name={preselectedTutor.name}
+                  uri={preselectedTutor.avatarUrl}
+                  size={48}
+                  verified
+                />
+                <View style={{ flex: 1, marginLeft: SPACE.sm }}>
+                  <Text style={styles.overline}>PREFERRED EDUCATOR</Text>
+                  <Text style={styles.preselectedName}>
+                    {preselectedTutor.name}
+                  </Text>
+                  <Text style={styles.preselectedSub} numberOfLines={1}>
+                    {preselectedTutor.qualification || preselectedTutor.subjects}
+                  </Text>
+                </View>
+              </View>
+            </Card>
+          </StaggerItem>
+        )}
+
+        <StaggerItem index={1}>
+          <Text style={styles.sectionTitle}>Delivery Mode</Text>
           <View style={styles.modeRow}>
             <Card
               onPress={() => handleInputChange("tutoringMode", "physical")}
@@ -197,12 +209,12 @@ const RequestTutorScreen = ({ navigation }) => {
             >
               <SuxessIcon
                 name="location"
-                size={24}
+                size={22}
                 color={COLORS.ink}
                 accentColor={COLORS.yellow}
               />
               <Text style={styles.modeTitle}>Home Visit</Text>
-              <Text style={styles.modeSub}>In-person at home</Text>
+              <Text style={styles.modeSub}>In-person lessons</Text>
             </Card>
 
             <Card
@@ -213,17 +225,17 @@ const RequestTutorScreen = ({ navigation }) => {
             >
               <SuxessIcon
                 name="online"
-                size={24}
+                size={22}
                 color={COLORS.ink}
                 accentColor={COLORS.blue}
               />
               <Text style={styles.modeTitle}>Online Live</Text>
-              <Text style={styles.modeSub}>Video lessons anywhere</Text>
+              <Text style={styles.modeSub}>Video sessions</Text>
             </Card>
           </View>
         </StaggerItem>
 
-        <StaggerItem index={1}>
+        <StaggerItem index={2}>
           <Text style={styles.sectionTitle}>Student Details</Text>
 
           <Input
@@ -266,7 +278,7 @@ const RequestTutorScreen = ({ navigation }) => {
           <Text style={styles.fieldLabel}>Subjects Needed *</Text>
           <Card
             onPress={() => setShowSubjectPicker(true)}
-            tone={errors.subjects ? undefined : selectedSubjectsList.length > 0 ? "yellow" : undefined}
+            tone={selectedSubjectsList.length > 0 ? "yellow" : undefined}
             style={{ marginBottom: errors.subjects ? 4 : SPACE.md }}
             contentStyle={styles.subjectTrigger}
           >
@@ -278,7 +290,7 @@ const RequestTutorScreen = ({ navigation }) => {
                       key={subj}
                       label={subj}
                       icon={resolveSubjectIconName(subj)}
-                      tone="cream"
+                      tone="white"
                       size="sm"
                     />
                   ))}
@@ -314,8 +326,8 @@ const RequestTutorScreen = ({ navigation }) => {
           />
         </StaggerItem>
 
-        <StaggerItem index={2}>
-          <Text style={styles.sectionTitle}>Schedule & Goals</Text>
+        <StaggerItem index={3}>
+          <Text style={styles.sectionTitle}>Schedule & Preferences</Text>
 
           <PickerInput
             label="Preferred Tuition Schedule"
@@ -365,7 +377,7 @@ const RequestTutorScreen = ({ navigation }) => {
           />
         </StaggerItem>
 
-        <StaggerItem index={3}>
+        <StaggerItem index={4}>
           <Text style={styles.sectionTitle}>
             {isPhysical ? "Contact & Home Location" : "Parent Contact"}
           </Text>
@@ -404,8 +416,12 @@ const RequestTutorScreen = ({ navigation }) => {
           )}
 
           <Button
-            title="Find Matching Tutors"
-            icon={<SuxessIcon name="search" size={18} color={COLORS.ink} accentColor={COLORS.white} />}
+            title={
+              preselectedTutor
+                ? `Continue with ${preselectedTutor.name.split(" ")[0]}`
+                : "Find Matching Tutors"
+            }
+            variant="green"
             onPress={handleSubmit}
             disabled={isSubmitting}
             loading={isSubmitting}
@@ -431,33 +447,27 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.cream,
   },
-  header: {
+  scrollContainer: {
+    paddingHorizontal: SPACE.lg,
+    paddingTop: SPACE.xs,
+    paddingBottom: SPACE.xxl,
+  },
+  preselectedBanner: {
+    marginBottom: SPACE.md,
+  },
+  preselectedRow: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: SPACE.md,
-    paddingVertical: SPACE.sm,
-    borderBottomWidth: 2,
-    borderBottomColor: COLORS.border,
-    backgroundColor: COLORS.surface,
   },
-  backBtn: {
-    width: 42,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  progressWrap: {
-    flex: 1,
-    paddingHorizontal: SPACE.md,
-  },
-  progressLabel: {
+  overline: {
     ...TYPE.overline,
-    textAlign: "center",
-    marginBottom: 4,
+    fontSize: 10,
   },
-  scrollContainer: {
-    padding: SPACE.lg,
-    paddingBottom: SPACE.xxl,
+  preselectedName: {
+    ...TYPE.h3,
+  },
+  preselectedSub: {
+    ...TYPE.caption,
   },
   sectionTitle: {
     ...TYPE.h2,
@@ -478,7 +488,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   modeTitle: {
-    fontFamily: FONTS.black,
+    fontFamily: FONTS.extraBold,
     fontSize: 15,
     color: COLORS.ink,
   },
@@ -489,7 +499,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
   },
   fieldLabel: {
-    fontFamily: FONTS.extraBold,
+    fontFamily: FONTS.bold,
     fontSize: 13,
     color: COLORS.inkSoft,
     marginBottom: 6,

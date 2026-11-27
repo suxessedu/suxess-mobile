@@ -8,7 +8,7 @@ import { AuthContext } from "../../context/AuthContext";
 import api from "../../services/api";
 import RequestCard from "../../components/RequestCard";
 import { MyRequestsSkeleton } from "../../components/SkeletonLoader";
-import { EmptyState, Chip } from "../../components/ui";
+import { EmptyState, Chip, AmbientGlowBackdrop } from "../../components/ui";
 
 const RequestsTab = () => {
   const { user } = useContext(AuthContext);
@@ -42,19 +42,20 @@ const RequestsTab = () => {
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
+      <AmbientGlowBackdrop tone="green" height={190} />
       <View style={styles.header}>
         <View style={{ flex: 1 }}>
           <Text style={styles.overline}>
-            {isParent ? "YOUR LESSONS" : "TEACHING SCHEDULE"}
+            {isParent ? "YOUR BOOKINGS" : "TEACHING SCHEDULE"}
           </Text>
           <Text style={styles.title}>
-            {isParent ? "Tutor Requests" : "My Students"}
+            {isParent ? "Bookings" : "My Students"}
           </Text>
         </View>
         <Chip
           label={`${items.length} Total`}
-          icon="requests"
-          tone="green"
+          icon="calendar"
+          tone="white"
           size="sm"
         />
       </View>
@@ -127,10 +128,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: SPACE.md,
     paddingTop: SPACE.md,
-    paddingBottom: SPACE.sm,
-    borderBottomWidth: 2,
-    borderBottomColor: COLORS.border,
-    backgroundColor: COLORS.surface,
+    paddingBottom: SPACE.xs,
   },
   overline: {
     ...TYPE.overline,

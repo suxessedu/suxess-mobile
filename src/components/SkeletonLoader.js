@@ -157,7 +157,7 @@ const styles = StyleSheet.create({
     borderRadius: RADII.lg,
     padding: SPACE.md,
     marginBottom: 12,
-    borderWidth: 2,
+    borderWidth: 1,
     borderColor: COLORS.border,
   },
   rowBetween: {
