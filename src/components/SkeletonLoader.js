@@ -75,15 +75,17 @@ export const HomeScreenSkeleton = () => (
       <SkeletonBar width="100%" height={52} borderRadius={RADII.md} />
     </View>
 
-    {/* Compact Stat Pills */}
-    <View style={{ flexDirection: "row", gap: 8, marginVertical: SPACE.sm }}>
-      <SkeletonBar width="31%" height={40} borderRadius={RADII.pill} />
-      <SkeletonBar width="31%" height={40} borderRadius={RADII.pill} />
-      <SkeletonBar width="31%" height={40} borderRadius={RADII.pill} />
+    {/* 2x2 Analytics Grid Skeleton */}
+    <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 12 }}>
+      <SkeletonBar width="48%" height={116} borderRadius={RADII.lg} />
+      <SkeletonBar width="48%" height={116} borderRadius={RADII.lg} />
+    </View>
+    <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 14 }}>
+      <SkeletonBar width="48%" height={116} borderRadius={RADII.lg} />
+      <SkeletonBar width="48%" height={116} borderRadius={RADII.lg} />
     </View>
 
-    <SkeletonBar width="42%" height={16} style={{ marginVertical: 12 }} />
-    <RequestCardSkeleton />
+    <SkeletonBar width="100%" height={180} borderRadius={RADII.lg} />
   </View>
 );
 

@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useRef } from "react";
 import { View, Text, StyleSheet, RefreshControl } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
@@ -6,6 +6,7 @@ import Animated, { LinearTransition } from "react-native-reanimated";
 import { COLORS, SPACE, TYPE, SPRINGS } from "../../theme/tokens";
 import api from "../../services/api";
 import RequestCard from "../../components/RequestCard";
+import RadarSearchModal from "../../components/RadarSearchModal";
 import { MyRequestsSkeleton } from "../../components/SkeletonLoader";
 import { EmptyState, Chip } from "../../components/ui";
 
@@ -13,9 +14,17 @@ const BrowseRequestsScreen = () => {
   const navigation = useNavigation();
   const [requests, setRequests] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [showBookScanner, setShowBookScanner] = useState(false);
+  const [scanApiDone, setScanApiDone] = useState(false);
+  const hasPlayedInitialScanRef = useRef(false);
 
-  const fetchData = async () => {
+  const fetchData = async (withScanner = false) => {
     setIsLoading(true);
+    if (withScanner) {
+      setScanApiDone(false);
+      setShowBookScanner(true);
+    }
+
     try {
       const response = await api.get("/teachers/browse-requests");
       setRequests(response.data || []);
@@ -23,12 +32,20 @@ const BrowseRequestsScreen = () => {
       console.error("Failed to fetch browse requests:", error);
     } finally {
       setIsLoading(false);
+      if (withScanner) {
+        setScanApiDone(true);
+      }
     }
   };
 
   useFocusEffect(
     useCallback(() => {
-      fetchData();
+      if (!hasPlayedInitialScanRef.current) {
+        hasPlayedInitialScanRef.current = true;
+        fetchData(true);
+      } else {
+        fetchData(false);
+      }
     }, [])
   );
 
@@ -40,14 +57,15 @@ const BrowseRequestsScreen = () => {
           <Text style={styles.title}>Explore Requests</Text>
         </View>
         <Chip
-          label={`${requests.length} Open`}
+          label="Scan Live"
           icon="search"
-          tone="blue"
+          tone="yellow"
           size="sm"
+          onPress={() => fetchData(true)}
         />
       </View>
 
-      {isLoading && requests.length === 0 ? (
+      {isLoading && requests.length === 0 && !showBookScanner ? (
         <MyRequestsSkeleton />
       ) : (
         <Animated.FlatList
@@ -74,16 +92,16 @@ const BrowseRequestsScreen = () => {
               illustration="empty-browse"
               tone="blue"
               title="All Caught Up!"
-              subtitle="Pull down to refresh—new verified parent requests appear here as soon as they are posted."
-              actionLabel="Refresh Board"
-              onAction={fetchData}
+              subtitle="Tap Scan Live to flip through newly posted parent requests matching your teaching mode."
+              actionLabel="Scan for Students"
+              onAction={() => fetchData(true)}
             />
           }
           contentContainerStyle={styles.listContent}
           refreshControl={
             <RefreshControl
-              refreshing={isLoading && requests.length > 0}
-              onRefresh={fetchData}
+              refreshing={isLoading && requests.length > 0 && !showBookScanner}
+              onRefresh={() => fetchData(false)}
               tintColor={COLORS.blueEdge}
               colors={[COLORS.blueEdge, COLORS.yellowEdge]}
             />
@@ -91,6 +109,15 @@ const BrowseRequestsScreen = () => {
           showsVerticalScrollIndicator={false}
         />
       )}
+
+      <RadarSearchModal
+        visible={showBookScanner}
+        mode="tutor"
+        minDurationMs={2500}
+        isApiReady={scanApiDone}
+        onCancel={() => setShowBookScanner(false)}
+        onReadyToNavigate={() => setShowBookScanner(false)}
+      />
     </SafeAreaView>
   );
 };

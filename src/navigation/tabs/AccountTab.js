@@ -16,6 +16,7 @@ import {
   DecoCard,
   Chip,
   BottomSheet,
+  ProgressBar,
   StaggerItem,
 } from "../../components/ui";
 import SuxessIcon from "../../components/icons/SuxessIcon";
@@ -156,6 +157,35 @@ const AccountTab = ({ navigation }) => {
               />
             </View>
           </DecoCard>
+
+          <Card style={styles.standingCard}>
+            <View style={styles.standingHeader}>
+              <Text style={styles.standingTitle}>
+                {isTutor ? "Educator Trust Standing" : "Family Trust Standing"}
+              </Text>
+              <Text style={styles.standingPct}>
+                {isVerified ? (user?.profileComplete === false ? "75%" : "100%") : "45%"}
+              </Text>
+            </View>
+            <ProgressBar
+              progress={isVerified ? (user?.profileComplete === false ? 0.75 : 1) : 0.45}
+              tone="green"
+              height={10}
+              style={{ marginBottom: SPACE.sm }}
+            />
+            <View style={styles.badgesRow}>
+              <Chip label="Email Active" icon="check" tone="green" size="sm" />
+              <Chip
+                label={isVerified ? "NIN Verified" : "NIN Pending"}
+                icon="shield"
+                tone={isVerified ? "yellow" : "cream"}
+                size="sm"
+              />
+              {user?.isPremium ? (
+                <Chip label="Suxess Assured" icon="crown" tone="purple" size="sm" />
+              ) : null}
+            </View>
+          </Card>
         </StaggerItem>
 
         {(isTutor || !isVerified) && (
@@ -275,7 +305,24 @@ const styles = StyleSheet.create({
     paddingBottom: SPACE.xxl,
   },
   profileHero: {
+    marginBottom: SPACE.sm,
+  },
+  standingCard: {
     marginBottom: SPACE.md,
+  },
+  standingHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 8,
+  },
+  standingTitle: {
+    ...TYPE.h3,
+  },
+  standingPct: {
+    fontFamily: FONTS.black,
+    fontSize: 14,
+    color: COLORS.greenEdge,
   },
   heroHeaderRow: {
     flexDirection: "row",

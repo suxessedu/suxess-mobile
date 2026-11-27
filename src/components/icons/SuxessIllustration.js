@@ -3,9 +3,94 @@ import Svg, { Rect, Circle, Path, G } from "react-native-svg";
 import { COLORS } from "../../theme/tokens";
 
 /**
- * Custom Flat Geometric Brand Illustrations (Zero stock grey icons, zero Duolingo mascot clone).
- * Uses Suxess Yellow, Green, Purple, Blue, and Ink shapes.
+ * Koko — The Suxess Book-with-"S" Mascot:
+ * Deep green hardcover, bright lime/yellow spine, crisp white page block,
+ * signature golden "S" crest in the center, and expressive eyes.
  */
+export const KokoBookSvg = ({ mood = "happy", x = 44, y = 26, scale = 1 }) => (
+  <G transform={`translate(${x}, ${y}) scale(${scale})`}>
+    {/* Hardcover Back Lip */}
+    <Rect
+      x="6"
+      y="8"
+      width="80"
+      height="86"
+      rx="14"
+      fill={COLORS.greenEdge}
+      stroke={COLORS.ink}
+      strokeWidth="3.2"
+    />
+    {/* Crisp White Page Block (Bottom + Right Edge) */}
+    <Rect
+      x="10"
+      y="72"
+      width="74"
+      height="18"
+      rx="7"
+      fill={COLORS.white}
+      stroke={COLORS.ink}
+      strokeWidth="2.8"
+    />
+    <Path
+      d="M18 78H76M18 83H72"
+      stroke={COLORS.borderStrong}
+      strokeWidth="2"
+      strokeLinecap="round"
+    />
+    {/* Main Green Front Cover */}
+    <Rect
+      x="6"
+      y="4"
+      width="76"
+      height="72"
+      rx="13"
+      fill={COLORS.green}
+      stroke={COLORS.ink}
+      strokeWidth="3.2"
+    />
+    {/* Signature Lime-Yellow Spine Strip (matching Suxess logo) */}
+    <Path
+      d="M6 17C6 9.8 11.8 4 19 4H24V76H19C11.8 76 6 70.2 6 63V17Z"
+      fill={COLORS.limeSpine}
+      stroke={COLORS.ink}
+      strokeWidth="3"
+    />
+    {/* Golden Bookmark Ribbon */}
+    <Path
+      d="M62 76V94L68 89L74 94V76Z"
+      fill={COLORS.yellow}
+      stroke={COLORS.ink}
+      strokeWidth="2.4"
+      strokeLinejoin="round"
+    />
+    {/* Koko Expressive Eyes */}
+    <Circle cx="41" cy="24" r="6" fill={COLORS.white} stroke={COLORS.ink} strokeWidth="2.5" />
+    <Circle cx="63" cy="24" r="6" fill={COLORS.white} stroke={COLORS.ink} strokeWidth="2.5" />
+    <Circle cx={mood === "curious" ? "43" : "42"} cy="24" r="2.7" fill={COLORS.ink} />
+    <Circle cx={mood === "curious" ? "65" : "64"} cy="24" r="2.7" fill={COLORS.ink} />
+    {/* Koko Smile */}
+    {mood === "curious" ? (
+      <Circle cx="52" cy="33" r="3" fill={COLORS.ink} />
+    ) : (
+      <Path
+        d="M47 32C49 35.5 55 35.5 57 32"
+        stroke={COLORS.ink}
+        strokeWidth="2.8"
+        strokeLinecap="round"
+        fill="none"
+      />
+    )}
+    {/* Bold Golden "S" Emblem on Cover */}
+    <Path
+      d="M59 43C59 39.5 55.5 38 51.5 38C47 38 44 40.2 44 43.2C44 46.5 47.5 47.6 52 48.8C56.8 50 60 51.6 60 55.5C60 59.5 56.2 62 51 62C46.2 62 43 59.8 42.5 56.5"
+      stroke={COLORS.yellow}
+      strokeWidth="5.5"
+      strokeLinecap="round"
+      fill="none"
+    />
+  </G>
+);
+
 const SuxessIllustration = ({ variant = "welcome", size = 148 }) => {
   const height = Math.round(size * 0.82);
 
@@ -13,21 +98,26 @@ const SuxessIllustration = ({ variant = "welcome", size = 148 }) => {
     case "welcome":
       return (
         <Svg width={size} height={height} viewBox="0 0 180 148">
-          {/* Soft backdrop pills */}
-          <Rect x="16" y="88" width="148" height="44" rx="22" fill={COLORS.yellowTint} />
-          <Circle cx="146" cy="34" r="18" fill={COLORS.purpleSoft} />
-          <Rect x="22" y="28" width="26" height="26" rx="8" transform="rotate(-14 22 28)" fill={COLORS.blueSoft} />
-          {/* Open Knowledge Book Base */}
-          <Path d="M36 96C36 88 43 84 52 84H88V122H48C41 122 36 117 36 110V96Z" fill={COLORS.blue} />
-          <Path d="M144 96C144 88 137 84 128 84H92V122H132C139 122 144 117 144 110V96Z" fill={COLORS.green} />
-          {/* Golden Mortarboard & Spark Crest */}
-          <Path d="M90 24L138 46L90 68L42 46L90 24Z" fill={COLORS.ink} />
-          <Path d="M64 57V75C64 84 76 90 90 90C104 90 116 84 116 75V57L90 69L64 57Z" fill={COLORS.yellow} />
-          <Path d="M128 50V74" stroke={COLORS.yellow} strokeWidth="5" strokeLinecap="round" />
-          <Circle cx="128" cy="77" r="5.5" fill={COLORS.purple} />
+          {/* Brand yellow halo & floating accents */}
+          <Circle cx="90" cy="78" r="56" fill={COLORS.yellowTint} stroke={COLORS.yellowBorder} strokeWidth="2.5" />
+          <Circle cx="148" cy="34" r="14" fill={COLORS.purpleSoft} />
+          <Rect x="20" y="30" width="22" height="22" rx="7" transform="rotate(-14 20 30)" fill={COLORS.blueSoft} />
+          {/* Koko Mascot */}
+          <KokoBookSvg mood="happy" x="44" y="26" scale={1.02} />
           {/* Verified Shield Badge */}
-          <Path d="M142 78L158 84V97C158 107 151 114 142 118C133 114 126 107 126 97V84L142 78Z" fill={COLORS.green} />
-          <Path d="M136 97L140.5 101.5L149 92.5" stroke={COLORS.white} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+          <Path
+            d="M138 78L154 84V97C154 107 147 114 138 118C129 114 122 107 122 97V84L138 78Z"
+            fill={COLORS.yellow}
+            stroke={COLORS.ink}
+            strokeWidth="3"
+          />
+          <Path
+            d="M132 97L136.5 101.5L145 92.5"
+            stroke={COLORS.ink}
+            strokeWidth="3.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
         </Svg>
       );
 
@@ -35,39 +125,41 @@ const SuxessIllustration = ({ variant = "welcome", size = 148 }) => {
       return (
         <Svg width={size} height={height} viewBox="0 0 180 148">
           <Circle cx="90" cy="78" r="54" fill={COLORS.yellowTint} />
-          <Rect x="54" y="26" width="76" height="94" rx="16" transform="rotate(6 92 73)" fill={COLORS.purpleSoft} />
-          <Rect x="46" y="24" width="76" height="94" rx="16" fill={COLORS.surface} stroke={COLORS.ink} strokeWidth="3.5" />
-          <Rect x="60" y="42" width="34" height="8" rx="4" fill={COLORS.yellow} />
-          <Rect x="60" y="58" width="48" height="7" rx="3.5" fill={COLORS.borderStrong} />
-          <Rect x="60" y="73" width="40" height="7" rx="3.5" fill={COLORS.borderStrong} />
-          <Circle cx="124" cy="98" r="22" fill={COLORS.green} />
-          <Path d="M124 89V107M115 98H133" stroke={COLORS.white} strokeWidth="4" strokeLinecap="round" />
+          <Rect x="24" y="42" width="18" height="18" rx="6" transform="rotate(-12 24 42)" fill={COLORS.purpleSoft} />
+          <KokoBookSvg mood="curious" x="40" y="24" scale={0.98} />
+          <Circle cx="132" cy="98" r="21" fill={COLORS.yellow} stroke={COLORS.ink} strokeWidth="3" />
+          <Path
+            d="M132 89V107M123 98H141"
+            stroke={COLORS.ink}
+            strokeWidth="4"
+            strokeLinecap="round"
+          />
         </Svg>
       );
 
     case "empty-browse":
       return (
         <Svg width={size} height={height} viewBox="0 0 180 148">
-          <Rect x="28" y="34" width="124" height="84" rx="28" fill={COLORS.blueTint} />
-          <Circle cx="86" cy="74" r="34" fill={COLORS.surface} stroke={COLORS.ink} strokeWidth="3.5" />
-          <Path d="M98 62L91 81L74 86L81 67L98 62Z" fill={COLORS.yellow} stroke={COLORS.ink} strokeWidth="2.5" strokeLinejoin="round" />
-          <Circle cx="86" cy="74" r="4" fill={COLORS.ink} />
-          <Circle cx="134" cy="44" r="11" fill={COLORS.purple} />
-          <Rect x="34" y="96" width="22" height="22" rx="7" fill={COLORS.green} />
+          <Rect x="24" y="30" width="132" height="90" rx="30" fill={COLORS.blueTint} />
+          <KokoBookSvg mood="curious" x="42" y="24" scale={0.96} />
+          {/* Magnifying lens */}
+          <Circle cx="130" cy="86" r="18" fill={COLORS.yellow} stroke={COLORS.ink} strokeWidth="3.2" />
+          <Circle cx="130" cy="86" r="9" fill={COLORS.white} />
+          <Path d="M143 99L153 109" stroke={COLORS.ink} strokeWidth="5" strokeLinecap="round" />
         </Svg>
       );
 
     case "empty-chat":
       return (
         <Svg width={size} height={height} viewBox="0 0 180 148">
-          <Circle cx="90" cy="76" r="52" fill={COLORS.greenTint} />
-          <Rect x="78" y="60" width="68" height="46" rx="16" fill={COLORS.blue} />
-          <Path d="M126 106L136 118L114 106" fill={COLORS.blue} />
-          <Rect x="34" y="34" width="74" height="50" rx="16" fill={COLORS.yellow} stroke={COLORS.ink} strokeWidth="3" />
-          <Path d="M52 84L42 98L66 84" fill={COLORS.yellow} stroke={COLORS.ink} strokeWidth="3" strokeLinejoin="round" />
-          <Circle cx="58" cy="59" r="4.5" fill={COLORS.ink} />
-          <Circle cx="72" cy="59" r="4.5" fill={COLORS.ink} />
-          <Circle cx="86" cy="59" r="4.5" fill={COLORS.ink} />
+          <Circle cx="90" cy="78" r="52" fill={COLORS.greenTint} />
+          <KokoBookSvg mood="happy" x="30" y="32" scale={0.92} />
+          {/* Speech Bubble */}
+          <Rect x="98" y="24" width="60" height="42" rx="14" fill={COLORS.yellow} stroke={COLORS.ink} strokeWidth="3" />
+          <Path d="M108 66L100 78L120 66" fill={COLORS.yellow} stroke={COLORS.ink} strokeWidth="3" strokeLinejoin="round" />
+          <Circle cx="116" cy="45" r="4" fill={COLORS.ink} />
+          <Circle cx="128" cy="45" r="4" fill={COLORS.ink} />
+          <Circle cx="140" cy="45" r="4" fill={COLORS.ink} />
         </Svg>
       );
 
@@ -75,19 +167,17 @@ const SuxessIllustration = ({ variant = "welcome", size = 148 }) => {
       return (
         <Svg width={size} height={height} viewBox="0 0 180 148">
           <Circle cx="90" cy="76" r="54" fill={COLORS.greenTint} />
-          <Rect x="34" y="42" width="20" height="20" rx="6" transform="rotate(-15 34 42)" fill={COLORS.yellow} />
-          <Circle cx="144" cy="48" r="10" fill={COLORS.purple} />
+          <KokoBookSvg mood="happy" x="34" y="26" scale={0.96} />
           <Path
-            d="M90 22L134 40V76C134 104 115 125 90 134C65 125 46 104 46 76V40L90 22Z"
-            fill={COLORS.green}
+            d="M132 54L154 63V83C154 101 144 114 132 120C120 114 110 101 110 83V63L132 54Z"
+            fill={COLORS.yellow}
             stroke={COLORS.ink}
-            strokeWidth="3.5"
+            strokeWidth="3.2"
           />
-          <Circle cx="90" cy="76" r="22" fill={COLORS.yellow} />
           <Path
-            d="M81 76.5L87.5 83L100 69.5"
+            d="M124 86L130 92L141 80"
             stroke={COLORS.ink}
-            strokeWidth="4.2"
+            strokeWidth="4"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
@@ -97,26 +187,19 @@ const SuxessIllustration = ({ variant = "welcome", size = 148 }) => {
     case "celebrate":
       return (
         <Svg width={size} height={height} viewBox="0 0 180 148">
-          <Circle cx="90" cy="78" r="52" fill={COLORS.yellowTint} />
-          <Circle cx="36" cy="40" r="8" fill={COLORS.green} />
-          <Rect x="136" y="32" width="16" height="16" rx="5" transform="rotate(20 136 32)" fill={COLORS.purple} />
-          <Circle cx="146" cy="98" r="7" fill={COLORS.blue} />
-          <Rect x="30" y="96" width="14" height="14" rx="4" transform="rotate(-18 30 96)" fill={COLORS.yellow} />
-          {/* Trophy Cup */}
-          <Path d="M62 36H118V68C118 84 105 96 90 96C75 96 62 84 62 68V36Z" fill={COLORS.yellow} stroke={COLORS.ink} strokeWidth="3.5" />
-          <Rect x="82" y="96" width="16" height="18" fill={COLORS.ink} />
-          <Rect x="66" y="112" width="48" height="12" rx="6" fill={COLORS.green} stroke={COLORS.ink} strokeWidth="3" />
-          <Path d="M90 50L94.5 60L105.5 61.2L97.5 68.8L99.5 79.5L90 74.2L80.5 79.5L82.5 68.8L74.5 61.2L85.5 60L90 50Z" fill={COLORS.white} />
+          <Circle cx="90" cy="78" r="54" fill={COLORS.yellowTint} />
+          <Circle cx="32" cy="38" r="8" fill={COLORS.green} />
+          <Rect x="140" y="30" width="16" height="16" rx="5" transform="rotate(20 140 30)" fill={COLORS.purple} />
+          <Circle cx="148" cy="100" r="7" fill={COLORS.blue} />
+          <KokoBookSvg mood="happy" x="44" y="26" scale={1} />
         </Svg>
       );
 
     default:
       return (
         <Svg width={size} height={height} viewBox="0 0 180 148">
-          <Circle cx="90" cy="74" r="50" fill={COLORS.purpleTint} />
-          <Rect x="54" y="42" width="72" height="64" rx="16" fill={COLORS.surface} stroke={COLORS.ink} strokeWidth="3.5" />
-          <Rect x="68" y="58" width="44" height="8" rx="4" fill={COLORS.purple} />
-          <Rect x="68" y="74" width="30" height="8" rx="4" fill={COLORS.yellow} />
+          <Circle cx="90" cy="76" r="52" fill={COLORS.yellowTint} />
+          <KokoBookSvg mood="happy" x="44" y="26" scale={0.96} />
         </Svg>
       );
   }

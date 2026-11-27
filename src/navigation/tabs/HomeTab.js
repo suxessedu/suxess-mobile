@@ -11,14 +11,11 @@ import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import Animated, {
   useSharedValue,
   useAnimatedScrollHandler,
-  useAnimatedStyle,
-  withSpring,
 } from "react-native-reanimated";
 import { AuthContext } from "../../context/AuthContext";
-import { COLORS, TONES, FONTS, RADII, SPACE, TYPE, SPRINGS } from "../../theme/tokens";
+import { COLORS, FONTS, RADII, SPACE, TYPE } from "../../theme/tokens";
 import api from "../../services/api";
 import RequestCard from "../../components/RequestCard";
-import AnimatedCounter from "../../components/AnimatedCounter";
 import { HomeScreenSkeleton } from "../../components/SkeletonLoader";
 import {
   Avatar,
@@ -27,6 +24,8 @@ import {
   Chip,
   StepPath,
   StaggerItem,
+  SparklineKpiGrid,
+  WeeklyActivityChart,
 } from "../../components/ui";
 import SuxessIcon from "../../components/icons/SuxessIcon";
 import { hapticTap } from "../../utils/haptics";
@@ -38,56 +37,107 @@ const QUICK_SUBJECTS = [
   { label: "Coding", icon: "coding" },
 ];
 
-const StatPill = ({ value, label, icon, tone = "yellow", onPress }) => {
-  const scale = useSharedValue(1);
-  const palette = TONES[tone] || TONES.yellow;
+function buildFallbackParentCards(kpis = []) {
+  const active = kpis[0]?.value || 0;
+  const matched = kpis[1]?.value || 0;
+  const completed = kpis[2]?.value || 0;
+  const hours = kpis[3]?.value || 0;
 
-  const animStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
-  }));
+  return [
+    {
+      key: "hours",
+      label: "Study Hours",
+      value: hours,
+      suffix: "h",
+      badge: "Verified",
+      tone: "green",
+      points: [1.0, 1.5, 1.2, 2.0, 1.8, 2.5, Math.max(1.5, Number(hours) || 2)],
+    },
+    {
+      key: "matched",
+      label: "Active Tutors",
+      value: matched,
+      badge: matched > 0 ? "Live Match" : "Ready",
+      tone: "yellow",
+      points: [1, 2, 1.8, 2.5, 2.2, 3, Math.max(1.5, matched + 1.5)],
+    },
+    {
+      key: "requests",
+      label: "Open Requests",
+      value: active,
+      badge: active > 0 ? "In Queue" : "Clear",
+      tone: "purple",
+      points: [1, 1.4, 2, 1.5, 2.2, 1.9, Math.max(1.2, active + 1)],
+    },
+    {
+      key: "completed",
+      label: "Milestones Done",
+      value: completed,
+      badge: "Completed",
+      tone: "blue",
+      points: [1, 1.6, 2.1, 2.4, 2.8, 3.2, Math.max(1.8, completed + 1.5)],
+    },
+  ];
+}
 
-  return (
-    <Pressable
-      style={styles.statPillFlex}
-      onPressIn={() => {
-        scale.value = withSpring(0.96, SPRINGS.snappy);
-      }}
-      onPressOut={() => {
-        scale.value = withSpring(1, SPRINGS.snappy);
-      }}
-      onPress={() => {
-        hapticTap();
-        onPress?.();
-      }}
-    >
-      <Animated.View
-        style={[
-          styles.statPill,
-          {
-            backgroundColor: palette.bg,
-            borderColor: palette.border,
-          },
-          animStyle,
-        ]}
-      >
-        <SuxessIcon
-          name={icon}
-          size={16}
-          color={palette.subInk}
-          accentColor={palette.accent}
-        />
-        <AnimatedCounter value={value} style={styles.statNumber} />
-        <Text style={styles.statLabel} numberOfLines={1}>
-          {label}
-        </Text>
-      </Animated.View>
-    </Pressable>
-  );
-};
+function buildFallbackTeacherCards(kpis = []) {
+  const open = kpis[0]?.value || 0;
+  const students = kpis[1]?.value || 0;
+  const completed = kpis[2]?.value || 0;
+  const hours = kpis[3]?.value || 0;
+
+  return [
+    {
+      key: "hours",
+      label: "Hours Taught",
+      value: hours,
+      suffix: "h",
+      badge: "Confirmed",
+      tone: "green",
+      points: [1.2, 2.0, 1.8, 2.6, 2.2, 3.1, Math.max(1.8, Number(hours) || 2.4)],
+    },
+    {
+      key: "open",
+      label: "Open Requests",
+      value: open,
+      badge: "Live Pool",
+      tone: "yellow",
+      points: [2, 2.6, 2.1, 3.2, 2.8, 3.5, Math.max(2, open + 1.5)],
+    },
+    {
+      key: "students",
+      label: "Active Students",
+      value: students,
+      badge: "Assigned",
+      tone: "blue",
+      points: [1, 1.5, 2, 2.2, 2.6, 2.9, Math.max(1.5, students + 1.5)],
+    },
+    {
+      key: "completed",
+      label: "Completed Jobs",
+      value: completed,
+      badge: "Top Tier",
+      tone: "purple",
+      points: [1, 1.8, 2.0, 2.5, 2.9, 3.4, Math.max(2, completed + 1.5)],
+    },
+  ];
+}
 
 const ParentHomeContent = ({ user, navigation, data, scrollY }) => {
   const isVerified = user?.verificationStatus === "Verified";
   const isPending = user?.verificationStatus === "Pending";
+
+  const cards =
+    Array.isArray(data.analyticsCards) && data.analyticsCards.length === 4
+      ? data.analyticsCards
+      : buildFallbackParentCards(data.kpis);
+
+  const weekly = data.weeklyChart || {
+    title: "Weekly Study Hours",
+    unit: "hrs",
+    total: 0,
+    bars: [],
+  };
 
   return (
     <>
@@ -122,7 +172,7 @@ const ParentHomeContent = ({ user, navigation, data, scrollY }) => {
           <Text style={styles.heroOverline}>PARENT MARKETPLACE</Text>
           <Text style={styles.heroTitle}>Find a Tutor Who Clicks</Text>
           <Text style={styles.heroSub}>
-            Tell us your child's subject and goals—get matched with vetted home or online tutors in minutes.
+            Tell Koko your child's subject and goals—get matched with vetted home or online tutors in minutes.
           </Text>
 
           <View style={styles.quickChipsRow}>
@@ -140,7 +190,14 @@ const ParentHomeContent = ({ user, navigation, data, scrollY }) => {
 
           <Button
             title="Find a Tutor"
-            icon={<SuxessIcon name="search" size={18} color={COLORS.ink} accentColor={COLORS.white} />}
+            icon={
+              <SuxessIcon
+                name="search"
+                size={18}
+                color={COLORS.ink}
+                accentColor={COLORS.white}
+              />
+            }
             onPress={() => navigation.navigate("RequestTutor")}
             style={{ marginTop: SPACE.sm }}
           />
@@ -148,33 +205,33 @@ const ParentHomeContent = ({ user, navigation, data, scrollY }) => {
       </StaggerItem>
 
       <StaggerItem index={2}>
-        <View style={styles.statStrip}>
-          <StatPill
-            value={data.kpis[0]?.value || 0}
-            label="Active"
-            icon="clock"
-            tone="yellow"
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Learning Pulse</Text>
+          <Pressable
             onPress={() => navigation.navigate("My Requests")}
-          />
-          <StatPill
-            value={data.kpis[1]?.value || 0}
-            label="Matched"
-            icon="tutor"
-            tone="green"
-            onPress={() => navigation.navigate("My Requests")}
-          />
-          <StatPill
-            value={data.kpis[2]?.value || 0}
-            label="Done"
-            icon="star"
-            tone="purple"
-            onPress={() => navigation.navigate("My Requests")}
-          />
+            hitSlop={8}
+          >
+            <Text style={styles.seeAllLink}>Details</Text>
+          </Pressable>
         </View>
+
+        <SparklineKpiGrid
+          cards={cards}
+          onCardPress={() => navigation.navigate("My Requests")}
+        />
+      </StaggerItem>
+
+      <StaggerItem index={3}>
+        <WeeklyActivityChart
+          title={weekly.title || "Weekly Study Hours"}
+          total={weekly.total || 0}
+          unit={weekly.unit || "hrs"}
+          bars={weekly.bars}
+        />
       </StaggerItem>
 
       {data.latestItem && (
-        <StaggerItem index={3}>
+        <StaggerItem index={4}>
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Current Lesson</Text>
             <Pressable
@@ -203,7 +260,7 @@ const ParentHomeContent = ({ user, navigation, data, scrollY }) => {
       )}
 
       {!user?.isPremium && (
-        <StaggerItem index={4}>
+        <StaggerItem index={5}>
           <DecoCard
             tone="purple"
             scrollY={scrollY}
@@ -233,7 +290,7 @@ const ParentHomeContent = ({ user, navigation, data, scrollY }) => {
         </StaggerItem>
       )}
 
-      <StaggerItem index={5}>
+      <StaggerItem index={6}>
         <Pressable
           onPress={() => {
             hapticTap();
@@ -258,6 +315,18 @@ const ParentHomeContent = ({ user, navigation, data, scrollY }) => {
 };
 
 const TeacherHomeContent = ({ user, navigation, data, scrollY }) => {
+  const cards =
+    Array.isArray(data.analyticsCards) && data.analyticsCards.length === 4
+      ? data.analyticsCards
+      : buildFallbackTeacherCards(data.kpis);
+
+  const weekly = data.weeklyChart || {
+    title: "Teaching Activity",
+    unit: "hrs",
+    total: 0,
+    bars: [],
+  };
+
   return (
     <>
       {!user?.profileComplete && (
@@ -281,12 +350,19 @@ const TeacherHomeContent = ({ user, navigation, data, scrollY }) => {
           <Text style={styles.heroOverline}>EDUCATOR WORKSPACE</Text>
           <Text style={styles.heroTitle}>Explore Open Student Requests</Text>
           <Text style={styles.heroSub}>
-            Browse verified families looking for online or in-person lessons in your specialist subjects.
+            Flip through verified family requests looking for online or home lessons in your specialist subjects.
           </Text>
           <Button
-            title="Browse Open Requests"
+            title="Scan Student Requests"
             variant="blue"
-            icon={<SuxessIcon name="search" size={18} color={COLORS.white} accentColor={COLORS.yellow} />}
+            icon={
+              <SuxessIcon
+                name="search"
+                size={18}
+                color={COLORS.white}
+                accentColor={COLORS.yellow}
+              />
+            }
             onPress={() => navigation.navigate("Browse")}
             style={{ marginTop: SPACE.sm }}
           />
@@ -294,33 +370,35 @@ const TeacherHomeContent = ({ user, navigation, data, scrollY }) => {
       </StaggerItem>
 
       <StaggerItem index={2}>
-        <View style={styles.statStrip}>
-          <StatPill
-            value={data.kpis[0]?.value || 0}
-            label="Open"
-            icon="search"
-            tone="yellow"
-            onPress={() => navigation.navigate("Browse")}
-          />
-          <StatPill
-            value={data.kpis[1]?.value || 0}
-            label="Students"
-            icon="tutor"
-            tone="blue"
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Educator Metrics</Text>
+          <Pressable
             onPress={() => navigation.navigate("My Requests")}
-          />
-          <StatPill
-            value={data.kpis[2]?.value || 0}
-            label="Completed"
-            icon="star"
-            tone="green"
-            onPress={() => navigation.navigate("My Requests")}
-          />
+            hitSlop={8}
+          >
+            <Text style={styles.seeAllLink}>My Lessons</Text>
+          </Pressable>
         </View>
+
+        <SparklineKpiGrid
+          cards={cards}
+          onCardPress={(item) =>
+            navigation.navigate(item.key === "open" ? "Browse" : "My Requests")
+          }
+        />
+      </StaggerItem>
+
+      <StaggerItem index={3}>
+        <WeeklyActivityChart
+          title={weekly.title || "Teaching Activity"}
+          total={weekly.total || 0}
+          unit={weekly.unit || "hrs"}
+          bars={weekly.bars}
+        />
       </StaggerItem>
 
       {data.latestItem && (
-        <StaggerItem index={3}>
+        <StaggerItem index={4}>
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Active Assignment</Text>
             <Pressable
@@ -344,7 +422,7 @@ const TeacherHomeContent = ({ user, navigation, data, scrollY }) => {
         </StaggerItem>
       )}
 
-      <StaggerItem index={4}>
+      <StaggerItem index={5}>
         <DecoCard
           tone="green"
           scrollY={scrollY}
@@ -352,7 +430,12 @@ const TeacherHomeContent = ({ user, navigation, data, scrollY }) => {
           style={styles.premiumCard}
         >
           <View style={styles.premiumTopRow}>
-            <Chip label="TUTOR PROFILE & PAYOUTS" icon="wallet" tone="green" size="sm" />
+            <Chip
+              label="TUTOR PROFILE & PAYOUTS"
+              icon="wallet"
+              tone="green"
+              size="sm"
+            />
           </View>
           <Text style={styles.premiumTitle}>Keep Your Subjects & Rates Sharp</Text>
           <Text style={styles.premiumBody}>
@@ -361,7 +444,7 @@ const TeacherHomeContent = ({ user, navigation, data, scrollY }) => {
         </DecoCard>
       </StaggerItem>
 
-      <StaggerItem index={5}>
+      <StaggerItem index={6}>
         <Pressable
           onPress={() => {
             hapticTap();
@@ -392,6 +475,8 @@ const HomeTab = () => {
 
   const [dashboardData, setDashboardData] = useState({
     kpis: [],
+    analyticsCards: [],
+    weeklyChart: null,
     latestItem: null,
     unreadCount: 0,
     unreadNewsCount: 0,
@@ -566,42 +651,12 @@ const styles = StyleSheet.create({
     gap: 6,
     marginBottom: 4,
   },
-  statStrip: {
-    flexDirection: "row",
-    gap: 8,
-    marginBottom: SPACE.md,
-  },
-  statPillFlex: {
-    flex: 1,
-  },
-  statPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 5,
-    paddingVertical: 10,
-    paddingHorizontal: 8,
-    borderRadius: RADII.pill,
-    borderWidth: 2,
-    borderBottomWidth: 3,
-  },
-  statNumber: {
-    fontFamily: FONTS.black,
-    fontSize: 16,
-    color: COLORS.ink,
-  },
-  statLabel: {
-    fontFamily: FONTS.bold,
-    fontSize: 12,
-    color: COLORS.inkSoft,
-    flexShrink: 1,
-  },
   sectionHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     marginBottom: SPACE.xs,
-    marginTop: 4,
+    marginTop: 2,
   },
   sectionTitle: {
     ...TYPE.h2,

@@ -1,76 +1,25 @@
 import React, { useEffect, useRef, useState } from "react";
-import { View, Text, StyleSheet, Modal, Dimensions } from "react-native";
+import { View, Text, StyleSheet, Modal } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import Animated, {
-  useSharedValue,
-  useAnimatedStyle,
-  withRepeat,
-  withDelay,
-  withSequence,
-  withTiming,
-  withSpring,
-  useReducedMotion,
-} from "react-native-reanimated";
-import { COLORS, FONTS, RADII, SPACE, SPRINGS, DURATIONS } from "../theme/tokens";
-import SuxessIcon from "./icons/SuxessIcon";
+import { COLORS, FONTS, SPACE, TYPE } from "../theme/tokens";
+import BookSearchAnimation from "./ui/BookSearchAnimation";
 import CelebrationOverlay from "./ui/CelebrationOverlay";
+import { ProgressBar } from "./ui/StepPath";
+import Chip from "./ui/Chip";
 import Button from "./ui/Button";
 
-const { width: SCREEN_WIDTH } = Dimensions.get("window");
-const RADAR_SIZE = SCREEN_WIDTH * 0.76;
-
-const RadarRing = ({ delay }) => {
-  const reduceMotion = useReducedMotion();
-  const progress = useSharedValue(reduceMotion ? 0.5 : 0);
-
-  useEffect(() => {
-    if (reduceMotion) return;
-    progress.value = withDelay(
-      delay,
-      withRepeat(
-        withTiming(1, { duration: DURATIONS.slow * 5 }),
-        -1,
-        false
-      )
-    );
-  }, [reduceMotion]);
-
-  const animStyle = useAnimatedStyle(() => ({
-    opacity: (1 - progress.value) * 0.7,
-    transform: [{ scale: 0.25 + progress.value * 0.95 }],
-  }));
-
-  return <Animated.View style={[styles.radarRing, animStyle]} />;
-};
-
-const TutorPin = ({ top, left, delay, toneBg, toneBorder, iconColor }) => {
-  const scale = useSharedValue(0);
-
-  useEffect(() => {
-    scale.value = withDelay(delay, withSpring(1, SPRINGS.bouncy));
-  }, []);
-
-  const animStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
-  }));
-
-  return (
-    <Animated.View
-      style={[
-        styles.tutorPin,
-        { top, left, backgroundColor: toneBg, borderColor: toneBorder },
-        animStyle,
-      ]}
-    >
-      <SuxessIcon name="tutor" size={16} color={iconColor} accentColor={COLORS.yellow} />
-    </Animated.View>
-  );
-};
-
+/**
+ * Full-Screen Book-Flipping Search Preloader Modal
+ * Used on Parent RequestTutorScreen (mode="parent") and Tutor BrowseRequestsScreen (mode="tutor").
+ * Deliberately plays a rich multi-step book-flipping search animation even when matches
+ * are already available in memory!
+ */
 const RadarSearchModal = ({
   visible,
+  mode = "parent", // 'parent' | 'tutor'
   studentName = "Student",
-  subject = "Tutor",
+  subject = "Specialist",
+  minDurationMs = 3600,
   isApiReady = false,
   onCancel,
   onReadyToNavigate,
@@ -79,28 +28,23 @@ const RadarSearchModal = ({
   const [minTimeElapsed, setMinTimeElapsed] = useState(false);
   const [isMatchLocked, setIsMatchLocked] = useState(false);
   const hasTriggeredRef = useRef(false);
-  const reduceMotion = useReducedMotion();
-  const floatY = useSharedValue(0);
 
-  const statusMessages = [
-    "Scanning verified tutors near you...",
-    "Matching subject depth and availability...",
-    "Checking credentials and lesson ratings...",
-    `Ranking top matches for ${subject}...`,
-    "Top matching tutors ready!",
-  ];
-
-  useEffect(() => {
-    if (!visible || reduceMotion) return;
-    floatY.value = withRepeat(
-      withSequence(
-        withTiming(-7, { duration: DURATIONS.slow * 2.5 }),
-        withTiming(0, { duration: DURATIONS.slow * 2.5 })
-      ),
-      -1,
-      true
-    );
-  }, [visible, reduceMotion]);
+  const statusMessages =
+    mode === "tutor"
+      ? [
+          "Opening the Suxess student request book...",
+          "Flipping through verified family requests...",
+          "Filtering by your subjects & teaching mode...",
+          "Ranking top student matches for you...",
+          "Student requests ready!",
+        ]
+      : [
+          `Opening Suxess directory for ${studentName || "your child"}...`,
+          `Flipping through verified ${subject} specialists...`,
+          "Checking NIN credentials, ratings & distance...",
+          "Shortlisting highest-fit educators...",
+          "Top tutor matches locked in!",
+        ];
 
   useEffect(() => {
     if (!visible) {
@@ -111,21 +55,22 @@ const RadarSearchModal = ({
       return;
     }
 
+    const stepInterval = Math.max(550, Math.floor(minDurationMs / 4));
     const interval = setInterval(() => {
       setStatusIndex((prev) =>
         prev < statusMessages.length - 2 ? prev + 1 : prev
       );
-    }, 1050);
+    }, stepInterval);
 
     const minTimer = setTimeout(() => {
       setMinTimeElapsed(true);
-    }, 3100);
+    }, minDurationMs);
 
     return () => {
       clearInterval(interval);
       clearTimeout(minTimer);
     };
-  }, [visible, subject]);
+  }, [visible, subject, minDurationMs, mode]);
 
   useEffect(() => {
     if (visible && minTimeElapsed && isApiReady && !hasTriggeredRef.current) {
@@ -135,83 +80,71 @@ const RadarSearchModal = ({
 
       const navTimer = setTimeout(() => {
         onReadyToNavigate?.();
-      }, 950);
+      }, 900);
 
       return () => clearTimeout(navTimer);
     }
   }, [visible, minTimeElapsed, isApiReady]);
 
-  const avatarAnim = useAnimatedStyle(() => ({
-    transform: [{ translateY: floatY.value }],
-  }));
-
   if (!visible) return null;
 
-  const initial = studentName ? studentName.charAt(0).toUpperCase() : "S";
+  const progressRatio = isMatchLocked
+    ? 1
+    : Math.min(0.9, (statusIndex + 1) / statusMessages.length);
 
   return (
-    <Modal visible={visible} animationType="fade" transparent={false} onRequestClose={onCancel}>
+    <Modal
+      visible={visible}
+      animationType="fade"
+      transparent={false}
+      onRequestClose={onCancel}
+    >
       <SafeAreaView style={styles.container}>
         <View style={styles.topBar}>
-          {!isMatchLocked && (
-            <Button title="Cancel" variant="secondary" size="sm" onPress={onCancel} />
+          <Chip
+            label={mode === "tutor" ? "KOKO STUDENT SCANNER" : "KOKO MATCH ENGINE"}
+            icon="book"
+            tone="green"
+            size="sm"
+          />
+          {!isMatchLocked && onCancel ? (
+            <Button
+              title="Cancel"
+              variant="secondary"
+              size="sm"
+              onPress={onCancel}
+            />
+          ) : (
+            <View style={{ width: 72 }} />
           )}
         </View>
 
-        <View style={styles.radarContainer}>
+        <View style={styles.centerStage}>
           {!isMatchLocked ? (
-            <>
-              <RadarRing delay={0} />
-              <RadarRing delay={650} />
-              <RadarRing delay={1300} />
-
-              <TutorPin
-                top={RADAR_SIZE * 0.16}
-                left={RADAR_SIZE * 0.2}
-                delay={700}
-                toneBg={COLORS.greenTint}
-                toneBorder={COLORS.greenEdge}
-                iconColor={COLORS.greenEdge}
-              />
-              <TutorPin
-                top={RADAR_SIZE * 0.22}
-                left={RADAR_SIZE * 0.72}
-                delay={1400}
-                toneBg={COLORS.purpleTint}
-                toneBorder={COLORS.purpleEdge}
-                iconColor={COLORS.purpleEdge}
-              />
-              <TutorPin
-                top={RADAR_SIZE * 0.7}
-                left={RADAR_SIZE * 0.18}
-                delay={2100}
-                toneBg={COLORS.blueTint}
-                toneBorder={COLORS.blueEdge}
-                iconColor={COLORS.blueEdge}
-              />
-              <TutorPin
-                top={RADAR_SIZE * 0.66}
-                left={RADAR_SIZE * 0.7}
-                delay={1100}
-                toneBg={COLORS.yellowTint}
-                toneBorder={COLORS.yellowEdge}
-                iconColor={COLORS.ink}
-              />
-
-              <Animated.View style={[styles.centerBadge, avatarAnim]}>
-                <Text style={styles.initialText}>{initial}</Text>
-              </Animated.View>
-            </>
+            <BookSearchAnimation mode={mode} />
           ) : (
-            <CelebrationOverlay size={96} />
+            <CelebrationOverlay size={104} />
           )}
         </View>
 
         <View style={styles.statusArea}>
           <Text style={styles.searchingTitle}>
-            {isMatchLocked ? "Tutors Matched!" : "Finding Your Tutor"}
+            {isMatchLocked
+              ? mode === "tutor"
+                ? "Opportunities Ready!"
+                : "Tutors Matched!"
+              : mode === "tutor"
+              ? "Scanning Student Requests"
+              : "Searching Verified Tutors"}
           </Text>
           <Text style={styles.statusText}>{statusMessages[statusIndex]}</Text>
+
+          <ProgressBar
+            progress={progressRatio}
+            tone={isMatchLocked ? "green" : "yellow"}
+            height={12}
+            style={styles.progressBar}
+          />
         </View>
       </SafeAreaView>
     </Modal>
@@ -229,70 +162,38 @@ const styles = StyleSheet.create({
   topBar: {
     width: "100%",
     paddingHorizontal: SPACE.lg,
-    alignItems: "flex-end",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     minHeight: 48,
   },
-  radarContainer: {
-    width: RADAR_SIZE,
-    height: RADAR_SIZE,
+  centerStage: {
+    flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    position: "relative",
-  },
-  radarRing: {
-    position: "absolute",
-    width: RADAR_SIZE,
-    height: RADAR_SIZE,
-    borderRadius: RADAR_SIZE / 2,
-    borderWidth: 2.5,
-    borderColor: COLORS.yellowEdge,
-    backgroundColor: COLORS.yellowTint,
-  },
-  tutorPin: {
-    position: "absolute",
-    width: 38,
-    height: 38,
-    borderRadius: RADII.sm,
-    borderWidth: 2,
-    borderBottomWidth: 4,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  centerBadge: {
-    width: 76,
-    height: 76,
-    borderRadius: RADII.xl,
-    backgroundColor: COLORS.yellow,
-    borderWidth: 3,
-    borderBottomWidth: 6,
-    borderColor: COLORS.yellowEdge,
-    alignItems: "center",
-    justifyContent: "center",
-    zIndex: 10,
-  },
-  initialText: {
-    fontFamily: FONTS.black,
-    fontSize: 30,
-    color: COLORS.ink,
   },
   statusArea: {
+    width: "100%",
     paddingHorizontal: SPACE.xl,
     alignItems: "center",
     marginBottom: SPACE.xl,
-    minHeight: 84,
   },
   searchingTitle: {
-    fontFamily: FONTS.black,
-    fontSize: 24,
-    color: COLORS.ink,
-    marginBottom: 8,
+    ...TYPE.h1,
+    textAlign: "center",
+    marginBottom: 6,
   },
   statusText: {
     fontFamily: FONTS.bold,
     fontSize: 15,
-    color: COLORS.inkMuted,
+    color: COLORS.inkSoft,
     textAlign: "center",
     lineHeight: 22,
+    minHeight: 44,
+  },
+  progressBar: {
+    width: "100%",
+    marginTop: SPACE.md,
   },
 });
 

@@ -24,6 +24,7 @@ export const COLORS = {
   greenTint: "#E8F8EE",
   greenBorder: "#A9E0BC",
   greenSoft: "#B8ECC9",
+  limeSpine: "#A3E635",
 
   // Brand Purple
   purple: "#B968FF",

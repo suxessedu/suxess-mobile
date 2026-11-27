@@ -2,7 +2,7 @@
   "expo": {
     "name": "Suxess",
     "slug": "mobile",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "orientation": "portrait",
     "icon": "./assets/logo.jpeg",
     "userInterfaceStyle": "light",
@@ -12,10 +12,20 @@
       "resizeMode": "contain",
       "backgroundColor": "#FFFDF7"
     },
+    "plugins": [
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/logo.jpeg",
+          "color": "#FFC300",
+          "defaultChannel": "default"
+        }
+      ]
+    ],
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.suxess.mobile",
-      "buildNumber": "1.0.2"
+      "buildNumber": "1.0.3"
     },
     "android": {
       "adaptiveIcon": {
@@ -24,7 +34,7 @@
       },
       "edgeToEdgeEnabled": true,
       "package": "com.suxess.mobile",
-      "versionCode": 3,
+      "versionCode": 4,
       "googleServicesFile": "./google-services.json"
     },
     "web": {

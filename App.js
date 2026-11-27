@@ -1,6 +1,6 @@
 import "react-native-gesture-handler";
-import React, { useContext } from "react";
-import { View, StyleSheet } from "react-native";
+import React, { useContext, useCallback, useRef } from "react";
+import { View, StyleSheet, AppState } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import {
@@ -18,6 +18,7 @@ import { Nunito_900Black } from "@expo-google-fonts/nunito/900Black";
 import { AuthContext, AuthProvider } from "./src/context/AuthContext";
 import { ToastProvider, useToast } from "./src/context/ToastContext";
 import { usePushNotifications } from "./src/hooks/usePushNotifications";
+import api from "./src/services/api";
 import { COLORS, DURATIONS, SPACE } from "./src/theme/tokens";
 import DuoTabBar from "./src/components/ui/DuoTabBar";
 import { HomeScreenSkeleton } from "./src/components/SkeletonLoader";
@@ -64,6 +65,39 @@ const SuxessNavTheme = {
   },
 };
 
+function routeFromPushData(data) {
+  if (!navigationRef.isReady() || !data) return;
+
+  if (data.screen === "Chat" || data.type === "message") {
+    if (data.requestId) {
+      navigationRef.navigate("Chat", {
+        requestId: data.requestId,
+        otherUserName: data.otherUserName || data.title || "Chat",
+      });
+      return;
+    }
+  }
+
+  if (data.newsId || data.screen === "NewsDetail" || data.type === "news") {
+    if (data.newsId) {
+      navigationRef.navigate("NewsDetail", {
+        newsId: data.newsId,
+        title: data.title || "Announcement",
+      });
+    } else {
+      navigationRef.navigate("NewsList");
+    }
+    return;
+  }
+
+  if (data.requestId) {
+    navigationRef.navigate("RequestDetails", { requestId: data.requestId });
+    return;
+  }
+
+  navigationRef.navigate("Notifications");
+}
+
 function MainAppTabs() {
   const { user } = useContext(AuthContext);
   return (
@@ -88,47 +122,121 @@ function MainAppTabs() {
 
 function AppRouter({ fontsLoaded }) {
   const { showToast } = useToast();
-
-  const handleNotificationResponse = (response) => {
-    const data = response.notification.request.content.data;
-    if (data?.requestId && navigationRef.isReady()) {
-      navigationRef.navigate("RequestDetails", { requestId: data.requestId });
-    }
-  };
-
-  const { expoPushToken, notification } = usePushNotifications(handleNotificationResponse);
   const { user, isLoading, navKey, registerPushToken } = useContext(AuthContext);
+  const lastSeenNotifIdRef = useRef(null);
+
+  const handleNotificationResponse = useCallback((response) => {
+    const data = response?.notification?.request?.content?.data;
+    routeFromPushData(data);
+  }, []);
+
+  const { expoPushToken, notification } = usePushNotifications(
+    handleNotificationResponse,
+    user?.id
+  );
 
   React.useEffect(() => {
-    if (user && expoPushToken) {
+    if (user?.id && expoPushToken) {
       registerPushToken(expoPushToken);
     }
-  }, [user, expoPushToken]);
+  }, [user?.id, expoPushToken, registerPushToken]);
 
   React.useEffect(() => {
-    if (notification) {
-      const content = notification.request?.content;
-      if (content) {
-        showToast({
-          title: content.title || "Notification",
-          message: content.body || "",
-          type: content.data?.type === "match" ? "match" : "info",
-          action: content.data?.requestId
-            ? {
-                label: "VIEW",
-                onPress: () => {
-                  if (navigationRef.isReady()) {
-                    navigationRef.navigate("RequestDetails", {
-                      requestId: content.data.requestId,
-                    });
-                  }
-                },
-              }
-            : undefined,
-        });
-      }
-    }
+    if (!notification) return;
+    const content = notification.request?.content;
+    if (!content) return;
+    const data = content.data || {};
+
+    showToast({
+      title: content.title || "Suxess Alert",
+      message: content.body || "",
+      type:
+        data.type === "match"
+          ? "match"
+          : data.type === "verified"
+          ? "success"
+          : "info",
+      action: {
+        label: "OPEN",
+        onPress: () => routeFromPushData(data),
+      },
+    });
   }, [notification]);
+
+  // Live foreground notification sync so new chat messages, published news,
+  // and match updates surface immediately even if FCM is delayed on device.
+  React.useEffect(() => {
+    if (!user?.id) {
+      lastSeenNotifIdRef.current = null;
+      return;
+    }
+
+    let isActive = true;
+
+    const pollUnreadNotifications = async (isInitial) => {
+      try {
+        const res = await api.get("/notifications/");
+        if (!isActive || !Array.isArray(res.data) || res.data.length === 0) {
+          if (isInitial) lastSeenNotifIdRef.current = 0;
+          return;
+        }
+
+        const newest = res.data[0];
+        if (isInitial || lastSeenNotifIdRef.current === null) {
+          lastSeenNotifIdRef.current = newest.id;
+          return;
+        }
+
+        if (newest.id > lastSeenNotifIdRef.current && !newest.isRead) {
+          lastSeenNotifIdRef.current = newest.id;
+          const isNews = (newest.title || "").startsWith("New Post:");
+          showToast({
+            title: newest.title,
+            message: newest.message,
+            type:
+              newest.type === "match"
+                ? "match"
+                : newest.type === "success"
+                ? "success"
+                : "info",
+            action: {
+              label: "VIEW",
+              onPress: () => {
+                if (!navigationRef.isReady()) return;
+                if (isNews) {
+                  navigationRef.navigate("NewsList");
+                } else {
+                  navigationRef.navigate("Notifications");
+                }
+              },
+            },
+          });
+        }
+      } catch {
+        // Silent background check
+      }
+    };
+
+    pollUnreadNotifications(true);
+
+    const interval = setInterval(() => {
+      if (AppState.currentState === "active") {
+        pollUnreadNotifications(false);
+      }
+    }, 18000);
+
+    const appStateSub = AppState.addEventListener("change", (nextState) => {
+      if (nextState === "active") {
+        pollUnreadNotifications(false);
+      }
+    });
+
+    return () => {
+      isActive = false;
+      clearInterval(interval);
+      appStateSub.remove();
+    };
+  }, [user?.id]);
 
   if (isLoading || !fontsLoaded) {
     return (

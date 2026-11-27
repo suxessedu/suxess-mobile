@@ -10,3 +10,5 @@ export { default as BottomSheet } from "./BottomSheet";
 export { default as EmptyState } from "./EmptyState";
 export { default as DuoTabBar } from "./DuoTabBar";
 export { default as CelebrationOverlay } from "./CelebrationOverlay";
+export { default as BookSearchAnimation } from "./BookSearchAnimation";
+export { SparklineKpiCard, SparklineKpiGrid, WeeklyActivityChart } from "./AnalyticsWidgets";
