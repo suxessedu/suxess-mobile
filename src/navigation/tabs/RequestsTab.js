@@ -1,20 +1,14 @@
 import React, { useState, useContext, useCallback } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  FlatList,
-  RefreshControl,
-  TouchableOpacity,
-} from "react-native";
+import { View, Text, StyleSheet, RefreshControl } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
-import { COLORS } from "../../constants/colors";
+import Animated, { LinearTransition } from "react-native-reanimated";
+import { COLORS, SPACE, TYPE, SPRINGS } from "../../theme/tokens";
 import { AuthContext } from "../../context/AuthContext";
 import api from "../../services/api";
 import RequestCard from "../../components/RequestCard";
 import { MyRequestsSkeleton } from "../../components/SkeletonLoader";
-import AnimatedMascot from "../../components/AnimatedMascot";
+import { EmptyState, Chip } from "../../components/ui";
 
 const RequestsTab = () => {
   const { user } = useContext(AuthContext);
@@ -29,7 +23,7 @@ const RequestsTab = () => {
         user.role === "parent" ? "/parents/requests" : "/teachers/assignments";
       try {
         const response = await api.get(endpoint);
-        setItems(response.data);
+        setItems(response.data || []);
       } catch (error) {
         console.error(
           `Failed to fetch ${endpoint}:`,
@@ -44,44 +38,45 @@ const RequestsTab = () => {
 
   useFocusEffect(fetchData);
 
-  const getStatusColor = (status) => {
-    if (status === "Pending" || status === "Matching" || status === "Confirming Payment")
-      return COLORS.warning;
-    if (status === "Matched" || status === "Active") return COLORS.success;
-    if (status === "Pending Acceptance") return COLORS.info;
-    if (status === "Cancelled") return COLORS.danger;
-    return COLORS.textSecondary;
-  };
-
   const isParent = user?.role === "parent";
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       <View style={styles.header}>
-        <Text style={styles.title}>
-          {isParent ? "My Tutor Requests" : "My Assignments"}
-        </Text>
-        <Text style={styles.subtitle}>
-          {isParent ? "Track all your tutor requests" : "Your active teaching assignments"}
-        </Text>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.overline}>
+            {isParent ? "YOUR LESSONS" : "TEACHING SCHEDULE"}
+          </Text>
+          <Text style={styles.title}>
+            {isParent ? "Tutor Requests" : "My Students"}
+          </Text>
+        </View>
+        <Chip
+          label={`${items.length} Total`}
+          icon="requests"
+          tone="green"
+          size="sm"
+        />
       </View>
 
       {isLoading && items.length === 0 ? (
         <MyRequestsSkeleton />
       ) : (
-        <FlatList
+        <Animated.FlatList
           data={items}
           keyExtractor={(item) => item.id.toString()}
+          itemLayoutAnimation={LinearTransition.springify()
+            .damping(SPRINGS.smooth.damping)
+            .stiffness(SPRINGS.smooth.stiffness)}
           renderItem={({ item }) => (
             <RequestCard
               subject={item.subject}
               level={item.level}
               status={
                 isParent && item.status === "Pending Acceptance"
-                  ? "Tutor Found (Waiting)"
+                  ? "Tutor Matched"
                   : item.status
               }
-              statusColor={getStatusColor(item.status)}
               location={item.location}
               submittedTime={item.submittedTime}
               onPress={() =>
@@ -90,24 +85,28 @@ const RequestsTab = () => {
             />
           )}
           ListEmptyComponent={
-            <View style={styles.emptyContainer}>
-              <AnimatedMascot
-                type="empty"
-                title={isParent ? "No requests yet" : "No assignments yet"}
-                subtitle={
-                  isParent
-                    ? "Tap 'Request a Tutor' on the Home tab to get matched with verified teachers."
-                    : "Browse open requests from the Home tab to accept new opportunities."
-                }
-              />
-            </View>
+            <EmptyState
+              illustration="empty-requests"
+              tone="yellow"
+              title={isParent ? "No Lessons Yet" : "No Active Students Yet"}
+              subtitle={
+                isParent
+                  ? "Start your first tutor request and get matched with vetted educators."
+                  : "Explore open student requests to accept your next teaching match."
+              }
+              actionLabel={isParent ? "Find a Tutor" : "Explore Requests"}
+              onAction={() =>
+                navigation.navigate(isParent ? "RequestTutor" : "Browse")
+              }
+            />
           }
           contentContainerStyle={styles.listContent}
           refreshControl={
             <RefreshControl
-              refreshing={isLoading}
+              refreshing={isLoading && items.length > 0}
               onRefresh={fetchData}
-              tintColor={COLORS.brand}
+              tintColor={COLORS.yellowEdge}
+              colors={[COLORS.yellowEdge, COLORS.green]}
             />
           }
           showsVerticalScrollIndicator={false}
@@ -118,36 +117,31 @@ const RequestsTab = () => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.bg },
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.cream,
+  },
   header: {
-    paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 14,
-    borderBottomWidth: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: SPACE.md,
+    paddingTop: SPACE.md,
+    paddingBottom: SPACE.sm,
+    borderBottomWidth: 2,
     borderBottomColor: COLORS.border,
     backgroundColor: COLORS.surface,
   },
-  title: {
-    fontSize: 24,
-    fontWeight: "800",
-    color: COLORS.textPrimary,
-    letterSpacing: -0.4,
+  overline: {
+    ...TYPE.overline,
   },
-  subtitle: {
-    fontSize: 13,
-    color: COLORS.textSecondary,
-    marginTop: 2,
+  title: {
+    ...TYPE.h1,
   },
   listContent: {
-    padding: 16,
-    paddingBottom: 80,
+    padding: SPACE.md,
+    paddingBottom: SPACE.xxl,
     flexGrow: 1,
-  },
-  emptyContainer: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    paddingTop: 40,
   },
 });
 

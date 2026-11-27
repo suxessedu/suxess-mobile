@@ -1,18 +1,25 @@
 import React, { useContext, useState } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  ScrollView,
-} from "react-native";
+import { View, Text, StyleSheet, Pressable, ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { FontAwesome6 } from "@expo/vector-icons";
-import { COLORS } from "../../constants/colors";
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withSpring,
+} from "react-native-reanimated";
+import { COLORS, FONTS, SPACE, TYPE, SPRINGS } from "../../theme/tokens";
 import { AuthContext } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
-import BottomSheetModal from "../../components/BottomSheetModal";
-import DuoBadge from "../../components/DuoBadge";
+import {
+  Avatar,
+  Button,
+  Card,
+  DecoCard,
+  Chip,
+  BottomSheet,
+  StaggerItem,
+} from "../../components/ui";
+import SuxessIcon from "../../components/icons/SuxessIcon";
+import { hapticTap } from "../../utils/haptics";
 
 const PRIVACY_POLICY_TEXT = `SUXESS PRIVACY POLICY (NDPA & APP STORE COMPLIANT)
 
@@ -42,23 +49,48 @@ Tutors must log completed session hours accurately. Parents may confirm or flag 
 4. Account Conduct
 Suxess reserves the right to suspend accounts that submit falsified credentials, harass users, or violate child-safety guidelines.`;
 
-const MenuTile = ({ icon, badgeColor, label, sublabel, onPress, danger = false }) => (
-  <TouchableOpacity style={styles.tileOuter} onPress={onPress} activeOpacity={0.88}>
-    <View style={[styles.tileLip, danger && { backgroundColor: COLORS.coralDark }]} />
-    <View style={[styles.tileFace, danger && { borderColor: COLORS.coral, backgroundColor: "#FFF5F5" }]}>
-      <DuoBadge icon={icon} color={danger ? "coral" : badgeColor} size={40} />
-      <View style={{ flex: 1, marginLeft: 14 }}>
-        <Text style={[styles.tileLabel, danger && { color: COLORS.coralDark }]}>{label}</Text>
-        {!!sublabel && <Text style={styles.tileSublabel}>{sublabel}</Text>}
-      </View>
-      <FontAwesome6
-        name="chevron-right"
-        size={14}
-        color={danger ? COLORS.coral : COLORS.textPlaceholder}
-      />
-    </View>
-  </TouchableOpacity>
-);
+const GroupRow = ({ icon, accent, label, detail, onPress, isLast = false }) => {
+  const scale = useSharedValue(1);
+
+  const animStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }));
+
+  return (
+    <Pressable
+      onPressIn={() => {
+        scale.value = withSpring(0.98, SPRINGS.snappy);
+      }}
+      onPressOut={() => {
+        scale.value = withSpring(1, SPRINGS.snappy);
+      }}
+      onPress={() => {
+        hapticTap();
+        onPress?.();
+      }}
+    >
+      <Animated.View
+        style={[
+          styles.groupRow,
+          !isLast && styles.groupRowDivider,
+          animStyle,
+        ]}
+      >
+        <SuxessIcon
+          name={icon}
+          size={21}
+          color={COLORS.ink}
+          accentColor={accent}
+        />
+        <View style={{ flex: 1, marginHorizontal: SPACE.sm }}>
+          <Text style={styles.rowTitle}>{label}</Text>
+          {detail ? <Text style={styles.rowDetail}>{detail}</Text> : null}
+        </View>
+        <SuxessIcon name="chevron-right" size={16} color={COLORS.inkMuted} />
+      </Animated.View>
+    </Pressable>
+  );
+};
 
 const AccountTab = ({ navigation }) => {
   const { user, logout, deleteAccount } = useContext(AuthContext);
@@ -75,152 +107,157 @@ const AccountTab = ({ navigation }) => {
       setIsDeleting(false);
       showToast({
         title: "Deletion Failed",
-        message: error.response?.data?.message || "Could not delete account right now.",
+        message:
+          error.response?.data?.message || "Could not delete account right now.",
         type: "error",
       });
     }
   };
 
   const isVerified = user?.verificationStatus === "Verified";
+  const isTutor = user?.role === "teacher";
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
-      <ScrollView contentContainerStyle={{ paddingBottom: 48 }} showsVerticalScrollIndicator={false}>
-        {/* Duolingo Profile Hero Banner */}
-        <View style={styles.heroBanner}>
-          <View style={styles.avatarOuter}>
-            <View style={styles.avatarLip} />
-            <View style={styles.avatarFace}>
-              <Text style={styles.avatarText}>
-                {(user?.fullName || "U").charAt(0).toUpperCase()}
-              </Text>
-            </View>
-          </View>
-
-          <Text style={styles.userName}>{user?.fullName}</Text>
-          <Text style={styles.userEmail}>{user?.email}</Text>
-
-          <View style={styles.badgeStrip}>
-            <View style={styles.roleChip}>
-              <FontAwesome6
-                name={user?.role === "parent" ? "child-reaching" : "chalkboard-user"}
-                size={12}
-                color={COLORS.brandInk}
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        <StaggerItem index={0}>
+          <DecoCard tone={isTutor ? "blue" : "purple"} style={styles.profileHero}>
+            <View style={styles.heroHeaderRow}>
+              <Avatar
+                name={user?.fullName}
+                size={68}
+                verified={isVerified}
               />
-              <Text style={styles.roleChipText}>
-                {user?.role === "parent" ? "PARENT" : "TUTOR"}
-              </Text>
+              <View style={{ flex: 1, marginLeft: SPACE.md }}>
+                <Text style={styles.userName} numberOfLines={2}>
+                  {user?.fullName}
+                </Text>
+                <Text style={styles.userEmail} numberOfLines={1}>
+                  {user?.email}
+                </Text>
+              </View>
             </View>
 
-            <View
-              style={[
-                styles.verifyChip,
-                isVerified
-                  ? { backgroundColor: COLORS.greenSoft, borderColor: COLORS.green }
-                  : { backgroundColor: COLORS.orangeSoft, borderColor: COLORS.orange },
-              ]}
-            >
-              <FontAwesome6
-                name={isVerified ? "shield-check" : "clock"}
-                size={12}
-                color={isVerified ? COLORS.greenDark : COLORS.orangeDark}
+            <View style={styles.badgesRow}>
+              <Chip
+                label={isTutor ? "Educator" : "Parent / Student"}
+                icon={isTutor ? "tutor" : "parent"}
+                tone="yellow"
+                size="sm"
               />
-              <Text
-                style={[
-                  styles.verifyChipText,
-                  { color: isVerified ? COLORS.greenDark : COLORS.orangeDark },
-                ]}
-              >
-                {user?.verificationStatus?.toUpperCase() || "UNVERIFIED"}
-              </Text>
+              <Chip
+                label={user?.verificationStatus || "Unverified"}
+                icon={isVerified ? "shield" : "clock"}
+                tone={isVerified ? "green" : "cream"}
+                size="sm"
+              />
             </View>
+          </DecoCard>
+        </StaggerItem>
+
+        {(isTutor || !isVerified) && (
+          <StaggerItem index={1}>
+            <Text style={styles.sectionLabel}>WORKSPACE</Text>
+            <Card padding={0} style={styles.groupCard}>
+              {isTutor && (
+                <GroupRow
+                  icon="settings"
+                  accent={COLORS.yellow}
+                  label="Teaching Profile & Bank Payouts"
+                  detail="Subjects, travel radius, and payout account"
+                  onPress={() => navigation.navigate("TeacherOnboarding")}
+                  isLast={isVerified}
+                />
+              )}
+              {!isVerified && (
+                <GroupRow
+                  icon="shield"
+                  accent={COLORS.green}
+                  label="Verify My Identity"
+                  detail="Complete your 1-minute NIN safety check"
+                  onPress={() => navigation.navigate("Verification")}
+                  isLast
+                />
+              )}
+            </Card>
+          </StaggerItem>
+        )}
+
+        <StaggerItem index={2}>
+          <Text style={styles.sectionLabel}>SUPPORT & LEGAL</Text>
+          <Card padding={0} style={styles.groupCard}>
+            <GroupRow
+              icon="support"
+              accent={COLORS.blue}
+              label="Help & Contact Support"
+              detail="Message the Suxess operations desk"
+              onPress={() => navigation.navigate("ContactAdmin")}
+            />
+            <GroupRow
+              icon="lock"
+              accent={COLORS.purple}
+              label="Privacy Policy"
+              detail="NDPA encryption & data protection"
+              onPress={() =>
+                navigation.navigate("Legal", {
+                  title: "Privacy Policy",
+                  content: PRIVACY_POLICY_TEXT,
+                })
+              }
+            />
+            <GroupRow
+              icon="book"
+              accent={COLORS.yellow}
+              label="Terms of Service"
+              detail="Platform rules & replacement guarantee"
+              onPress={() =>
+                navigation.navigate("Legal", {
+                  title: "Terms of Service",
+                  content: TERMS_OF_SERVICE_TEXT,
+                })
+              }
+              isLast
+            />
+          </Card>
+        </StaggerItem>
+
+        <StaggerItem index={3}>
+          <View style={styles.actionsBlock}>
+            <Button
+              title="Sign Out"
+              variant="secondary"
+              icon={<SuxessIcon name="sign-out" size={18} color={COLORS.ink} />}
+              onPress={logout}
+            />
+
+            <Button
+              title="Delete My Account"
+              variant="ghost"
+              icon={<SuxessIcon name="delete" size={16} color={COLORS.danger} accentColor={COLORS.dangerBorder} />}
+              textStyle={{ color: COLORS.dangerEdge }}
+              onPress={() => setShowDeleteSheet(true)}
+              style={{ marginTop: SPACE.xs }}
+            />
           </View>
-        </View>
-
-        <View style={styles.menu}>
-          <Text style={styles.menuHeader}>PROFILE & SETTINGS</Text>
-          {user?.role === "teacher" && (
-            <MenuTile
-              icon="sliders"
-              badgeColor="gold"
-              label="Tutor Profile & Payouts"
-              sublabel="Subjects, Online/Physical mode & bank account"
-              onPress={() => navigation.navigate("TeacherOnboarding")}
-            />
-          )}
-          {!isVerified && (
-            <MenuTile
-              icon="shield-halved"
-              badgeColor="green"
-              label="Verify My Identity"
-              sublabel="Complete 1-minute NIN verification"
-              onPress={() => navigation.navigate("Verification")}
-            />
-          )}
-
-          <Text style={styles.menuHeader}>SUPPORT & LEGAL</Text>
-          <MenuTile
-            icon="headset"
-            badgeColor="blue"
-            label="Help & Contact Support"
-            sublabel="Message the Suxess operations team"
-            onPress={() => navigation.navigate("ContactAdmin")}
-          />
-          <MenuTile
-            icon="user-lock"
-            badgeColor="purple"
-            label="Privacy Policy"
-            sublabel="NDPA data encryption & protection rules"
-            onPress={() =>
-              navigation.navigate("Legal", {
-                title: "Privacy Policy",
-                content: PRIVACY_POLICY_TEXT,
-              })
-            }
-          />
-          <MenuTile
-            icon="scroll"
-            badgeColor="orange"
-            label="Terms of Service"
-            sublabel="Bookings, guarantees & platform conduct"
-            onPress={() =>
-              navigation.navigate("Legal", {
-                title: "Terms of Service",
-                content: TERMS_OF_SERVICE_TEXT,
-              })
-            }
-          />
-
-          <Text style={styles.menuHeader}>ACCOUNT ACTIONS</Text>
-          <MenuTile
-            icon="right-from-bracket"
-            badgeColor="neutral"
-            label="Sign Out"
-            onPress={logout}
-          />
-          <MenuTile
-            icon="trash-can"
-            label="Delete My Account"
-            sublabel="Permanently erase account & personal data"
-            danger
-            onPress={() => setShowDeleteSheet(true)}
-          />
-        </View>
+        </StaggerItem>
       </ScrollView>
 
-      <BottomSheetModal
+      <BottomSheet
         visible={showDeleteSheet}
         onClose={() => setShowDeleteSheet(false)}
-        title="Permanently Delete Account?"
-        subtitle="This will permanently erase your personal information, encrypted NIN, and open requests. This action cannot be undone."
+        title="Delete Your Account?"
+        subtitle="This permanently erases your personal profile, encrypted NIN, and open requests. This action cannot be undone."
         primaryAction={{
-          label: "DELETE ACCOUNT",
+          label: "Delete Permanently",
           variant: "danger",
           onPress: handleConfirmDelete,
           loading: isDeleting,
         }}
         secondaryAction={{
-          label: "KEEP MY ACCOUNT",
+          label: "Keep My Account",
           onPress: () => setShowDeleteSheet(false),
         }}
       />
@@ -229,128 +266,67 @@ const AccountTab = ({ navigation }) => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.bg },
-  heroBanner: {
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.cream,
+  },
+  scrollContent: {
+    padding: SPACE.md,
+    paddingBottom: SPACE.xxl,
+  },
+  profileHero: {
+    marginBottom: SPACE.md,
+  },
+  heroHeaderRow: {
+    flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 28,
-    paddingHorizontal: 20,
-    backgroundColor: COLORS.surface,
-    borderBottomWidth: 2,
-    borderBottomColor: COLORS.border,
+    marginBottom: SPACE.md,
   },
-  avatarOuter: {
-    position: "relative",
-    paddingBottom: 6,
-  },
-  avatarLip: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    top: 6,
-    bottom: 0,
-    borderRadius: 28,
-    backgroundColor: COLORS.brandDark,
-  },
-  avatarFace: {
-    width: 88,
-    height: 88,
-    borderRadius: 28,
-    backgroundColor: COLORS.brand,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  avatarText: { fontSize: 38, fontWeight: "900", color: COLORS.brandInk },
   userName: {
-    fontSize: 24,
-    fontWeight: "900",
-    color: COLORS.textPrimary,
-    marginTop: 14,
-    letterSpacing: -0.4,
+    ...TYPE.h1,
+    fontSize: 22,
   },
   userEmail: {
+    ...TYPE.body,
     fontSize: 14,
-    fontWeight: "600",
-    color: COLORS.textSecondary,
     marginTop: 2,
   },
-  badgeStrip: {
+  badgesRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     gap: 8,
-    marginTop: 14,
   },
-  roleChip: {
+  sectionLabel: {
+    ...TYPE.overline,
+    marginLeft: 4,
+    marginBottom: 8,
+    marginTop: 6,
+  },
+  groupCard: {
+    marginBottom: SPACE.md,
+    overflow: "hidden",
+  },
+  groupRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
-    backgroundColor: COLORS.primaryLight,
-    borderWidth: 2,
-    borderColor: COLORS.brand,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderRadius: 12,
+    paddingVertical: 15,
+    paddingHorizontal: SPACE.md,
   },
-  roleChipText: {
-    fontSize: 11,
-    fontWeight: "900",
-    color: COLORS.brandInk,
-    letterSpacing: 0.5,
+  groupRowDivider: {
+    borderBottomWidth: 1.5,
+    borderBottomColor: COLORS.border,
   },
-  verifyChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    borderWidth: 2,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderRadius: 12,
-  },
-  verifyChipText: {
-    fontSize: 11,
-    fontWeight: "900",
-    letterSpacing: 0.5,
-  },
-  menu: { marginTop: 12, marginHorizontal: 16 },
-  menuHeader: {
-    fontSize: 12,
-    color: COLORS.textSecondary,
-    fontWeight: "900",
-    letterSpacing: 0.7,
-    paddingVertical: 8,
-    marginTop: 10,
-  },
-  tileOuter: {
-    position: "relative",
-    paddingBottom: 4,
-    marginBottom: 10,
-  },
-  tileLip: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    top: 4,
-    bottom: 0,
-    borderRadius: 18,
-    backgroundColor: COLORS.cardLip,
-  },
-  tileFace: {
-    backgroundColor: COLORS.surface,
-    padding: 14,
-    borderRadius: 18,
-    flexDirection: "row",
-    alignItems: "center",
-    borderWidth: 2,
-    borderColor: COLORS.border,
-  },
-  tileLabel: {
+  rowTitle: {
+    fontFamily: FONTS.extraBold,
     fontSize: 15,
-    fontWeight: "800",
-    color: COLORS.textPrimary,
+    color: COLORS.ink,
   },
-  tileSublabel: {
-    fontSize: 12,
-    fontWeight: "500",
-    color: COLORS.textSecondary,
+  rowDetail: {
+    ...TYPE.caption,
     marginTop: 2,
+  },
+  actionsBlock: {
+    marginTop: SPACE.sm,
   },
 });
 

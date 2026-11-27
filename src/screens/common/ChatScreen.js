@@ -4,20 +4,26 @@ import {
   Text,
   StyleSheet,
   TextInput,
-  TouchableOpacity,
-  FlatList,
+  Pressable,
   KeyboardAvoidingView,
   Keyboard,
   Platform,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRoute, useFocusEffect } from "@react-navigation/native";
-import { FontAwesome6 } from "@expo/vector-icons";
-import { COLORS } from "../../constants/colors";
+import Animated, {
+  LinearTransition,
+  useSharedValue,
+  useAnimatedStyle,
+  withSpring,
+} from "react-native-reanimated";
+import { COLORS, FONTS, RADII, SPACE, TYPE, SPRINGS, EDGE_DEPTH } from "../../theme/tokens";
 import { AuthContext } from "../../context/AuthContext";
 import api from "../../services/api";
 import { ChatScreenSkeleton } from "../../components/SkeletonLoader";
-import DuoBadge from "../../components/DuoBadge";
+import { Avatar, Card, EmptyState } from "../../components/ui";
+import SuxessIcon from "../../components/icons/SuxessIcon";
+import { hapticTap } from "../../utils/haptics";
 
 const ChatScreen = ({ navigation }) => {
   const route = useRoute();
@@ -28,6 +34,7 @@ const ChatScreen = ({ navigation }) => {
   const [newMessage, setNewMessage] = useState("");
   const [loading, setLoading] = useState(true);
   const [androidKbHeight, setAndroidKbHeight] = useState(0);
+  const sendPressed = useSharedValue(0);
 
   useEffect(() => {
     if (Platform.OS !== "android") return;
@@ -47,7 +54,7 @@ const ChatScreen = ({ navigation }) => {
     const getData = async () => {
       try {
         const response = await api.get(`/messages/${requestId}`);
-        setMessages(response.data.reverse());
+        setMessages((response.data || []).slice().reverse());
       } catch (error) {
         console.error("Failed to fetch messages", error);
       } finally {
@@ -61,6 +68,7 @@ const ChatScreen = ({ navigation }) => {
 
   const handleSend = async () => {
     if (newMessage.trim() === "") return;
+    hapticTap();
     const tempMessage = newMessage;
     setNewMessage("");
     try {
@@ -72,17 +80,38 @@ const ChatScreen = ({ navigation }) => {
     }
   };
 
+  const sendFaceStyle = useAnimatedStyle(() => ({
+    transform: [
+      { translateY: sendPressed.value * EDGE_DEPTH },
+      { scale: 1 - sendPressed.value * 0.03 },
+    ],
+  }));
+
+  const canSend = newMessage.trim().length > 0;
+
   return (
     <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <FontAwesome6 name="arrow-left" size={17} color={COLORS.textPrimary} />
-        </TouchableOpacity>
-        <View style={styles.headerInfo}>
-          <Text style={styles.headerTitle}>{otherUserName || "Chat"}</Text>
-          <Text style={styles.headerSubtitle}>VERIFIED MATCH CHAT</Text>
+        <Card
+          onPress={() => navigation.goBack()}
+          padding={8}
+          radius={12}
+          style={styles.backBtn}
+        >
+          <SuxessIcon name="arrow-left" size={18} color={COLORS.ink} />
+        </Card>
+
+        <View style={styles.headerCenter}>
+          <Avatar name={otherUserName || "Match"} size={36} verified />
+          <View style={{ flexShrink: 1 }}>
+            <Text style={styles.headerTitle} numberOfLines={1}>
+              {otherUserName || "Lesson Chat"}
+            </Text>
+            <Text style={styles.headerSubtitle}>VERIFIED MATCH</Text>
+          </View>
         </View>
-        <View style={{ width: 40 }} />
+
+        <View style={{ width: 42 }} />
       </View>
 
       <KeyboardAvoidingView
@@ -97,18 +126,22 @@ const ChatScreen = ({ navigation }) => {
         {loading ? (
           <ChatScreenSkeleton />
         ) : messages.length === 0 ? (
-          <View style={styles.emptyContainer}>
-            <DuoBadge icon="comments" color="gold" size={72} style={{ marginBottom: 16 }} />
-            <Text style={styles.emptyTitle}>Say Hello!</Text>
-            <Text style={styles.emptySubtitle}>
-              Coordinate your lesson schedule, goals, and study materials here.
-            </Text>
+          <View style={styles.emptyWrap}>
+            <EmptyState
+              illustration="empty-chat"
+              tone="yellow"
+              title="Say Hello!"
+              subtitle="Coordinate lesson times, study materials, and goals directly here."
+            />
           </View>
         ) : (
-          <FlatList
+          <Animated.FlatList
             data={messages}
             keyExtractor={(item) => item.id.toString()}
             inverted
+            itemLayoutAnimation={LinearTransition.springify()
+              .damping(SPRINGS.smooth.damping)
+              .stiffness(SPRINGS.smooth.stiffness)}
             renderItem={({ item }) => {
               const isMine = item.senderId === user.id;
               return (
@@ -118,9 +151,7 @@ const ChatScreen = ({ navigation }) => {
                     isMine ? styles.myMessage : styles.theirMessage,
                   ]}
                 >
-                  <Text style={isMine ? styles.myMessageText : styles.theirMessageText}>
-                    {item.body}
-                  </Text>
+                  <Text style={styles.messageText}>{item.body}</Text>
                 </View>
               );
             }}
@@ -129,27 +160,58 @@ const ChatScreen = ({ navigation }) => {
           />
         )}
 
-        <View style={styles.inputContainer}>
+        <View style={styles.inputBar}>
           <TextInput
             style={styles.input}
             value={newMessage}
             onChangeText={setNewMessage}
-            placeholder="Type a message..."
-            placeholderTextColor={COLORS.textPlaceholder}
+            placeholder="Write a message..."
+            placeholderTextColor={COLORS.placeholder}
             multiline
-            cursorColor={COLORS.brandInk}
+            cursorColor={COLORS.ink}
           />
-          <TouchableOpacity
-            style={[
-              styles.sendButton,
-              { opacity: newMessage.trim().length > 0 ? 1 : 0.5 },
-            ]}
-            onPress={handleSend}
-            disabled={newMessage.trim().length === 0}
-            activeOpacity={0.85}
-          >
-            <FontAwesome6 name="paper-plane" size={16} color={COLORS.brandInk} solid />
-          </TouchableOpacity>
+
+          <View style={styles.sendOuter}>
+            <View
+              style={[
+                styles.sendEdge,
+                {
+                  backgroundColor: canSend
+                    ? COLORS.yellowEdge
+                    : COLORS.borderStrong,
+                },
+              ]}
+            />
+            <Pressable
+              disabled={!canSend}
+              onPressIn={() => {
+                if (canSend) sendPressed.value = withSpring(1, SPRINGS.snappy);
+              }}
+              onPressOut={() => {
+                sendPressed.value = withSpring(0, SPRINGS.snappy);
+              }}
+              onPress={handleSend}
+            >
+              <Animated.View
+                style={[
+                  styles.sendFace,
+                  {
+                    backgroundColor: canSend
+                      ? COLORS.yellow
+                      : COLORS.surfaceMuted,
+                  },
+                  sendFaceStyle,
+                ]}
+              >
+                <SuxessIcon
+                  name="send"
+                  size={18}
+                  color={canSend ? COLORS.ink : COLORS.placeholder}
+                  accentColor={COLORS.white}
+                />
+              </Animated.View>
+            </Pressable>
+          </View>
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -157,48 +219,67 @@ const ChatScreen = ({ navigation }) => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.bg },
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.cream,
+  },
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingHorizontal: SPACE.md,
+    paddingVertical: SPACE.sm,
     borderBottomWidth: 2,
     borderBottomColor: COLORS.border,
     backgroundColor: COLORS.surface,
   },
-  backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    backgroundColor: COLORS.surfaceAlt,
-    borderWidth: 2,
-    borderBottomWidth: 3,
-    borderColor: COLORS.border,
+  backBtn: {
+    width: 42,
     alignItems: "center",
     justifyContent: "center",
   },
-  headerInfo: { alignItems: "center" },
-  headerTitle: { fontSize: 17, fontWeight: "900", color: COLORS.textPrimary },
-  headerSubtitle: { fontSize: 10, fontWeight: "900", color: COLORS.greenDark, letterSpacing: 0.6, marginTop: 2 },
-  keyboardAvoidingView: { flex: 1 },
-  emptyContainer: { flex: 1, justifyContent: "center", alignItems: "center", paddingHorizontal: 32 },
-  emptyTitle: { fontSize: 22, fontWeight: "900", color: COLORS.textPrimary },
-  emptySubtitle: { fontSize: 14, color: COLORS.textSecondary, textAlign: "center", marginTop: 6, lineHeight: 20 },
-  messageList: { paddingHorizontal: 16, paddingVertical: 14 },
+  headerCenter: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    flex: 1,
+    justifyContent: "center",
+    paddingHorizontal: SPACE.xs,
+  },
+  headerTitle: {
+    fontFamily: FONTS.black,
+    fontSize: 16,
+    color: COLORS.ink,
+  },
+  headerSubtitle: {
+    ...TYPE.overline,
+    fontSize: 10,
+    color: COLORS.greenEdge,
+  },
+  keyboardAvoidingView: {
+    flex: 1,
+  },
+  emptyWrap: {
+    flex: 1,
+    justifyContent: "center",
+    paddingHorizontal: SPACE.lg,
+  },
+  messageList: {
+    paddingHorizontal: SPACE.md,
+    paddingVertical: SPACE.md,
+  },
+  // Static bubbles follow the flat 2px solid border rule (no shadow, no 3D lip)
   messageBubble: {
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    borderRadius: 18,
+    paddingVertical: 11,
+    paddingHorizontal: 15,
+    borderRadius: RADII.lg,
     maxWidth: "80%",
-    marginBottom: 10,
+    marginBottom: 8,
     borderWidth: 2,
-    borderBottomWidth: 4,
   },
   myMessage: {
-    backgroundColor: COLORS.brand,
-    borderColor: COLORS.brandDark,
+    backgroundColor: COLORS.yellowTint,
+    borderColor: COLORS.yellowBorder,
     alignSelf: "flex-end",
     borderBottomRightRadius: 6,
   },
@@ -208,12 +289,16 @@ const styles = StyleSheet.create({
     alignSelf: "flex-start",
     borderBottomLeftRadius: 6,
   },
-  myMessageText: { fontSize: 15, color: COLORS.brandInk, lineHeight: 21, fontWeight: "700" },
-  theirMessageText: { fontSize: 15, color: COLORS.textPrimary, lineHeight: 21, fontWeight: "600" },
-  inputContainer: {
+  messageText: {
+    fontFamily: FONTS.bold,
+    fontSize: 15,
+    color: COLORS.ink,
+    lineHeight: 21,
+  },
+  inputBar: {
     flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 14,
+    alignItems: "flex-end",
+    paddingHorizontal: SPACE.md,
     paddingVertical: 10,
     borderTopWidth: 2,
     borderTopColor: COLORS.border,
@@ -221,28 +306,37 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
-    minHeight: 46,
-    maxHeight: 100,
-    backgroundColor: COLORS.bg,
-    borderRadius: 16,
-    paddingHorizontal: 16,
+    minHeight: 48,
+    maxHeight: 104,
+    backgroundColor: COLORS.cream,
+    borderRadius: RADII.md,
+    paddingHorizontal: 14,
     paddingVertical: 10,
     marginRight: 10,
+    fontFamily: FONTS.bold,
     fontSize: 15,
-    fontWeight: "600",
-    color: COLORS.textPrimary,
+    color: COLORS.ink,
     borderWidth: 2,
     borderColor: COLORS.border,
   },
-  sendButton: {
+  sendOuter: {
+    position: "relative",
+    paddingBottom: EDGE_DEPTH,
+  },
+  sendEdge: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    top: EDGE_DEPTH,
+    bottom: 0,
+    borderRadius: RADII.sm,
+  },
+  sendFace: {
     width: 48,
     height: 48,
-    borderRadius: 15,
-    backgroundColor: COLORS.brand,
-    borderBottomWidth: 4,
-    borderBottomColor: COLORS.brandDark,
-    justifyContent: "center",
+    borderRadius: RADII.sm,
     alignItems: "center",
+    justifyContent: "center",
   },
 });
 

@@ -1,27 +1,49 @@
 import React from "react";
 import { View, Text, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { COLORS } from "../../constants/colors";
-import DuoBadge from "../../components/DuoBadge";
-import NeubrutalistButton from "../../components/NeubrutalistButton";
+import { COLORS, SPACE, TYPE } from "../../theme/tokens";
+import {
+  Button,
+  DecoCard,
+  CelebrationOverlay,
+  StepPath,
+  StaggerItem,
+} from "../../components/ui";
 
 const RequestSuccessScreen = ({ navigation }) => {
   return (
     <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
       <View style={styles.content}>
-        <DuoBadge icon="rocket" color="gold" size={88} style={{ marginBottom: 24 }} />
-        <Text style={styles.title}>Quest Launched!</Text>
-        <Text style={styles.subtitle}>
-          We're matching your child with top verified tutors right now. You'll receive an instant alert as soon as your tutor is ready!
-        </Text>
+        <StaggerItem index={0}>
+          <DecoCard tone="yellow" style={styles.heroCard}>
+            <View style={styles.celebrationSlot}>
+              <CelebrationOverlay size={92} />
+            </View>
+            <Text style={styles.overline}>REQUEST SUBMITTED</Text>
+            <Text style={styles.title}>Tutor Match in Motion!</Text>
+            <Text style={styles.subtitle}>
+              We are locking in your verified tutor match right now. You will receive an instant notification the moment your tutor confirms!
+            </Text>
+          </DecoCard>
+        </StaggerItem>
+
+        <StaggerItem index={1}>
+          <StepPath
+            steps={[
+              { label: "Submitted", icon: "check", state: "done" },
+              { label: "Matching", icon: "tutor", state: "active" },
+              { label: "Lessons", icon: "calendar", state: "locked" },
+            ]}
+          />
+        </StaggerItem>
       </View>
 
-      <View style={styles.footer}>
-        <NeubrutalistButton
-          title="BACK TO HOME"
+      <StaggerItem index={2} style={styles.footer}>
+        <Button
+          title="Back to Home"
           onPress={() => navigation.popToTop()}
         />
-      </View>
+      </StaggerItem>
     </SafeAreaView>
   );
 };
@@ -29,31 +51,35 @@ const RequestSuccessScreen = ({ navigation }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.bg,
-    paddingHorizontal: 22,
+    backgroundColor: COLORS.cream,
+    paddingHorizontal: SPACE.lg,
+    paddingVertical: SPACE.lg,
     justifyContent: "space-between",
   },
   content: {
     flex: 1,
     justifyContent: "center",
+  },
+  heroCard: {
+    marginBottom: SPACE.md,
+  },
+  celebrationSlot: {
     alignItems: "center",
+    marginBottom: SPACE.sm,
+  },
+  overline: {
+    ...TYPE.overline,
+    marginBottom: 4,
   },
   title: {
-    fontSize: 30,
-    fontWeight: "900",
-    color: COLORS.textPrimary,
-    textAlign: "center",
-    letterSpacing: -0.5,
+    ...TYPE.h1,
+    marginBottom: 6,
   },
   subtitle: {
-    fontSize: 16,
-    color: COLORS.textSecondary,
-    textAlign: "center",
-    marginTop: 12,
-    lineHeight: 24,
+    ...TYPE.body,
   },
   footer: {
-    paddingBottom: 22,
+    paddingTop: SPACE.sm,
   },
 });
 

@@ -1,175 +1,178 @@
-import React, { useRef } from "react";
-import { View, Text, StyleSheet, Pressable, Animated } from "react-native";
-import { FontAwesome6 } from "@expo/vector-icons";
-import { COLORS } from "../constants/colors";
-import DuoBadge from "./DuoBadge";
+import React from "react";
+import { View, Text, StyleSheet } from "react-native";
+import { COLORS, FONTS, RADII, SPACE, TYPE } from "../theme/tokens";
+import { Card, Chip, ProgressBar } from "./ui";
+import SuxessIcon, { resolveSubjectIconName } from "./icons/SuxessIcon";
+
+const getStatusMeta = (status) => {
+  const s = (status || "").toLowerCase();
+  if (s.includes("active") || s.includes("matched") || s.includes("completed")) {
+    return { tone: "green", progress: s.includes("completed") ? 1 : 0.85 };
+  }
+  if (s.includes("cancel")) {
+    return { tone: "danger", progress: 0.15 };
+  }
+  if (s.includes("online")) {
+    return { tone: "blue", progress: 0.5 };
+  }
+  if (s.includes("home")) {
+    return { tone: "green", progress: 0.5 };
+  }
+  if (s.includes("wait") || s.includes("accept") || s.includes("confirm")) {
+    return { tone: "blue", progress: 0.62 };
+  }
+  return { tone: "yellow", progress: 0.35 };
+};
 
 const RequestCard = ({
   subject,
   level,
   status,
-  statusColor,
   submittedTime,
   schedule,
   location,
   onPress,
 }) => {
-  const pressAnim = useRef(new Animated.Value(0)).current;
-
-  const handlePressIn = () => {
-    Animated.spring(pressAnim, { toValue: 1, useNativeDriver: true, speed: 65, bounciness: 0 }).start();
-  };
-  const handlePressOut = () => {
-    Animated.spring(pressAnim, { toValue: 0, useNativeDriver: true, speed: 35, bounciness: 10 }).start();
-  };
-
-  const translateY = pressAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0, 4],
-  });
-
-  const resolvedColor = statusColor || COLORS.orange;
+  const subjects = (subject || "Tutoring")
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+  const primarySubject = subjects[0] || "Tutoring";
+  const extraCount = Math.max(0, subjects.length - 2);
+  const meta = getStatusMeta(status);
+  const isOnline =
+    (location || "").toLowerCase().includes("online") ||
+    (status || "").toLowerCase() === "online";
 
   return (
-    <View style={styles.outer}>
-      <View style={styles.lip} />
-      <Pressable onPressIn={handlePressIn} onPressOut={handlePressOut} onPress={onPress}>
-        <Animated.View style={[styles.face, { transform: [{ translateY }] }]}>
-          <View style={styles.header}>
-            <View style={styles.subjectRow}>
-              <DuoBadge icon="book-open" color="gold" size={38} style={{ marginRight: 12 }} />
-              <Text style={styles.subject} numberOfLines={2}>
-                {subject}
-              </Text>
-            </View>
-            <View style={[styles.statusBadge, { backgroundColor: `${resolvedColor}20` }]}>
-              <View style={[styles.statusDot, { backgroundColor: resolvedColor }]} />
-              <Text style={[styles.statusText, { color: resolvedColor }]}>{status}</Text>
-            </View>
-          </View>
+    <Card onPress={onPress} style={styles.card}>
+      <View style={styles.topRow}>
+        <View style={styles.titleWrap}>
+          <Text style={styles.levelOverline}>{level || "STUDENT LESSON"}</Text>
+          <Text style={styles.subjectTitle} numberOfLines={1}>
+            {subject || primarySubject}
+          </Text>
+        </View>
+        {status ? (
+          <Chip label={status} tone={meta.tone} size="sm" />
+        ) : null}
+      </View>
 
-          <View style={styles.body}>
-            {!!level && (
-              <View style={styles.detailRow}>
-                <FontAwesome6 name="graduation-cap" size={13} color={COLORS.blue} />
-                <Text style={styles.detailText}>{level}</Text>
-              </View>
-            )}
-            {!!schedule && (
-              <View style={styles.detailRow}>
-                <FontAwesome6 name="calendar-check" size={13} color={COLORS.purple} />
-                <Text style={styles.detailText}>{schedule}</Text>
-              </View>
-            )}
-            {!!location && (
-              <View style={styles.detailRow}>
-                <FontAwesome6
-                  name={location === "Online Session" ? "laptop" : "location-dot"}
-                  size={13}
-                  color={COLORS.green}
-                />
-                <Text style={styles.detailText} numberOfLines={1}>
-                  {location}
-                </Text>
-              </View>
-            )}
-          </View>
+      <View style={styles.chipsRow}>
+        {subjects.slice(0, 2).map((subj) => (
+          <Chip
+            key={subj}
+            label={subj}
+            icon={resolveSubjectIconName(subj)}
+            tone="yellow"
+            size="sm"
+          />
+        ))}
+        {extraCount > 0 ? (
+          <Chip label={`+${extraCount} more`} tone="cream" size="sm" />
+        ) : null}
+        {location ? (
+          <Chip
+            label={isOnline ? "Online" : location}
+            icon={isOnline ? "online" : "location"}
+            tone={isOnline ? "blue" : "green"}
+            size="sm"
+          />
+        ) : null}
+      </View>
 
-          <View style={styles.footer}>
-            <Text style={styles.submitted}>{submittedTime || "Tap for details"}</Text>
-            <View style={styles.arrowBadge}>
-              <FontAwesome6 name="chevron-right" size={12} color={COLORS.brandInk} />
-            </View>
-          </View>
-        </Animated.View>
-      </Pressable>
-    </View>
+      <ProgressBar
+        progress={meta.progress}
+        tone={meta.tone === "danger" ? "yellow" : meta.tone === "blue" ? "green" : meta.tone}
+        height={8}
+        style={styles.progress}
+      />
+
+      <View style={styles.footerRow}>
+        <View style={styles.metaItem}>
+          <SuxessIcon
+            name={schedule ? "calendar" : "clock"}
+            size={14}
+            color={COLORS.inkMuted}
+            accentColor={COLORS.yellow}
+          />
+          <Text style={styles.metaText} numberOfLines={1}>
+            {schedule || submittedTime || "Tap to view lesson progress"}
+          </Text>
+        </View>
+
+        <View style={styles.openPill}>
+          <Text style={styles.openPillText}>Open</Text>
+          <SuxessIcon name="arrow-right" size={13} color={COLORS.ink} />
+        </View>
+      </View>
+    </Card>
   );
 };
 
 const styles = StyleSheet.create({
-  outer: {
-    position: "relative",
-    paddingBottom: 4,
-    marginBottom: 14,
+  card: {
+    marginBottom: SPACE.sm,
   },
-  lip: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    top: 4,
-    bottom: 0,
-    borderRadius: 20,
-    backgroundColor: COLORS.cardLip,
-  },
-  face: {
-    backgroundColor: COLORS.surface,
-    borderRadius: 20,
-    borderWidth: 2,
-    borderColor: COLORS.border,
-    overflow: "hidden",
-  },
-  header: {
-    padding: 15,
+  topRow: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "center",
-    borderBottomWidth: 1.5,
-    borderBottomColor: COLORS.surfaceAlt,
+    alignItems: "flex-start",
+    gap: SPACE.xs,
+    marginBottom: SPACE.xs,
   },
-  subjectRow: {
+  titleWrap: {
+    flex: 1,
+  },
+  levelOverline: {
+    ...TYPE.overline,
+    marginBottom: 2,
+  },
+  subjectTitle: {
+    fontFamily: FONTS.black,
+    fontSize: 18,
+    color: COLORS.ink,
+  },
+  chipsRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 6,
+    marginBottom: SPACE.sm,
+  },
+  progress: {
+    marginBottom: SPACE.sm,
+  },
+  footerRow: {
     flexDirection: "row",
     alignItems: "center",
-    flex: 1,
-    marginRight: 8,
+    justifyContent: "space-between",
+    gap: SPACE.xs,
   },
-  subject: {
-    fontSize: 16,
-    fontWeight: "900",
-    color: COLORS.textPrimary,
+  metaItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
     flex: 1,
   },
-  statusBadge: {
-    paddingVertical: 5,
+  metaText: {
+    ...TYPE.caption,
+    flex: 1,
+  },
+  openPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: COLORS.yellowTint,
+    borderRadius: RADII.pill,
     paddingHorizontal: 10,
-    borderRadius: 12,
-    flexDirection: "row",
-    alignItems: "center",
+    paddingVertical: 4,
+    borderWidth: 1.5,
+    borderColor: COLORS.yellowBorder,
   },
-  statusDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-    marginRight: 6,
-  },
-  statusText: { fontSize: 11, fontWeight: "900", textTransform: "uppercase" },
-  body: { paddingHorizontal: 16, paddingVertical: 12, gap: 7 },
-  detailRow: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  detailText: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: COLORS.textSecondary,
-    marginLeft: 10,
-    flex: 1,
-  },
-  footer: {
-    paddingHorizontal: 16,
-    paddingBottom: 14,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  submitted: { fontSize: 12, fontWeight: "700", color: COLORS.textPlaceholder },
-  arrowBadge: {
-    width: 30,
-    height: 30,
-    borderRadius: 10,
-    backgroundColor: COLORS.brand,
-    justifyContent: "center",
-    alignItems: "center",
+  openPillText: {
+    fontFamily: FONTS.black,
+    fontSize: 12,
+    color: COLORS.ink,
   },
 });
 

@@ -1,19 +1,13 @@
 import React, { useState, useEffect } from "react";
-import {
-  View,
-  Text,
-  ScrollView,
-  ActivityIndicator,
-  StyleSheet,
-  TouchableOpacity,
-  useWindowDimensions,
-} from "react-native";
+import { View, Text, ScrollView, StyleSheet, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import RenderHtml from "react-native-render-html";
-import { FontAwesome6 } from "@expo/vector-icons";
-import { COLORS } from "../../constants/colors";
+import { COLORS, FONTS, RADII, SPACE, TYPE } from "../../theme/tokens";
 import api from "../../services/api";
+import { Card, DecoCard, Chip, EmptyState, StaggerItem } from "../../components/ui";
+import SuxessIcon from "../../components/icons/SuxessIcon";
+import { SkeletonBar } from "../../components/SkeletonLoader";
 
 export default function NewsDetailScreen() {
   const [news, setNews] = useState(null);
@@ -32,59 +26,108 @@ export default function NewsDetailScreen() {
   }, [newsId]);
 
   const tagsStyles = {
-    body: { color: COLORS.textPrimary, fontSize: 15, lineHeight: 24 },
-    img: { borderRadius: 12, marginVertical: 10 },
+    body: {
+      color: COLORS.inkSoft,
+      fontSize: 15,
+      lineHeight: 24,
+      fontFamily: FONTS.body,
+    },
+    img: { borderRadius: RADII.md, marginVertical: 10 },
     p: { marginBottom: 10 },
-    h1: { fontSize: 22, fontWeight: "900", marginVertical: 10 },
-    h2: { fontSize: 19, fontWeight: "800", marginVertical: 8 },
+    h1: {
+      fontSize: 22,
+      fontFamily: FONTS.black,
+      color: COLORS.ink,
+      marginVertical: 10,
+    },
+    h2: {
+      fontSize: 19,
+      fontFamily: FONTS.extraBold,
+      color: COLORS.ink,
+      marginVertical: 8,
+    },
   };
 
   return (
     <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <FontAwesome6 name="arrow-left" size={17} color={COLORS.textPrimary} />
-        </TouchableOpacity>
+        <Card
+          onPress={() => navigation.goBack()}
+          padding={8}
+          radius={12}
+          style={styles.backBtn}
+        >
+          <SuxessIcon name="arrow-left" size={18} color={COLORS.ink} />
+        </Card>
         <Text style={styles.headerTitle} numberOfLines={1}>
-          {news?.title || "Announcement"}
+          {news?.title || "Article"}
         </Text>
-        <View style={{ width: 40 }} />
+        <View style={{ width: 42 }} />
       </View>
 
       {loading ? (
-        <View style={styles.center}>
-          <ActivityIndicator size="large" color={COLORS.brand} />
+        <View style={styles.content}>
+          <Card>
+            <SkeletonBar width="40%" height={20} style={{ marginBottom: 12 }} />
+            <SkeletonBar width="85%" height={28} style={{ marginBottom: 18 }} />
+            <SkeletonBar width="100%" height={14} style={{ marginBottom: 8 }} />
+            <SkeletonBar width="92%" height={14} style={{ marginBottom: 8 }} />
+            <SkeletonBar width="78%" height={14} />
+          </Card>
         </View>
       ) : !news ? (
-        <View style={styles.center}>
-          <Text style={{ fontWeight: "700", color: COLORS.textSecondary }}>
-            Could not load article.
-          </Text>
+        <View style={styles.content}>
+          <EmptyState
+            illustration="empty-browse"
+            tone="cream"
+            title="Could Not Load Article"
+            subtitle="This post may have been moved or removed."
+            actionLabel="Go Back"
+            onAction={() => navigation.goBack()}
+          />
         </View>
       ) : (
-        <ScrollView contentContainerStyle={styles.content}>
-          <View style={styles.cardOuter}>
-            <View style={styles.cardLip} />
-            <View style={styles.cardFace}>
-              <Text style={styles.title}>{news.title}</Text>
-              <View style={styles.meta}>
-                <View style={styles.metaChip}>
-                  <FontAwesome6 name="calendar-days" size={12} color={COLORS.blueDark} />
-                  <Text style={styles.metaText}>{news.createdAt}</Text>
-                </View>
-                <View style={styles.metaChip}>
-                  <FontAwesome6 name="pen-nib" size={12} color={COLORS.purpleDark} />
-                  <Text style={styles.metaText}>{news.authorName}</Text>
-                </View>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+        >
+          <StaggerItem index={0}>
+            <DecoCard tone="blue" style={{ marginBottom: SPACE.md }}>
+              <View style={styles.metaRow}>
+                <Chip
+                  label={news.createdAt || "Published"}
+                  icon="calendar"
+                  tone="cream"
+                  size="sm"
+                />
+                {news.authorName ? (
+                  <Chip
+                    label={news.authorName}
+                    icon="tutor"
+                    tone="yellow"
+                    size="sm"
+                  />
+                ) : null}
               </View>
-              <View style={styles.divider} />
+              <Text style={styles.title}>{news.title}</Text>
+            </DecoCard>
+          </StaggerItem>
+
+          <StaggerItem index={1}>
+            <Card>
               <RenderHtml
-                contentWidth={width - 76}
-                source={{ html: news.content }}
+                contentWidth={width - SPACE.md * 4}
+                source={{ html: news.content || "" }}
                 tagsStyles={tagsStyles}
+                systemFonts={[
+                  FONTS.body,
+                  FONTS.bold,
+                  FONTS.extraBold,
+                  FONTS.black,
+                ]}
               />
-            </View>
-          </View>
+            </Card>
+          </StaggerItem>
         </ScrollView>
       )}
     </SafeAreaView>
@@ -92,72 +135,42 @@ export default function NewsDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.bg },
-  center: { flex: 1, justifyContent: "center", alignItems: "center" },
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.cream,
+  },
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingHorizontal: SPACE.md,
+    paddingVertical: SPACE.sm,
     borderBottomWidth: 2,
     borderBottomColor: COLORS.border,
     backgroundColor: COLORS.surface,
   },
-  backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    backgroundColor: COLORS.surfaceAlt,
-    borderWidth: 2,
-    borderBottomWidth: 3,
-    borderColor: COLORS.border,
+  backBtn: {
+    width: 42,
     alignItems: "center",
     justifyContent: "center",
   },
   headerTitle: {
-    fontSize: 18,
-    fontWeight: "900",
-    color: COLORS.textPrimary,
+    ...TYPE.h2,
     flex: 1,
     textAlign: "center",
-    marginHorizontal: 10,
+    marginHorizontal: SPACE.xs,
   },
-  content: { padding: 18, paddingBottom: 40 },
-  cardOuter: { position: "relative", paddingBottom: 5 },
-  cardLip: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    top: 5,
-    bottom: 0,
-    borderRadius: 22,
-    backgroundColor: COLORS.cardLip,
+  content: {
+    padding: SPACE.md,
+    paddingBottom: SPACE.xxl,
   },
-  cardFace: {
-    backgroundColor: COLORS.surface,
-    borderRadius: 22,
-    borderWidth: 2,
-    borderColor: COLORS.border,
-    padding: 20,
+  metaRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+    marginBottom: SPACE.sm,
   },
   title: {
-    fontSize: 23,
-    fontWeight: "900",
-    color: COLORS.textPrimary,
-    marginBottom: 12,
-    letterSpacing: -0.3,
+    ...TYPE.h1,
   },
-  meta: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 14 },
-  metaChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    backgroundColor: COLORS.surfaceAlt,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 10,
-  },
-  metaText: { color: COLORS.textSecondary, fontSize: 12, fontWeight: "700" },
-  divider: { height: 1.5, backgroundColor: COLORS.surfaceAlt, marginBottom: 16 },
 });

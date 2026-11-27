@@ -1,25 +1,24 @@
 import React, { useState, useContext, useRef } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  TextInput,
-  TouchableOpacity,
-  Keyboard,
-} from "react-native";
+import { View, Text, StyleSheet, Keyboard } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { FontAwesome6 } from "@expo/vector-icons";
-import { COLORS } from "../../constants/colors";
+import { COLORS, FONTS, RADII, SPACE, TYPE } from "../../theme/tokens";
 import api from "../../services/api";
 import { AuthContext } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import PickerInput from "../../components/PickerInput";
-import ToggleSwitch from "../../components/ToggleSwitch";
 import SubjectPicker from "../../components/SubjectPicker";
-import NeubrutalistButton from "../../components/NeubrutalistButton";
 import RadarSearchModal from "../../components/RadarSearchModal";
-import DuoBadge from "../../components/DuoBadge";
 import KeyboardSafeScrollView from "../../components/KeyboardSafeScrollView";
+import {
+  Button,
+  Card,
+  DecoCard,
+  Chip,
+  Input,
+  ProgressBar,
+  StaggerItem,
+} from "../../components/ui";
+import SuxessIcon, { resolveSubjectIconName } from "../../components/icons/SuxessIcon";
 
 const scheduleOptions = [
   { label: "Weekly (Once a week)", value: "Weekly" },
@@ -32,57 +31,6 @@ const durationOptions = Array.from({ length: 12 }, (_, i) => ({
   label: `${i + 1} Hour${i > 0 ? "s" : ""}`,
   value: `${i + 1} Hour${i > 0 ? "s" : ""}`,
 }));
-
-const FormInput = ({
-  label,
-  placeholder,
-  value,
-  onChangeText,
-  error,
-  keyboardType = "default",
-  multiline = false,
-  returnKeyType = "next",
-  onSubmitEditing,
-  inputRef,
-}) => {
-  const [isFocused, setIsFocused] = useState(false);
-
-  return (
-    <View style={styles.fieldWrapper}>
-      <Text style={styles.label}>{label}</Text>
-      <View
-        style={[
-          styles.inputContainer,
-          isFocused && styles.inputFocused,
-          !!error && styles.inputError,
-          multiline && styles.textAreaContainer,
-        ]}
-      >
-        <TextInput
-          ref={inputRef}
-          style={[styles.input, multiline && styles.textAreaInput]}
-          placeholder={placeholder}
-          placeholderTextColor={COLORS.textPlaceholder}
-          value={value}
-          onChangeText={onChangeText}
-          keyboardType={keyboardType}
-          multiline={multiline}
-          returnKeyType={returnKeyType}
-          onSubmitEditing={onSubmitEditing}
-          onFocus={() => setIsFocused(true)}
-          onBlur={() => setIsFocused(false)}
-          cursorColor={COLORS.brandInk}
-        />
-      </View>
-      {!!error && (
-        <View style={styles.errorRow}>
-          <FontAwesome6 name="circle-exclamation" size={12} color={COLORS.coral} />
-          <Text style={styles.errorText}>{error}</Text>
-        </View>
-      )}
-    </View>
-  );
-};
 
 const RequestTutorScreen = ({ navigation }) => {
   const { user } = useContext(AuthContext);
@@ -99,7 +47,6 @@ const RequestTutorScreen = ({ navigation }) => {
 
   const ageInputRef = useRef();
   const gradeInputRef = useRef();
-  const styleInputRef = useRef();
   const contactInputRef = useRef();
   const addressInputRef = useRef();
 
@@ -114,11 +61,15 @@ const RequestTutorScreen = ({ navigation }) => {
 
   const validateForm = () => {
     const newErrors = {};
-    if (!formData.studentName?.trim()) newErrors.studentName = "Student's name is required";
+    if (!formData.studentName?.trim())
+      newErrors.studentName = "Student's name is required";
     if (!formData.studentAge?.trim()) newErrors.studentAge = "Age is required";
-    if (!formData.studentGrade?.trim()) newErrors.studentGrade = "Grade/level is required";
-    if (!formData.subjects?.trim()) newErrors.subjects = "Select at least one subject";
-    if (!formData.parentContact?.trim()) newErrors.parentContact = "Contact phone number is required";
+    if (!formData.studentGrade?.trim())
+      newErrors.studentGrade = "Grade/level is required";
+    if (!formData.subjects?.trim())
+      newErrors.subjects = "Select at least one subject";
+    if (!formData.parentContact?.trim())
+      newErrors.parentContact = "Contact phone number is required";
     if (isPhysical && !formData.houseAddress?.trim()) {
       newErrors.houseAddress = "Home address is required for physical tutoring";
     }
@@ -160,7 +111,8 @@ const RequestTutorScreen = ({ navigation }) => {
       setIsApiReady(false);
       showToast({
         title: "Submission Error",
-        message: error.response?.data?.message || "Could not submit your request.",
+        message:
+          error.response?.data?.message || "Could not submit your request.",
         type: "error",
       });
     }
@@ -189,223 +141,277 @@ const RequestTutorScreen = ({ navigation }) => {
     pendingSuggestionsRef.current = null;
   };
 
+  const selectedSubjectsList = formData.subjects
+    ? formData.subjects
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean)
+    : [];
+
+  const filledSteps = [
+    Boolean(formData.tutoringMode),
+    Boolean(
+      formData.studentName?.trim() &&
+        formData.studentAge?.trim() &&
+        formData.studentGrade?.trim() &&
+        selectedSubjectsList.length > 0
+    ),
+    Boolean(formData.schedule || formData.duration || formData.learningGoals?.trim()),
+    Boolean(
+      formData.parentContact?.trim() &&
+        (!isPhysical || formData.houseAddress?.trim())
+    ),
+  ].filter(Boolean).length;
+
   return (
     <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
       <View style={styles.header}>
-        <TouchableOpacity
+        <Card
           onPress={() => navigation.goBack()}
-          style={styles.backButton}
-          activeOpacity={0.8}
+          padding={8}
+          radius={12}
+          style={styles.backBtn}
         >
-          <FontAwesome6 name="arrow-left" size={17} color={COLORS.textPrimary} />
-        </TouchableOpacity>
-        <Text style={styles.title}>Find a Tutor</Text>
-        <View style={{ width: 40 }} />
+          <SuxessIcon name="arrow-left" size={18} color={COLORS.ink} />
+        </Card>
+
+        <View style={styles.progressWrap}>
+          <Text style={styles.progressLabel}>
+            MATCH REQUEST ({filledSteps}/4)
+          </Text>
+          <ProgressBar progress={filledSteps / 4} tone="yellow" height={10} />
+        </View>
+
+        <View style={{ width: 42 }} />
       </View>
 
       <KeyboardSafeScrollView contentContainerStyle={styles.scrollContainer}>
-        <Text style={styles.sectionTitle}>1. How Should They Teach?</Text>
-        <View style={styles.modeToggleRow}>
-          <TouchableOpacity
-            style={styles.modeOuter}
-            onPress={() => handleInputChange("tutoringMode", "physical")}
-            activeOpacity={0.9}
-          >
-            <View
-              style={[
-                styles.modeLip,
-                isPhysical && { backgroundColor: COLORS.brandDark },
-              ]}
-            />
-            <View style={[styles.modeFace, isPhysical && styles.modeFaceActive]}>
-              <DuoBadge icon="house-chimney" color={isPhysical ? "gold" : "neutral"} size={38} />
-              <Text style={[styles.modeOptionText, isPhysical && styles.modeOptionTextActive]}>
-                Physical (Home)
-              </Text>
-            </View>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.modeOuter}
-            onPress={() => handleInputChange("tutoringMode", "online")}
-            activeOpacity={0.9}
-          >
-            <View
-              style={[
-                styles.modeLip,
-                !isPhysical && { backgroundColor: COLORS.blueDark },
-              ]}
-            />
-            <View style={[styles.modeFace, !isPhysical && styles.modeFaceOnline]}>
-              <DuoBadge icon="laptop-code" color={!isPhysical ? "blue" : "neutral"} size={38} />
-              <Text style={[styles.modeOptionText, !isPhysical && { color: COLORS.blueDark, fontWeight: "900" }]}>
-                Online Session
-              </Text>
-            </View>
-          </TouchableOpacity>
-        </View>
-
-        <Text style={styles.sectionTitle}>2. Student Details</Text>
-
-        <FormInput
-          label="STUDENT'S FULL NAME *"
-          placeholder="e.g. Samuel Ade"
-          value={formData.studentName}
-          onChangeText={(v) => handleInputChange("studentName", v)}
-          error={errors.studentName}
-          returnKeyType="next"
-          onSubmitEditing={() => ageInputRef.current?.focus()}
-        />
-
-        <View style={styles.twoColumnRow}>
-          <View style={{ flex: 1, marginRight: 8 }}>
-            <FormInput
-              inputRef={ageInputRef}
-              label="AGE *"
-              placeholder="e.g. 14"
-              keyboardType="numeric"
-              value={formData.studentAge}
-              onChangeText={(v) => handleInputChange("studentAge", v)}
-              error={errors.studentAge}
-              returnKeyType="next"
-              onSubmitEditing={() => gradeInputRef.current?.focus()}
-            />
-          </View>
-          <View style={{ flex: 1, marginLeft: 8 }}>
-            <FormInput
-              inputRef={gradeInputRef}
-              label="GRADE / LEVEL *"
-              placeholder="e.g. JSS 3"
-              value={formData.studentGrade}
-              onChangeText={(v) => handleInputChange("studentGrade", v)}
-              error={errors.studentGrade}
-            />
-          </View>
-        </View>
-
-        <View style={styles.fieldWrapper}>
-          <Text style={styles.label}>SUBJECTS NEEDED *</Text>
-          <TouchableOpacity
-            style={[
-              styles.inputContainer,
-              styles.pickerTrigger,
-              !!errors.subjects && styles.inputError,
-            ]}
-            onPress={() => setShowSubjectPicker(true)}
-            activeOpacity={0.85}
-          >
-            <Text
-              style={{
-                fontSize: 15,
-                fontWeight: "600",
-                color: formData.subjects ? COLORS.textPrimary : COLORS.textPlaceholder,
-                flex: 1,
-              }}
+        <StaggerItem index={0}>
+          <Text style={styles.sectionTitle}>How Should They Teach?</Text>
+          <View style={styles.modeRow}>
+            <Card
+              onPress={() => handleInputChange("tutoringMode", "physical")}
+              tone={isPhysical ? "yellow" : undefined}
+              style={styles.modeCard}
+              contentStyle={styles.modeInner}
             >
-              {formData.subjects || "Tap to select subjects"}
-            </Text>
-            <FontAwesome6 name="chevron-down" size={14} color={COLORS.textSecondary} />
-          </TouchableOpacity>
+              <SuxessIcon
+                name="location"
+                size={24}
+                color={COLORS.ink}
+                accentColor={COLORS.yellow}
+              />
+              <Text style={styles.modeTitle}>Home Visit</Text>
+              <Text style={styles.modeSub}>In-person at home</Text>
+            </Card>
+
+            <Card
+              onPress={() => handleInputChange("tutoringMode", "online")}
+              tone={!isPhysical ? "blue" : undefined}
+              style={styles.modeCard}
+              contentStyle={styles.modeInner}
+            >
+              <SuxessIcon
+                name="online"
+                size={24}
+                color={COLORS.ink}
+                accentColor={COLORS.blue}
+              />
+              <Text style={styles.modeTitle}>Online Live</Text>
+              <Text style={styles.modeSub}>Video lessons anywhere</Text>
+            </Card>
+          </View>
+        </StaggerItem>
+
+        <StaggerItem index={1}>
+          <Text style={styles.sectionTitle}>Student Details</Text>
+
+          <Input
+            label="Student's Full Name *"
+            placeholder="e.g. Samuel Ade"
+            icon="parent"
+            value={formData.studentName || ""}
+            onChangeText={(v) => handleInputChange("studentName", v)}
+            error={errors.studentName}
+            returnKeyType="next"
+            onSubmitEditing={() => ageInputRef.current?.focus()}
+          />
+
+          <View style={styles.twoColumnRow}>
+            <View style={{ flex: 1, marginRight: SPACE.xs }}>
+              <Input
+                inputRef={ageInputRef}
+                label="Age *"
+                placeholder="e.g. 14"
+                keyboardType="numeric"
+                value={formData.studentAge || ""}
+                onChangeText={(v) => handleInputChange("studentAge", v)}
+                error={errors.studentAge}
+                returnKeyType="next"
+                onSubmitEditing={() => gradeInputRef.current?.focus()}
+              />
+            </View>
+            <View style={{ flex: 1, marginLeft: SPACE.xs }}>
+              <Input
+                inputRef={gradeInputRef}
+                label="Grade / Level *"
+                placeholder="e.g. JSS 3"
+                value={formData.studentGrade || ""}
+                onChangeText={(v) => handleInputChange("studentGrade", v)}
+                error={errors.studentGrade}
+              />
+            </View>
+          </View>
+
+          <Text style={styles.fieldLabel}>Subjects Needed *</Text>
+          <Card
+            onPress={() => setShowSubjectPicker(true)}
+            tone={errors.subjects ? undefined : selectedSubjectsList.length > 0 ? "yellow" : undefined}
+            style={{ marginBottom: errors.subjects ? 4 : SPACE.md }}
+            contentStyle={styles.subjectTrigger}
+          >
+            <View style={{ flex: 1 }}>
+              {selectedSubjectsList.length > 0 ? (
+                <View style={styles.subjectChipsWrap}>
+                  {selectedSubjectsList.map((subj) => (
+                    <Chip
+                      key={subj}
+                      label={subj}
+                      icon={resolveSubjectIconName(subj)}
+                      tone="cream"
+                      size="sm"
+                    />
+                  ))}
+                </View>
+              ) : (
+                <Text style={styles.placeholderText}>
+                  Tap to choose subjects...
+                </Text>
+              )}
+            </View>
+            <SuxessIcon name="chevron-down" size={18} color={COLORS.inkMuted} />
+          </Card>
+
           {!!errors.subjects && (
             <View style={styles.errorRow}>
-              <FontAwesome6 name="circle-exclamation" size={12} color={COLORS.coral} />
+              <SuxessIcon
+                name="alert"
+                size={14}
+                color={COLORS.danger}
+                accentColor={COLORS.white}
+              />
               <Text style={styles.errorText}>{errors.subjects}</Text>
             </View>
           )}
-        </View>
 
-        <SubjectPicker
-          visible={showSubjectPicker}
-          onClose={() => setShowSubjectPicker(false)}
-          selectedSubjects={
-            formData.subjects ? formData.subjects.split(",").map((s) => s.trim()) : []
-          }
-          onSelectSubjects={(subjects) =>
-            handleInputChange("subjects", subjects.join(", "))
-          }
-        />
-
-        <Text style={styles.sectionTitle}>3. Schedule & Goals</Text>
-        <PickerInput
-          label="Preferred Tuition Schedule"
-          selectedValue={formData.schedule}
-          onValueChange={(v) => handleInputChange("schedule", v)}
-          items={scheduleOptions}
-        />
-        <PickerInput
-          label="Preferred Duration per Session"
-          selectedValue={formData.duration}
-          onValueChange={(v) => handleInputChange("duration", v)}
-          items={durationOptions}
-        />
-
-        <FormInput
-          label="LEARNING GOALS (OPTIONAL)"
-          placeholder="e.g. Prepare for WAEC/JSCE exams, build Math confidence"
-          value={formData.learningGoals}
-          onChangeText={(v) => handleInputChange("learningGoals", v)}
-          multiline
-        />
-
-        <ToggleSwitch
-          label="Any Previous Tuition Experience?"
-          value={formData.previousExperience}
-          onValueChange={(v) => handleInputChange("previousExperience", v)}
-        />
-
-        <FormInput
-          inputRef={styleInputRef}
-          label="TEACHING STYLE PREFERENCE"
-          placeholder="e.g. Patient, structured, uses visual examples..."
-          value={formData.stylePreference}
-          onChangeText={(v) => handleInputChange("stylePreference", v)}
-          multiline
-        />
-
-        <Text style={styles.sectionTitle}>
-          {isPhysical ? "4. Contact & Home Location" : "4. Parent Contact"}
-        </Text>
-
-        <FormInput
-          inputRef={contactInputRef}
-          label="PARENT PHONE NUMBER *"
-          placeholder="e.g. 08012345678"
-          keyboardType="phone-pad"
-          value={formData.parentContact}
-          onChangeText={(v) => handleInputChange("parentContact", v)}
-          error={errors.parentContact}
-          returnKeyType={isPhysical ? "next" : "done"}
-          onSubmitEditing={() => isPhysical && addressInputRef.current?.focus()}
-        />
-
-        {isPhysical ? (
-          <FormInput
-            inputRef={addressInputRef}
-            label="HOME / LESSON ADDRESS *"
-            placeholder="Street address, neighborhood & city (e.g. Lekki Phase 1, Lagos)"
-            value={formData.houseAddress}
-            onChangeText={(v) => handleInputChange("houseAddress", v)}
-            error={errors.houseAddress}
-            multiline
+          <SubjectPicker
+            visible={showSubjectPicker}
+            onClose={() => setShowSubjectPicker(false)}
+            selectedSubjects={selectedSubjectsList}
+            onSelectSubjects={(subjects) =>
+              handleInputChange("subjects", subjects.join(", "))
+            }
           />
-        ) : (
-          <View style={styles.onlineBanner}>
-            <DuoBadge icon="earth-africa" color="blue" size={38} />
-            <Text style={styles.onlineBannerText}>
-              Online mode active — we'll match you with top verified tutors nationwide without needing your street address!
-            </Text>
-          </View>
-        )}
+        </StaggerItem>
 
-        <View style={styles.ctaContainer}>
-          <NeubrutalistButton
-            title="FIND TUTORS NOW"
+        <StaggerItem index={2}>
+          <Text style={styles.sectionTitle}>Schedule & Goals</Text>
+
+          <PickerInput
+            label="Preferred Tuition Schedule"
+            selectedValue={formData.schedule}
+            onValueChange={(v) => handleInputChange("schedule", v)}
+            items={scheduleOptions}
+          />
+
+          <PickerInput
+            label="Session Duration"
+            selectedValue={formData.duration}
+            onValueChange={(v) => handleInputChange("duration", v)}
+            items={durationOptions}
+          />
+
+          <Input
+            label="Learning Goals (Optional)"
+            placeholder="e.g. Prepare for WAEC/JSCE exams, build Math confidence"
+            multiline
+            value={formData.learningGoals || ""}
+            onChangeText={(v) => handleInputChange("learningGoals", v)}
+          />
+
+          <Text style={styles.fieldLabel}>Any Previous Tuition Experience?</Text>
+          <View style={styles.experienceRow}>
+            <Chip
+              label="Yes, had a tutor"
+              icon="check"
+              tone="green"
+              selected={formData.previousExperience === true}
+              onPress={() => handleInputChange("previousExperience", true)}
+            />
+            <Chip
+              label="First time"
+              tone="yellow"
+              selected={formData.previousExperience === false}
+              onPress={() => handleInputChange("previousExperience", false)}
+            />
+          </View>
+
+          <Input
+            label="Teaching Style Preference"
+            placeholder="e.g. Patient, structured, uses visual examples..."
+            multiline
+            value={formData.stylePreference || ""}
+            onChangeText={(v) => handleInputChange("stylePreference", v)}
+          />
+        </StaggerItem>
+
+        <StaggerItem index={3}>
+          <Text style={styles.sectionTitle}>
+            {isPhysical ? "Contact & Home Location" : "Parent Contact"}
+          </Text>
+
+          <Input
+            inputRef={contactInputRef}
+            label="Parent Phone Number *"
+            placeholder="e.g. 08012345678"
+            icon="phone"
+            keyboardType="phone-pad"
+            value={formData.parentContact || ""}
+            onChangeText={(v) => handleInputChange("parentContact", v)}
+            error={errors.parentContact}
+            returnKeyType={isPhysical ? "next" : "done"}
+            onSubmitEditing={() => isPhysical && addressInputRef.current?.focus()}
+          />
+
+          {isPhysical ? (
+            <Input
+              inputRef={addressInputRef}
+              label="Home / Lesson Address *"
+              placeholder="Street address, neighborhood & city (e.g. Lekki Phase 1, Lagos)"
+              icon="location"
+              value={formData.houseAddress || ""}
+              onChangeText={(v) => handleInputChange("houseAddress", v)}
+              error={errors.houseAddress}
+              multiline
+            />
+          ) : (
+            <DecoCard tone="blue" style={{ marginBottom: SPACE.md }}>
+              <Text style={styles.onlineTitle}>Nationwide Online Matching</Text>
+              <Text style={styles.onlineBody}>
+                We will match your child with top verified video-session tutors without needing your street address.
+              </Text>
+            </DecoCard>
+          )}
+
+          <Button
+            title="Find Matching Tutors"
+            icon={<SuxessIcon name="search" size={18} color={COLORS.ink} accentColor={COLORS.white} />}
             onPress={handleSubmit}
             disabled={isSubmitting}
             loading={isSubmitting}
-            icon={<FontAwesome6 name="magnifying-glass" size={15} color={COLORS.brandInk} />}
+            style={{ marginTop: SPACE.sm }}
           />
-        </View>
+        </StaggerItem>
       </KeyboardSafeScrollView>
 
       <RadarSearchModal
@@ -421,163 +427,115 @@ const RequestTutorScreen = ({ navigation }) => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.bg },
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.cream,
+  },
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingHorizontal: SPACE.md,
+    paddingVertical: SPACE.sm,
     borderBottomWidth: 2,
     borderBottomColor: COLORS.border,
     backgroundColor: COLORS.surface,
   },
-  backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    backgroundColor: COLORS.surfaceAlt,
-    borderWidth: 2,
-    borderBottomWidth: 3,
-    borderColor: COLORS.border,
+  backBtn: {
+    width: 42,
     alignItems: "center",
     justifyContent: "center",
   },
-  title: { fontSize: 19, fontWeight: "900", color: COLORS.textPrimary },
-  scrollContainer: { padding: 16, paddingBottom: 44 },
+  progressWrap: {
+    flex: 1,
+    paddingHorizontal: SPACE.md,
+  },
+  progressLabel: {
+    ...TYPE.overline,
+    textAlign: "center",
+    marginBottom: 4,
+  },
+  scrollContainer: {
+    padding: SPACE.lg,
+    paddingBottom: SPACE.xxl,
+  },
   sectionTitle: {
-    fontSize: 17,
-    fontWeight: "900",
-    color: COLORS.textPrimary,
-    marginTop: 16,
-    marginBottom: 10,
+    ...TYPE.h2,
+    marginTop: SPACE.xs,
+    marginBottom: SPACE.sm,
   },
-  modeToggleRow: {
+  modeRow: {
     flexDirection: "row",
-    gap: 10,
-    marginBottom: 8,
+    gap: SPACE.sm,
+    marginBottom: SPACE.md,
   },
-  modeOuter: {
+  modeCard: {
     flex: 1,
-    position: "relative",
-    paddingBottom: 4,
   },
-  modeLip: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    top: 4,
-    bottom: 0,
-    borderRadius: 18,
-    backgroundColor: COLORS.cardLip,
-  },
-  modeFace: {
-    backgroundColor: COLORS.surface,
-    borderRadius: 18,
-    borderWidth: 2,
-    borderColor: COLORS.border,
-    paddingVertical: 14,
+  modeInner: {
     alignItems: "center",
-    gap: 8,
+    paddingVertical: SPACE.sm,
+    gap: 4,
   },
-  modeFaceActive: {
-    backgroundColor: "#FFFDF0",
-    borderColor: COLORS.brand,
+  modeTitle: {
+    fontFamily: FONTS.black,
+    fontSize: 15,
+    color: COLORS.ink,
   },
-  modeFaceOnline: {
-    backgroundColor: "#F0F9FF",
-    borderColor: COLORS.blue,
+  modeSub: {
+    ...TYPE.caption,
   },
-  modeOptionText: {
-    fontSize: 13,
-    fontWeight: "800",
-    color: COLORS.textSecondary,
-  },
-  modeOptionTextActive: {
-    color: COLORS.brandInk,
-    fontWeight: "900",
-  },
-  onlineBanner: {
+  twoColumnRow: {
     flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    backgroundColor: COLORS.blueSoft,
-    borderWidth: 2,
-    borderColor: COLORS.blue,
-    borderRadius: 18,
-    padding: 14,
-    marginTop: 4,
   },
-  onlineBannerText: {
-    flex: 1,
+  fieldLabel: {
+    fontFamily: FONTS.extraBold,
     fontSize: 13,
-    fontWeight: "700",
-    color: COLORS.blueDark,
-    lineHeight: 19,
-  },
-  fieldWrapper: { marginBottom: 14 },
-  twoColumnRow: { flexDirection: "row" },
-  label: {
-    fontSize: 12,
-    fontWeight: "800",
-    color: COLORS.textSecondary,
+    color: COLORS.inkSoft,
     marginBottom: 6,
     marginLeft: 2,
-    letterSpacing: 0.5,
   },
-  inputContainer: {
-    backgroundColor: COLORS.surface,
-    borderRadius: 16,
-    borderWidth: 2,
-    borderBottomWidth: 4,
-    borderColor: COLORS.border,
-    minHeight: 54,
-    justifyContent: "center",
-    paddingHorizontal: 14,
-  },
-  pickerTrigger: {
+  subjectTrigger: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
   },
-  inputFocused: {
-    borderColor: COLORS.brand,
+  subjectChipsWrap: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 6,
+    paddingRight: 8,
   },
-  inputError: {
-    borderColor: COLORS.coral,
-    backgroundColor: "#FFF5F5",
-  },
-  input: {
-    fontSize: 16,
-    fontWeight: "600",
-    color: COLORS.textPrimary,
-    paddingVertical: 10,
-  },
-  textAreaContainer: {
-    minHeight: 92,
-    alignItems: "flex-start",
-    paddingVertical: 8,
-  },
-  textAreaInput: {
-    minHeight: 72,
-    textAlignVertical: "top",
-    width: "100%",
+  placeholderText: {
+    fontFamily: FONTS.body,
+    fontSize: 15,
+    color: COLORS.placeholder,
   },
   errorRow: {
     flexDirection: "row",
     alignItems: "center",
-    marginTop: 5,
+    gap: 6,
+    marginBottom: SPACE.md,
     marginLeft: 2,
   },
   errorText: {
+    fontFamily: FONTS.bold,
     fontSize: 12,
-    color: COLORS.coralDark,
-    marginLeft: 5,
-    fontWeight: "700",
+    color: COLORS.dangerEdge,
   },
-  ctaContainer: {
-    marginTop: 22,
-    marginBottom: 10,
+  experienceRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: SPACE.xs,
+    marginBottom: SPACE.md,
+  },
+  onlineTitle: {
+    ...TYPE.h3,
+    marginBottom: 4,
+  },
+  onlineBody: {
+    ...TYPE.body,
+    fontSize: 14,
   },
 });
 

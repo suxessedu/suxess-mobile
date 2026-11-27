@@ -1,18 +1,17 @@
 import React, { useState } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  TextInput,
-  TouchableOpacity,
-} from "react-native";
+import { View, Text, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { FontAwesome6 } from "@expo/vector-icons";
-import { COLORS } from "../../constants/colors";
+import { COLORS, SPACE, TYPE } from "../../theme/tokens";
 import api from "../../services/api";
 import { useToast } from "../../context/ToastContext";
-import NeubrutalistButton from "../../components/NeubrutalistButton";
-import DuoBadge from "../../components/DuoBadge";
+import {
+  Button,
+  Card,
+  DecoCard,
+  Input,
+  StaggerItem,
+} from "../../components/ui";
+import SuxessIcon from "../../components/icons/SuxessIcon";
 import KeyboardSafeScrollView from "../../components/KeyboardSafeScrollView";
 
 const ContactAdminScreen = ({ navigation }) => {
@@ -24,7 +23,11 @@ const ContactAdminScreen = ({ navigation }) => {
 
   const handleSend = async () => {
     if (!message.trim()) {
-      showToast({ title: "Empty Message", message: "Write a short message first.", type: "error" });
+      showToast({
+        title: "Empty Message",
+        message: "Write a short message first.",
+        type: "error",
+      });
       return;
     }
     setIsSubmitting(true);
@@ -32,10 +35,10 @@ const ContactAdminScreen = ({ navigation }) => {
       await api.post("/users/contact-admin", { message: message.trim() });
       showAlert({
         type: "success",
-        icon: "paper-plane",
         title: "Message Sent!",
-        message: "Our support team received your message and will reply shortly.",
-        buttonText: "DONE",
+        message:
+          "Our support team received your message and will reply shortly.",
+        buttonText: "Done",
         onConfirm: () => navigation.goBack(),
       });
     } catch {
@@ -52,96 +55,88 @@ const ContactAdminScreen = ({ navigation }) => {
   return (
     <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <FontAwesome6 name="arrow-left" size={17} color={COLORS.textPrimary} />
-        </TouchableOpacity>
+        <Card
+          onPress={() => navigation.goBack()}
+          padding={8}
+          radius={12}
+          style={styles.backBtn}
+        >
+          <SuxessIcon name="arrow-left" size={18} color={COLORS.ink} />
+        </Card>
         <Text style={styles.title}>Contact Support</Text>
-        <View style={{ width: 40 }} />
+        <View style={{ width: 42 }} />
       </View>
 
       <KeyboardSafeScrollView contentContainerStyle={styles.content}>
-        <View style={{ alignItems: "center", marginVertical: 14 }}>
-          <DuoBadge icon="headset" color="blue" size={68} />
-        </View>
-        <Text style={styles.subtitle}>
-          Send a direct note to the Suxess academic team about tutor matching, billing, or Suxess Assured.
-        </Text>
+        <StaggerItem index={0}>
+          <DecoCard tone="purple" style={{ marginBottom: SPACE.lg }}>
+            <Text style={styles.overline}>ACADEMIC SUPPORT DESK</Text>
+            <Text style={styles.heroTitle}>How Can We Help?</Text>
+            <Text style={styles.heroSub}>
+              Send a direct note to our operations team regarding tutor matching, Suxess Assured priority vetting, or billing.
+            </Text>
+          </DecoCard>
+        </StaggerItem>
 
-        <Text style={styles.label}>YOUR MESSAGE</Text>
-        <TextInput
-          style={styles.textArea}
-          value={message}
-          onChangeText={setMessage}
-          placeholder="How can we help?"
-          placeholderTextColor={COLORS.textPlaceholder}
-          multiline
-          cursorColor={COLORS.brandInk}
-        />
+        <StaggerItem index={1}>
+          <Input
+            label="Your Message"
+            placeholder="Tell us how we can help..."
+            multiline
+            value={message}
+            onChangeText={setMessage}
+          />
 
-        <NeubrutalistButton
-          title="SEND MESSAGE"
-          variant="blue"
-          onPress={handleSend}
-          loading={isSubmitting}
-          style={{ marginTop: 8 }}
-        />
+          <Button
+            title="Send Message"
+            variant="blue"
+            icon={<SuxessIcon name="send" size={18} color={COLORS.white} accentColor={COLORS.yellow} />}
+            onPress={handleSend}
+            loading={isSubmitting}
+          />
+        </StaggerItem>
       </KeyboardSafeScrollView>
     </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.bg },
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.cream,
+  },
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingHorizontal: SPACE.md,
+    paddingVertical: SPACE.sm,
     borderBottomWidth: 2,
     borderBottomColor: COLORS.border,
     backgroundColor: COLORS.surface,
   },
-  backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    backgroundColor: COLORS.surfaceAlt,
-    borderWidth: 2,
-    borderBottomWidth: 3,
-    borderColor: COLORS.border,
+  backBtn: {
+    width: 42,
     alignItems: "center",
     justifyContent: "center",
   },
-  title: { fontSize: 19, fontWeight: "900", color: COLORS.textPrimary },
-  content: { padding: 20 },
-  subtitle: {
-    fontSize: 15,
-    color: COLORS.textSecondary,
-    textAlign: "center",
-    marginBottom: 22,
-    lineHeight: 22,
+  title: {
+    ...TYPE.h2,
   },
-  label: {
-    fontSize: 12,
-    fontWeight: "800",
-    color: COLORS.textSecondary,
+  content: {
+    padding: SPACE.lg,
+    paddingBottom: SPACE.xxl,
+  },
+  overline: {
+    ...TYPE.overline,
+    marginBottom: 4,
+  },
+  heroTitle: {
+    ...TYPE.h1,
     marginBottom: 6,
-    letterSpacing: 0.6,
   },
-  textArea: {
-    backgroundColor: COLORS.surface,
-    padding: 16,
-    height: 150,
-    borderRadius: 18,
-    fontSize: 16,
-    fontWeight: "600",
-    color: COLORS.textPrimary,
-    marginBottom: 14,
-    borderWidth: 2,
-    borderBottomWidth: 4,
-    borderColor: COLORS.border,
-    textAlignVertical: "top",
+  heroSub: {
+    ...TYPE.body,
   },
 });
 

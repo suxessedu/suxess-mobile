@@ -1,43 +1,44 @@
 import React, { useState, useEffect, useCallback } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  FlatList,
-  TouchableOpacity,
-  RefreshControl,
-} from "react-native";
+import { View, Text, StyleSheet, RefreshControl } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { FontAwesome6 } from "@expo/vector-icons";
-import { COLORS } from "../../constants/colors";
+import Animated, { LinearTransition } from "react-native-reanimated";
+import { COLORS, FONTS, RADII, SPACE, TYPE, SPRINGS } from "../../theme/tokens";
 import api from "../../services/api";
 import { NotificationSkeleton } from "../../components/SkeletonLoader";
-import DuoBadge from "../../components/DuoBadge";
+import { Card, Chip, EmptyState } from "../../components/ui";
+import SuxessIcon from "../../components/icons/SuxessIcon";
 
-const TYPE_CONFIG = {
-  match: { icon: "graduation-cap", badge: "gold", label: "MATCH" },
-  success: { icon: "trophy", badge: "green", label: "CONFIRMED" },
-  warning: { icon: "triangle-exclamation", badge: "coral", label: "ALERT" },
-  info: { icon: "bolt", badge: "blue", label: "UPDATE" },
+const TYPE_META = {
+  match: { icon: "tutor", tone: "yellow", accent: COLORS.yellow, color: COLORS.ink },
+  success: { icon: "check", tone: "green", accent: COLORS.greenSoft, color: COLORS.greenEdge },
+  warning: { icon: "alert", tone: "cream", accent: COLORS.dangerBorder, color: COLORS.danger },
+  info: { icon: "notifications", tone: "blue", accent: COLORS.blueSoft, color: COLORS.blueEdge },
 };
 
 const NotificationItem = ({ item, onPress }) => {
-  const config = TYPE_CONFIG[item.type] || TYPE_CONFIG.info;
+  const meta = TYPE_META[item.type] || TYPE_META.info;
 
   return (
-    <TouchableOpacity
-      style={styles.itemOuter}
+    <Card
       onPress={() => onPress(item)}
-      activeOpacity={0.88}
+      tone={!item.isRead ? "yellow" : undefined}
+      style={styles.itemCard}
     >
-      <View
-        style={[
-          styles.itemLip,
-          !item.isRead && { backgroundColor: COLORS.brandDark },
-        ]}
-      />
-      <View style={[styles.itemFace, !item.isRead && styles.unreadFace]}>
-        <DuoBadge icon={config.icon} color={config.badge} size={42} style={{ marginRight: 12 }} />
+      <View style={styles.row}>
+        <View
+          style={[
+            styles.iconBox,
+            { backgroundColor: !item.isRead ? COLORS.yellow : COLORS.surfaceMuted },
+          ]}
+        >
+          <SuxessIcon
+            name={meta.icon}
+            size={20}
+            color={meta.color}
+            accentColor={meta.accent}
+          />
+        </View>
+
         <View style={{ flex: 1 }}>
           <View style={styles.titleRow}>
             <Text style={styles.title} numberOfLines={1}>
@@ -51,7 +52,7 @@ const NotificationItem = ({ item, onPress }) => {
           <Text style={styles.time}>{item.createdAt}</Text>
         </View>
       </View>
-    </TouchableOpacity>
+    </Card>
   );
 };
 
@@ -64,8 +65,9 @@ const NotificationsScreen = ({ navigation }) => {
   const fetchNotifications = async () => {
     try {
       const response = await api.get("/notifications/");
-      setNotifications(response.data);
-      setUnreadCount(response.data.filter((n) => !n.isRead).length);
+      const list = response.data || [];
+      setNotifications(list);
+      setUnreadCount(list.filter((n) => !n.isRead).length);
     } catch (error) {
       console.error("Failed to fetch notifications", error);
     } finally {
@@ -106,41 +108,61 @@ const NotificationsScreen = ({ navigation }) => {
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <FontAwesome6 name="arrow-left" size={17} color={COLORS.textPrimary} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Activity Feed</Text>
+        <Card
+          onPress={() => navigation.goBack()}
+          padding={8}
+          radius={12}
+          style={styles.backBtn}
+        >
+          <SuxessIcon name="arrow-left" size={18} color={COLORS.ink} />
+        </Card>
+
+        <Text style={styles.headerTitle}>Notifications</Text>
+
         {unreadCount > 0 ? (
-          <TouchableOpacity onPress={markAllRead} style={styles.markAllBtn}>
-            <Text style={styles.markReadText}>CLEAR ALL</Text>
-          </TouchableOpacity>
+          <Chip
+            label="Mark Read"
+            icon="check"
+            tone="yellow"
+            size="sm"
+            onPress={markAllRead}
+          />
         ) : (
-          <View style={{ width: 70 }} />
+          <View style={{ width: 64 }} />
         )}
       </View>
 
       {loading ? (
-        <View style={{ padding: 16 }}>
+        <View style={{ padding: SPACE.md }}>
           {[1, 2, 3, 4].map((i) => (
             <NotificationSkeleton key={i} />
           ))}
         </View>
       ) : (
-        <FlatList
+        <Animated.FlatList
           data={notifications}
-          renderItem={({ item }) => <NotificationItem item={item} onPress={handlePress} />}
+          renderItem={({ item }) => (
+            <NotificationItem item={item} onPress={handlePress} />
+          )}
           keyExtractor={(item) => item.id.toString()}
+          itemLayoutAnimation={LinearTransition.springify()
+            .damping(SPRINGS.smooth.damping)
+            .stiffness(SPRINGS.smooth.stiffness)}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.brand} />
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              tintColor={COLORS.yellowEdge}
+              colors={[COLORS.yellowEdge, COLORS.green]}
+            />
           }
           ListEmptyComponent={
-            <View style={styles.emptyContainer}>
-              <DuoBadge icon="bell" color="gold" size={72} style={{ marginBottom: 16 }} />
-              <Text style={styles.emptyTitle}>All Caught Up!</Text>
-              <Text style={styles.emptyText}>
-                Match alerts, lesson confirmations, and updates will pop up right here.
-              </Text>
-            </View>
+            <EmptyState
+              illustration="empty-requests"
+              tone="cream"
+              title="All Caught Up!"
+              subtitle="Match alerts, lesson confirmations, and platform updates will appear here."
+            />
           }
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
@@ -151,70 +173,75 @@ const NotificationsScreen = ({ navigation }) => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.bg },
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.cream,
+  },
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingHorizontal: SPACE.md,
+    paddingVertical: SPACE.sm,
     borderBottomWidth: 2,
     borderBottomColor: COLORS.border,
     backgroundColor: COLORS.surface,
   },
-  backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    backgroundColor: COLORS.surfaceAlt,
-    borderWidth: 2,
-    borderBottomWidth: 3,
-    borderColor: COLORS.border,
-    justifyContent: "center",
+  backBtn: {
+    width: 42,
     alignItems: "center",
+    justifyContent: "center",
   },
-  headerTitle: { fontSize: 19, fontWeight: "900", color: COLORS.textPrimary },
-  markAllBtn: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 10,
-    backgroundColor: COLORS.primaryLight,
-    borderWidth: 1.5,
-    borderColor: COLORS.brand,
+  headerTitle: {
+    ...TYPE.h2,
   },
-  markReadText: { color: COLORS.brandInk, fontWeight: "900", fontSize: 11 },
-  listContent: { padding: 16, flexGrow: 1 },
-  itemOuter: { position: "relative", paddingBottom: 4, marginBottom: 12 },
-  itemLip: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    top: 4,
-    bottom: 0,
-    borderRadius: 20,
-    backgroundColor: COLORS.cardLip,
+  listContent: {
+    padding: SPACE.md,
+    paddingBottom: SPACE.xxl,
+    flexGrow: 1,
   },
-  itemFace: {
+  itemCard: {
+    marginBottom: SPACE.sm,
+  },
+  row: {
     flexDirection: "row",
-    backgroundColor: COLORS.surface,
-    padding: 14,
-    borderRadius: 20,
-    borderWidth: 2,
-    borderColor: COLORS.border,
     alignItems: "flex-start",
+    gap: SPACE.sm,
   },
-  unreadFace: {
-    backgroundColor: "#FFFDF2",
-    borderColor: COLORS.brand,
+  iconBox: {
+    width: 42,
+    height: 42,
+    borderRadius: RADII.sm,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  titleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  title: { fontSize: 15, fontWeight: "900", color: COLORS.textPrimary, flex: 1, marginRight: 6 },
-  unreadDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: COLORS.brand },
-  message: { fontSize: 13, fontWeight: "600", color: COLORS.textSecondary, lineHeight: 19, marginTop: 3 },
-  time: { fontSize: 11, fontWeight: "700", color: COLORS.textPlaceholder, marginTop: 6 },
-  emptyContainer: { flex: 1, justifyContent: "center", alignItems: "center", paddingHorizontal: 30 },
-  emptyTitle: { fontSize: 21, fontWeight: "900", color: COLORS.textPrimary },
-  emptyText: { fontSize: 14, color: COLORS.textSecondary, textAlign: "center", marginTop: 6, lineHeight: 20 },
+  titleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 6,
+  },
+  title: {
+    fontFamily: FONTS.black,
+    fontSize: 15,
+    color: COLORS.ink,
+    flex: 1,
+  },
+  unreadDot: {
+    width: 9,
+    height: 9,
+    borderRadius: 5,
+    backgroundColor: COLORS.yellowEdge,
+  },
+  message: {
+    ...TYPE.body,
+    fontSize: 13,
+    marginTop: 2,
+  },
+  time: {
+    ...TYPE.caption,
+    marginTop: 5,
+  },
 });
 
 export default NotificationsScreen;
