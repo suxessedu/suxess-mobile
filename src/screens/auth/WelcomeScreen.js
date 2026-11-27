@@ -3,110 +3,104 @@ import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
   Image,
   Animated,
-  Dimensions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { COLORS } from "../../constants/colors";
-
-const { height } = Dimensions.get("window");
+import NeubrutalistButton from "../../components/NeubrutalistButton";
+import DuoBadge from "../../components/DuoBadge";
 
 const WelcomeScreen = ({ navigation }) => {
-  const logoAnim = useRef(new Animated.Value(0)).current;
-  const contentAnim = useRef(new Animated.Value(40)).current;
-  const contentOpacity = useRef(new Animated.Value(0)).current;
-  const buttonAnim = useRef(new Animated.Value(60)).current;
-  const buttonOpacity = useRef(new Animated.Value(0)).current;
+  const floatAnim = useRef(new Animated.Value(0)).current;
+  const scaleAnim = useRef(new Animated.Value(0.85)).current;
+  const fadeAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    Animated.sequence([
-      Animated.timing(logoAnim, {
+    Animated.parallel([
+      Animated.spring(scaleAnim, {
         toValue: 1,
-        duration: 700,
+        friction: 6,
+        tension: 80,
         useNativeDriver: true,
       }),
-      Animated.parallel([
-        Animated.timing(contentAnim, {
-          toValue: 0,
-          duration: 500,
-          useNativeDriver: true,
-        }),
-        Animated.timing(contentOpacity, {
-          toValue: 1,
-          duration: 500,
-          useNativeDriver: true,
-        }),
-      ]),
-      Animated.parallel([
-        Animated.timing(buttonAnim, {
-          toValue: 0,
-          duration: 400,
-          useNativeDriver: true,
-        }),
-        Animated.timing(buttonOpacity, {
-          toValue: 1,
-          duration: 400,
-          useNativeDriver: true,
-        }),
-      ]),
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 450,
+        useNativeDriver: true,
+      }),
     ]).start();
+
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(floatAnim, {
+          toValue: -8,
+          duration: 1600,
+          useNativeDriver: true,
+        }),
+        Animated.timing(floatAnim, {
+          toValue: 0,
+          duration: 1600,
+          useNativeDriver: true,
+        }),
+      ])
+    ).start();
   }, []);
 
   return (
-    <SafeAreaView style={styles.container}>
-      {/* Yellow accent top blob */}
-      <View style={styles.topAccent} />
+    <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
+      <View style={styles.heroArea}>
+        <Animated.View
+          style={[
+            styles.crestCluster,
+            {
+              opacity: fadeAnim,
+              transform: [{ scale: scaleAnim }, { translateY: floatAnim }],
+            },
+          ]}
+        >
+          <View style={styles.floatingLeft}>
+            <DuoBadge icon="shield-halved" color="green" size={44} />
+          </View>
 
-      <View style={styles.content}>
-        <Animated.View style={{ opacity: logoAnim, transform: [{ scale: logoAnim }] }}>
-          <View style={styles.logoWrapper}>
-            <Image
-              source={require("../../../assets/logo.jpeg")}
-              style={styles.logo}
-            />
+          <View style={styles.logoOuter}>
+            <View style={styles.logoLip} />
+            <View style={styles.logoFace}>
+              <Image
+                source={require("../../../assets/logo.jpeg")}
+                style={styles.logo}
+              />
+            </View>
+          </View>
+
+          <View style={styles.floatingRight}>
+            <DuoBadge icon="graduation-cap" color="blue" size={44} />
           </View>
         </Animated.View>
 
-        <Animated.View
-          style={{
-            opacity: contentOpacity,
-            transform: [{ translateY: contentAnim }],
-            alignItems: "center",
-          }}
-        >
-          <Text style={styles.title}>Welcome to Suxess</Text>
+        <Animated.View style={{ opacity: fadeAnim, alignItems: "center" }}>
+          <View style={styles.pillTag}>
+            <Text style={styles.pillTagText}>ONLINE & HOME TUTORING</Text>
+          </View>
+          <Text style={styles.title}>Learn Smarter with Suxess</Text>
           <Text style={styles.subtitle}>
-            The trusted way to connect with{"\n"}qualified home tutors.
+            Get matched with background-checked, top-rated tutors online or right at your doorstep.
           </Text>
         </Animated.View>
       </View>
 
-      <Animated.View
-        style={[
-          styles.buttonContainer,
-          { opacity: buttonOpacity, transform: [{ translateY: buttonAnim }] },
-        ]}
-      >
-        <TouchableOpacity
-          style={styles.loginButton}
-          onPress={() => navigation.navigate("Login")}
-          activeOpacity={0.85}
-        >
-          <Text style={styles.loginButtonText}>Sign In</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={styles.signupButton}
+      <View style={styles.footer}>
+        <NeubrutalistButton
+          title="GET STARTED"
           onPress={() => navigation.navigate("SignUp")}
-          activeOpacity={0.85}
-        >
-          <Text style={styles.signupButtonText}>Create Account</Text>
-        </TouchableOpacity>
-        <Text style={styles.termsText}>
-          By continuing, you agree to our Terms & Privacy Policy
-        </Text>
-      </Animated.View>
+        />
+        <NeubrutalistButton
+          title="I ALREADY HAVE AN ACCOUNT"
+          variant="secondary"
+          onPress={() => navigation.navigate("Login")}
+          style={{ marginTop: 8 }}
+        />
+      </View>
     </SafeAreaView>
   );
 };
@@ -114,100 +108,95 @@ const WelcomeScreen = ({ navigation }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.bg,
     justifyContent: "space-between",
   },
-  topAccent: {
-    position: "absolute",
-    top: -60,
-    right: -60,
-    width: 220,
-    height: 220,
-    borderRadius: 110,
-    backgroundColor: COLORS.primary,
-    opacity: 0.15,
-  },
-  content: {
+  heroArea: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    paddingHorizontal: 30,
+    paddingHorizontal: 28,
   },
-  logoWrapper: {
-    width: 120,
-    height: 120,
-    borderRadius: 30,
-    backgroundColor: COLORS.primaryLight,
+  crestCluster: {
+    position: "relative",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 32,
+  },
+  logoOuter: {
+    position: "relative",
+    paddingBottom: 8,
+  },
+  logoLip: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    top: 8,
+    bottom: 0,
+    borderRadius: 36,
+    backgroundColor: COLORS.brandDark,
+  },
+  logoFace: {
+    width: 128,
+    height: 128,
+    borderRadius: 36,
+    backgroundColor: COLORS.surface,
+    borderWidth: 4,
+    borderColor: COLORS.brand,
+    overflow: "hidden",
     justifyContent: "center",
     alignItems: "center",
-    marginBottom: 36,
-    shadowColor: COLORS.primary,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.25,
-    shadowRadius: 16,
-    elevation: 8,
-    overflow: "hidden",
   },
   logo: {
-    width: 120,
-    height: 120,
+    width: "100%",
+    height: "100%",
     resizeMode: "cover",
   },
-  title: {
-    fontSize: 30,
-    fontWeight: "800",
-    color: COLORS.darkGray,
-    textAlign: "center",
+  floatingLeft: {
+    position: "absolute",
+    left: -38,
+    bottom: -6,
+    zIndex: 2,
+  },
+  floatingRight: {
+    position: "absolute",
+    right: -38,
+    top: -10,
+    zIndex: 2,
+  },
+  pillTag: {
+    backgroundColor: COLORS.primaryLight,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 20,
+    borderWidth: 1.5,
+    borderColor: COLORS.brand,
     marginBottom: 14,
-    letterSpacing: -0.5,
+  },
+  pillTagText: {
+    fontSize: 11,
+    fontWeight: "900",
+    color: "#92400E",
+    letterSpacing: 0.8,
+  },
+  title: {
+    fontSize: 32,
+    fontWeight: "900",
+    color: COLORS.textPrimary,
+    textAlign: "center",
+    letterSpacing: -0.6,
+    marginBottom: 12,
   },
   subtitle: {
     fontSize: 16,
-    color: COLORS.gray,
+    fontWeight: "500",
+    color: COLORS.textSecondary,
     textAlign: "center",
-    lineHeight: 26,
+    lineHeight: 24,
   },
-  buttonContainer: {
-    paddingHorizontal: 24,
-    paddingBottom: 32,
-  },
-  loginButton: {
-    backgroundColor: COLORS.primary,
-    paddingVertical: 17,
-    borderRadius: 14,
-    alignItems: "center",
-    marginBottom: 13,
-    shadowColor: COLORS.primary,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.35,
-    shadowRadius: 12,
-    elevation: 6,
-  },
-  loginButtonText: {
-    color: COLORS.darkGray,
-    fontSize: 17,
-    fontWeight: "700",
-    letterSpacing: 0.3,
-  },
-  signupButton: {
-    backgroundColor: COLORS.white,
-    paddingVertical: 17,
-    borderRadius: 14,
-    alignItems: "center",
-    borderWidth: 1.5,
-    borderColor: "#E0E0E0",
-    marginBottom: 20,
-  },
-  signupButtonText: {
-    color: COLORS.darkGray,
-    fontSize: 17,
-    fontWeight: "600",
-  },
-  termsText: {
-    textAlign: "center",
-    fontSize: 12,
-    color: COLORS.gray,
-    lineHeight: 18,
+  footer: {
+    paddingHorizontal: 22,
+    paddingBottom: 24,
   },
 });
 

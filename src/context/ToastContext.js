@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback, useRef } from "react";
+import React, { createContext, useContext, useState, useCallback, useRef, useEffect } from "react";
 import {
   View,
   Text,
@@ -6,10 +6,14 @@ import {
   Animated,
   TouchableOpacity,
   PanResponder,
-  SafeAreaView,
+  Modal,
+  Platform,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { FontAwesome6 } from "@expo/vector-icons";
 import { COLORS } from "../constants/colors";
+import DuoBadge from "../components/DuoBadge";
+import NeubrutalistButton from "../components/NeubrutalistButton";
 
 const ToastContext = createContext();
 
@@ -21,148 +25,210 @@ export const useToast = () => {
   return context;
 };
 
-const ToastItem = ({ toast, onDismiss }) => {
-  const translateY = useRef(new Animated.Value(60)).current;
-  const opacity = useRef(new Animated.Value(0)).current;
-  const panX = useRef(new Animated.Value(0)).current;
+const TOAST_THEMES = {
+  success: { badge: "green", icon: "circle-check", border: COLORS.green, lip: COLORS.greenDark, bg: "#F4FDE8" },
+  error: { badge: "coral", icon: "triangle-exclamation", border: COLORS.coral, lip: COLORS.coralDark, bg: "#FFF1F2" },
+  match: { badge: "gold", icon: "graduation-cap", border: COLORS.brand, lip: COLORS.brandDark, bg: "#FFFBEB" },
+  info: { badge: "blue", icon: "bolt", border: COLORS.blue, lip: COLORS.blueDark, bg: "#F0F9FF" },
+};
 
-  React.useEffect(() => {
+const ToastBanner = ({ toast, onDismiss, topInset }) => {
+  const translateY = useRef(new Animated.Value(-120)).current;
+  const scale = useRef(new Animated.Value(0.92)).current;
+
+  useEffect(() => {
     Animated.parallel([
       Animated.spring(translateY, {
         toValue: 0,
-        friction: 7,
-        tension: 90,
+        friction: 6,
+        tension: 85,
         useNativeDriver: true,
       }),
-      Animated.timing(opacity, {
+      Animated.spring(scale, {
         toValue: 1,
-        duration: 250,
+        friction: 6,
+        tension: 85,
         useNativeDriver: true,
       }),
     ]).start();
 
     const timer = setTimeout(() => {
       dismiss();
-    }, toast.duration || 5000);
+    }, toast.duration || 4200);
 
     return () => clearTimeout(timer);
   }, []);
 
   const dismiss = () => {
-    Animated.parallel([
-      Animated.timing(opacity, {
-        toValue: 0,
-        duration: 200,
-        useNativeDriver: true,
-      }),
-      Animated.timing(translateY, {
-        toValue: 40,
-        duration: 200,
-        useNativeDriver: true,
-      }),
-    ]).start(() => {
-      onDismiss(toast.id);
-    });
+    Animated.timing(translateY, {
+      toValue: -140,
+      duration: 200,
+      useNativeDriver: true,
+    }).start(() => onDismiss(toast.id));
   };
 
   const panResponder = useRef(
     PanResponder.create({
-      onMoveShouldSetPanResponder: (_, gestureState) => {
-        return Math.abs(gestureState.dx) > 15 || Math.abs(gestureState.dy) > 15;
-      },
-      onPanResponderMove: (_, gestureState) => {
-        panX.setValue(gestureState.dx);
-      },
-      onPanResponderRelease: (_, gestureState) => {
-        if (Math.abs(gestureState.dx) > 100) {
-          Animated.timing(panX, {
-            toValue: gestureState.dx > 0 ? 400 : -400,
-            duration: 200,
-            useNativeDriver: true,
-          }).start(() => onDismiss(toast.id));
-        } else {
-          Animated.spring(panX, {
-            toValue: 0,
-            useNativeDriver: true,
-          }).start();
-        }
+      onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dy) > 10,
+      onPanResponderRelease: (_, g) => {
+        if (g.dy < -15) dismiss();
       },
     })
   ).current;
 
-  let iconName = "information-circle";
-  let iconColor = COLORS.info;
-  let iconBg = "#E0F2FE";
-
-  if (toast.type === "success") {
-    iconName = "checkmark-circle";
-    iconColor = COLORS.success;
-    iconBg = "#E8F5E9";
-  } else if (toast.type === "error") {
-    iconName = "alert-circle";
-    iconColor = COLORS.error;
-    iconBg = "#FEE2E2";
-  } else if (toast.type === "match") {
-    iconName = "school";
-    iconColor = COLORS.brandInk;
-    iconBg = COLORS.brand;
-  }
+  const theme = TOAST_THEMES[toast.type] || TOAST_THEMES.info;
 
   return (
     <Animated.View
       {...panResponder.panHandlers}
       style={[
-        styles.toastWrapper,
+        styles.toastOuter,
         {
-          opacity,
-          transform: [{ translateY }, { translateX: panX }],
+          marginTop: Math.max(topInset + 8, Platform.OS === "android" ? 38 : 12),
+          transform: [{ translateY }, { scale }],
         },
       ]}
     >
-      <View style={styles.toastCard}>
-        <View style={[styles.iconContainer, { backgroundColor: iconBg }]}>
-          <Ionicons name={iconName} size={20} color={iconColor} />
-        </View>
+      {/* 3D Lip */}
+      <View style={[styles.toastLip, { backgroundColor: theme.lip }]} />
+
+      <View style={[styles.toastFace, { backgroundColor: theme.bg, borderColor: theme.border }]}>
+        <DuoBadge icon={theme.icon} color={theme.badge} size={40} style={{ marginRight: 12 }} />
 
         <View style={styles.textContainer}>
-          {toast.title && <Text style={styles.toastTitle}>{toast.title}</Text>}
-          <Text style={styles.toastMessage} numberOfLines={2}>
-            {toast.message}
-          </Text>
+          {!!toast.title && <Text style={styles.toastTitle}>{toast.title}</Text>}
+          {!!toast.message && (
+            <Text style={styles.toastMessage} numberOfLines={2}>
+              {toast.message}
+            </Text>
+          )}
         </View>
 
-        {toast.action && (
+        {toast.action ? (
           <TouchableOpacity
-            style={styles.actionButton}
+            style={styles.actionPill}
             onPress={() => {
               toast.action.onPress?.();
               dismiss();
             }}
           >
-            <Text style={styles.actionText}>{toast.action.label || "View"}</Text>
+            <Text style={styles.actionPillText}>{toast.action.label || "VIEW"}</Text>
+          </TouchableOpacity>
+        ) : (
+          <TouchableOpacity onPress={dismiss} style={styles.closeBtn}>
+            <FontAwesome6 name="xmark" size={16} color={COLORS.textSecondary} />
           </TouchableOpacity>
         )}
-
-        <TouchableOpacity style={styles.closeButton} onPress={dismiss}>
-          <Ionicons name="close" size={16} color={COLORS.textPlaceholder} />
-        </TouchableOpacity>
       </View>
     </Animated.View>
   );
 };
 
+/**
+ * Replaces ugly native Android/iOS Alert.alert() rectangles with a bouncy,
+ * Duolingo-style 3D Celebration & Status Modal!
+ */
+const DuoAlertModal = ({ alertConfig, onClose }) => {
+  const scaleAnim = useRef(new Animated.Value(0.8)).current;
+  const opacityAnim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (alertConfig) {
+      scaleAnim.setValue(0.8);
+      opacityAnim.setValue(0);
+      Animated.parallel([
+        Animated.spring(scaleAnim, {
+          toValue: 1,
+          friction: 6,
+          tension: 95,
+          useNativeDriver: true,
+        }),
+        Animated.timing(opacityAnim, {
+          toValue: 1,
+          duration: 180,
+          useNativeDriver: true,
+        }),
+      ]).start();
+    }
+  }, [alertConfig]);
+
+  if (!alertConfig) return null;
+
+  const type = alertConfig.type || "success";
+  const badgeMap = {
+    success: { color: "green", icon: "trophy", variant: "success" },
+    celebrate: { color: "gold", icon: "wand-magic-sparkles", variant: "primary" },
+    error: { color: "coral", icon: "bolt", variant: "danger" },
+    info: { color: "blue", icon: "shield-halved", variant: "primary" },
+  };
+  const cfg = badgeMap[type] || badgeMap.info;
+
+  return (
+    <Modal transparent visible={!!alertConfig} animationType="none" onRequestClose={onClose}>
+      <Animated.View style={[styles.modalOverlay, { opacity: opacityAnim }]}>
+        <Animated.View style={[styles.modalWrapper, { transform: [{ scale: scaleAnim }] }]}>
+          <View style={styles.modalLip} />
+          <View style={styles.modalCard}>
+            <View style={styles.sparkleRow}>
+              <View style={[styles.sparkleDot, { backgroundColor: COLORS.brand }]} />
+              <DuoBadge icon={alertConfig.icon || cfg.icon} color={cfg.color} size={74} />
+              <View style={[styles.sparkleDot, { backgroundColor: COLORS.blue }]} />
+            </View>
+
+            <Text style={styles.modalTitle}>{alertConfig.title}</Text>
+            {!!alertConfig.message && (
+              <Text style={styles.modalMessage}>{alertConfig.message}</Text>
+            )}
+
+            <NeubrutalistButton
+              title={alertConfig.buttonText || "CONTINUE"}
+              variant={alertConfig.variant || cfg.variant}
+              onPress={() => {
+                const cb = alertConfig.onConfirm;
+                onClose();
+                if (cb) cb();
+              }}
+              style={{ width: "100%", marginTop: 18 }}
+            />
+
+            {!!alertConfig.secondaryButtonText && (
+              <TouchableOpacity
+                style={styles.modalSecondaryBtn}
+                onPress={() => {
+                  const cb = alertConfig.onSecondary;
+                  onClose();
+                  if (cb) cb();
+                }}
+              >
+                <Text style={styles.modalSecondaryText}>{alertConfig.secondaryButtonText}</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        </Animated.View>
+      </Animated.View>
+    </Modal>
+  );
+};
+
 export const ToastProvider = ({ children }) => {
   const [toasts, setToasts] = useState([]);
+  const [alertConfig, setAlertConfig] = useState(null);
 
-  const showToast = useCallback(({ title, message, type = "info", duration = 5000, action }) => {
+  let topInset = 0;
+  try {
+    const insets = useSafeAreaInsets();
+    topInset = insets.top;
+  } catch {
+    topInset = 24;
+  }
+
+  const showToast = useCallback(({ title, message, type = "info", duration = 4200, action }) => {
     const id = Date.now().toString() + Math.random().toString(36).substring(2, 5);
-    const newToast = { id, title, message, type, duration, action };
+    setToasts((prev) => [...prev, { id, title, message, type, duration, action }].slice(-1));
+  }, []);
 
-    setToasts((prev) => {
-      // Keep max 2 toasts stacked
-      const updated = [...prev, newToast];
-      return updated.slice(-2);
-    });
+  const showAlert = useCallback((config) => {
+    setAlertConfig(config);
   }, []);
 
   const removeToast = useCallback((id) => {
@@ -170,85 +236,150 @@ export const ToastProvider = ({ children }) => {
   }, []);
 
   return (
-    <ToastContext.Provider value={{ showToast }}>
+    <ToastContext.Provider value={{ showToast, showAlert }}>
       {children}
-      <View pointerEvents="box-none" style={styles.container}>
+      <View pointerEvents="box-none" style={styles.topContainer}>
         {toasts.map((toast) => (
-          <ToastItem key={toast.id} toast={toast} onDismiss={removeToast} />
+          <ToastBanner
+            key={toast.id}
+            toast={toast}
+            topInset={topInset}
+            onDismiss={removeToast}
+          />
         ))}
       </View>
+      <DuoAlertModal alertConfig={alertConfig} onClose={() => setAlertConfig(null)} />
     </ToastContext.Provider>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
+  topContainer: {
     position: "absolute",
-    bottom: 25,
-    left: 16,
-    right: 16,
+    top: 0,
+    left: 14,
+    right: 14,
     zIndex: 9999,
-    pointerEvents: "box-none",
-    alignItems: "center",
   },
-  toastWrapper: {
-    width: "100%",
-    marginVertical: 4,
+  toastOuter: {
+    position: "relative",
+    paddingBottom: 4,
   },
-  toastCard: {
-    backgroundColor: COLORS.surface,
-    borderRadius: 12,
-    padding: 12,
+  toastLip: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    top: 4,
+    bottom: 0,
+    borderRadius: 20,
+  },
+  toastFace: {
+    borderRadius: 20,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
     flexDirection: "row",
     alignItems: "center",
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.08,
-    shadowRadius: 10,
-    elevation: 4,
-  },
-  iconContainer: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
-    justifyContent: "center",
-    alignItems: "center",
-    marginRight: 10,
+    borderWidth: 2,
   },
   textContainer: {
     flex: 1,
-    justifyContent: "center",
   },
   toastTitle: {
-    fontSize: 13,
-    fontWeight: "700",
+    fontSize: 15,
+    fontWeight: "800",
     color: COLORS.textPrimary,
-    marginBottom: 2,
+    letterSpacing: -0.2,
   },
   toastMessage: {
     fontSize: 13,
-    fontWeight: "400",
+    fontWeight: "600",
     color: COLORS.textSecondary,
-    lineHeight: 17,
+    marginTop: 2,
+    lineHeight: 18,
   },
-  actionButton: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    backgroundColor: COLORS.surfaceAlt,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    marginLeft: 6,
+  actionPill: {
+    backgroundColor: COLORS.brand,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 12,
+    marginLeft: 8,
   },
-  actionText: {
+  actionPillText: {
     fontSize: 12,
-    fontWeight: "700",
-    color: COLORS.textPrimary,
+    fontWeight: "900",
+    color: COLORS.brandInk,
   },
-  closeButton: {
-    padding: 6,
+  closeBtn: {
+    padding: 8,
     marginLeft: 4,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(18, 22, 28, 0.65)",
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 22,
+  },
+  modalWrapper: {
+    width: "100%",
+    maxWidth: 380,
+    position: "relative",
+    paddingBottom: 6,
+  },
+  modalLip: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    top: 6,
+    bottom: 0,
+    borderRadius: 28,
+    backgroundColor: COLORS.cardLip,
+  },
+  modalCard: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 28,
+    paddingHorizontal: 24,
+    paddingTop: 28,
+    paddingBottom: 24,
+    alignItems: "center",
+    borderWidth: 2,
+    borderColor: COLORS.border,
+  },
+  sparkleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    marginBottom: 18,
+  },
+  sparkleDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+  },
+  modalTitle: {
+    fontSize: 24,
+    fontWeight: "900",
+    color: COLORS.textPrimary,
+    textAlign: "center",
+    letterSpacing: -0.4,
+  },
+  modalMessage: {
+    fontSize: 15,
+    fontWeight: "500",
+    color: COLORS.textSecondary,
+    textAlign: "center",
+    lineHeight: 22,
+    marginTop: 8,
+  },
+  modalSecondaryBtn: {
+    marginTop: 12,
+    paddingVertical: 10,
+  },
+  modalSecondaryText: {
+    fontSize: 14,
+    fontWeight: "800",
+    color: COLORS.textSecondary,
+    textTransform: "uppercase",
+    letterSpacing: 0.4,
   },
 });

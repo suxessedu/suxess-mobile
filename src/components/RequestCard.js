@@ -1,7 +1,8 @@
 import React, { useRef } from "react";
-import { View, Text, StyleSheet, TouchableOpacity, Animated } from "react-native";
+import { View, Text, StyleSheet, Pressable, Animated } from "react-native";
+import { FontAwesome6 } from "@expo/vector-icons";
 import { COLORS } from "../constants/colors";
-import { Ionicons } from "@expo/vector-icons";
+import DuoBadge from "./DuoBadge";
 
 const RequestCard = ({
   subject,
@@ -13,88 +14,108 @@ const RequestCard = ({
   location,
   onPress,
 }) => {
-  const scale = useRef(new Animated.Value(1)).current;
+  const pressAnim = useRef(new Animated.Value(0)).current;
 
   const handlePressIn = () => {
-    Animated.spring(scale, { toValue: 0.97, useNativeDriver: true, speed: 50 }).start();
+    Animated.spring(pressAnim, { toValue: 1, useNativeDriver: true, speed: 65, bounciness: 0 }).start();
   };
   const handlePressOut = () => {
-    Animated.spring(scale, { toValue: 1, useNativeDriver: true, speed: 30 }).start();
+    Animated.spring(pressAnim, { toValue: 0, useNativeDriver: true, speed: 35, bounciness: 10 }).start();
   };
 
+  const translateY = pressAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, 4],
+  });
+
+  const resolvedColor = statusColor || COLORS.orange;
+
   return (
-    <Animated.View style={{ transform: [{ scale }] }}>
-      <TouchableOpacity
-        style={styles.container}
-        onPress={onPress}
-        onPressIn={handlePressIn}
-        onPressOut={handlePressOut}
-        activeOpacity={1}
-      >
-        <View style={styles.header}>
-          <View style={styles.subjectRow}>
-            <View style={styles.subjectIconBg}>
-              <Ionicons name="book-outline" size={16} color={COLORS.primary} />
+    <View style={styles.outer}>
+      <View style={styles.lip} />
+      <Pressable onPressIn={handlePressIn} onPressOut={handlePressOut} onPress={onPress}>
+        <Animated.View style={[styles.face, { transform: [{ translateY }] }]}>
+          <View style={styles.header}>
+            <View style={styles.subjectRow}>
+              <DuoBadge icon="book-open" color="gold" size={38} style={{ marginRight: 12 }} />
+              <Text style={styles.subject} numberOfLines={2}>
+                {subject}
+              </Text>
             </View>
-            <Text style={styles.subject}>{subject}</Text>
+            <View style={[styles.statusBadge, { backgroundColor: `${resolvedColor}20` }]}>
+              <View style={[styles.statusDot, { backgroundColor: resolvedColor }]} />
+              <Text style={[styles.statusText, { color: resolvedColor }]}>{status}</Text>
+            </View>
           </View>
-          <View style={[styles.statusBadge, { backgroundColor: `${statusColor}18` }]}>
-            <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
-            <Text style={[styles.statusText, { color: statusColor }]}>{status}</Text>
-          </View>
-        </View>
 
-        <View style={styles.body}>
-          <View style={styles.detailRow}>
-            <Ionicons name="school-outline" size={15} color={COLORS.gray} />
-            <Text style={styles.detailText}>{level}</Text>
+          <View style={styles.body}>
+            {!!level && (
+              <View style={styles.detailRow}>
+                <FontAwesome6 name="graduation-cap" size={13} color={COLORS.blue} />
+                <Text style={styles.detailText}>{level}</Text>
+              </View>
+            )}
+            {!!schedule && (
+              <View style={styles.detailRow}>
+                <FontAwesome6 name="calendar-check" size={13} color={COLORS.purple} />
+                <Text style={styles.detailText}>{schedule}</Text>
+              </View>
+            )}
+            {!!location && (
+              <View style={styles.detailRow}>
+                <FontAwesome6
+                  name={location === "Online Session" ? "laptop" : "location-dot"}
+                  size={13}
+                  color={COLORS.green}
+                />
+                <Text style={styles.detailText} numberOfLines={1}>
+                  {location}
+                </Text>
+              </View>
+            )}
           </View>
-          {schedule && (
-            <View style={styles.detailRow}>
-              <Ionicons name="calendar-outline" size={15} color={COLORS.gray} />
-              <Text style={styles.detailText}>{schedule}</Text>
-            </View>
-          )}
-          {location && (
-            <View style={styles.detailRow}>
-              <Ionicons name="location-outline" size={15} color={COLORS.gray} />
-              <Text style={styles.detailText}>{location}</Text>
-            </View>
-          )}
-        </View>
 
-        <View style={styles.footer}>
-          <Text style={styles.submitted}>{submittedTime}</Text>
-          <View style={styles.arrowBadge}>
-            <Ionicons name="arrow-forward" size={14} color={COLORS.darkGray} />
+          <View style={styles.footer}>
+            <Text style={styles.submitted}>{submittedTime || "Tap for details"}</Text>
+            <View style={styles.arrowBadge}>
+              <FontAwesome6 name="chevron-right" size={12} color={COLORS.brandInk} />
+            </View>
           </View>
-        </View>
-      </TouchableOpacity>
-    </Animated.View>
+        </Animated.View>
+      </Pressable>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    backgroundColor: COLORS.white,
-    borderRadius: 16,
-    marginBottom: 15,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.07,
-    shadowRadius: 10,
-    elevation: 3,
-    borderWidth: 1,
-    borderColor: "#F0F0F0",
+  outer: {
+    position: "relative",
+    paddingBottom: 4,
+    marginBottom: 14,
+  },
+  lip: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    top: 4,
+    bottom: 0,
+    borderRadius: 20,
+    backgroundColor: COLORS.cardLip,
+  },
+  face: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 20,
+    borderWidth: 2,
+    borderColor: COLORS.border,
     overflow: "hidden",
   },
   header: {
-    padding: 16,
+    padding: 15,
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    borderBottomWidth: 1,
-    borderBottomColor: "#F6F6F6",
+    borderBottomWidth: 1.5,
+    borderBottomColor: COLORS.surfaceAlt,
   },
   subjectRow: {
     flexDirection: "row",
@@ -102,25 +123,16 @@ const styles = StyleSheet.create({
     flex: 1,
     marginRight: 8,
   },
-  subjectIconBg: {
-    width: 30,
-    height: 30,
-    borderRadius: 8,
-    backgroundColor: COLORS.primaryLight,
-    justifyContent: "center",
-    alignItems: "center",
-    marginRight: 10,
-  },
   subject: {
     fontSize: 16,
-    fontWeight: "700",
-    color: COLORS.darkGray,
+    fontWeight: "900",
+    color: COLORS.textPrimary,
     flex: 1,
   },
   statusBadge: {
     paddingVertical: 5,
     paddingHorizontal: 10,
-    borderRadius: 20,
+    borderRadius: 12,
     flexDirection: "row",
     alignItems: "center",
   },
@@ -128,16 +140,21 @@ const styles = StyleSheet.create({
     width: 7,
     height: 7,
     borderRadius: 4,
-    marginRight: 5,
+    marginRight: 6,
   },
-  statusText: { fontSize: 11, fontWeight: "700", letterSpacing: 0.2 },
-  body: { paddingHorizontal: 16, paddingVertical: 12 },
+  statusText: { fontSize: 11, fontWeight: "900", textTransform: "uppercase" },
+  body: { paddingHorizontal: 16, paddingVertical: 12, gap: 7 },
   detailRow: {
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: 6,
   },
-  detailText: { fontSize: 13, color: COLORS.gray, marginLeft: 8 },
+  detailText: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: COLORS.textSecondary,
+    marginLeft: 10,
+    flex: 1,
+  },
   footer: {
     paddingHorizontal: 16,
     paddingBottom: 14,
@@ -145,12 +162,12 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
   },
-  submitted: { fontSize: 12, color: COLORS.gray, fontStyle: "italic" },
+  submitted: { fontSize: 12, fontWeight: "700", color: COLORS.textPlaceholder },
   arrowBadge: {
-    width: 28,
-    height: 28,
-    borderRadius: 8,
-    backgroundColor: COLORS.lightGray,
+    width: 30,
+    height: 30,
+    borderRadius: 10,
+    backgroundColor: COLORS.brand,
     justifyContent: "center",
     alignItems: "center",
   },

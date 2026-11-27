@@ -9,7 +9,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
-import { Ionicons } from "@expo/vector-icons";
+import { FontAwesome6 } from "@expo/vector-icons";
 import { AuthContext } from "../../context/AuthContext";
 import { COLORS } from "../../constants/colors";
 import api from "../../services/api";
@@ -29,53 +29,56 @@ const ParentView = ({ user, navigation, data }) => (
         onPress={() => navigation.navigate("Verification")}
       />
     )}
-    {!user.isPremium && <UpgradeBanner />}
 
+    {/* Duolingo Unit-Header Hero CTA */}
+    <ActionCard
+      isNeubrutalist
+      eyebrow="NEW LEARNING QUEST"
+      title="Find a Verified Tutor"
+      subtitle="Match with top home or online tutors in under 2 minutes."
+      onPress={() => navigation.navigate("RequestTutor")}
+      icon="graduation-cap"
+    />
+
+    <Text style={styles.sectionTitle}>Overview</Text>
     <View style={styles.kpiContainer}>
       <KpiCard
         value={data.kpis[0]?.value || 0}
-        label="Active Requests"
-        iconName="hourglass-outline"
+        label="Active"
+        icon="bolt"
+        badgeColor="orange"
         onPress={() => navigation.navigate("My Requests")}
       />
       <KpiCard
         value={data.kpis[1]?.value || 0}
-        label="Matched Tutors"
-        iconName="people-outline"
+        label="Matched"
+        icon="user-check"
+        badgeColor="green"
         onPress={() => navigation.navigate("My Requests")}
       />
       <KpiCard
         value={data.kpis[2]?.value || 0}
         label="Completed"
-        iconName="checkmark-done-outline"
+        icon="trophy"
+        badgeColor="purple"
         onPress={() => navigation.navigate("My Requests")}
       />
     </View>
 
-    {/* Primary CTA with Neubrutalist Accent */}
-    <ActionCard
-      isNeubrutalist
-      title="Request a Tutor"
-      subtitle="Answer a few questions. We’ll find the best verified match."
-      onPress={() => navigation.navigate("RequestTutor")}
-      iconName="school"
-      iconColor={COLORS.brandInk}
-      iconBgColor={COLORS.brand}
-    />
+    {!user.isPremium && <UpgradeBanner />}
 
     <ActionCard
-      title="News & Updates"
-      subtitle="Latest educational announcements & exam tips."
+      eyebrow="COMMUNITY FEED"
+      title="News & Exam Tips"
+      subtitle="WAEC/JAMB updates, study guides & announcements."
       onPress={() => navigation.navigate("NewsList")}
-      iconName="newspaper-outline"
-      iconColor="#2563EB"
-      iconBgColor="#EFF6FF"
-      style={{ marginTop: 2 }}
+      icon="bullhorn"
+      badgeColor="blue"
     />
 
     {data.latestItem && (
       <>
-        <Text style={styles.sectionTitle}>Current Request</Text>
+        <Text style={styles.sectionTitle}>Active Request</Text>
         <RequestCard
           subject={data.latestItem.subject}
           level={data.latestItem.level}
@@ -86,8 +89,8 @@ const ParentView = ({ user, navigation, data }) => (
           }
           statusColor={
             data.latestItem.status === "Pending"
-              ? COLORS.warning
-              : COLORS.success
+              ? COLORS.orange
+              : COLORS.green
           }
           submittedTime={data.latestItem.submittedTime}
           onPress={() =>
@@ -108,56 +111,58 @@ const TeacherView = ({ user, navigation, data }) => (
         onPress={() => navigation.navigate("TeacherOnboarding")}
       />
     )}
+
+    <ActionCard
+      isNeubrutalist
+      eyebrow="TEACHING QUESTS"
+      title="Browse Open Students"
+      subtitle="View verified parent requests online & near your area."
+      onPress={() => navigation.navigate("Browse")}
+      icon="compass"
+    />
+
+    <Text style={styles.sectionTitle}>Your Stats</Text>
     <View style={styles.kpiContainer}>
       <KpiCard
         value={data.kpis[0]?.value || 0}
-        label="New Requests"
-        iconName="mail-unread-outline"
+        label="Open Jobs"
+        icon="fire"
+        badgeColor="orange"
         onPress={() => navigation.navigate("Browse")}
       />
       <KpiCard
         value={data.kpis[1]?.value || 0}
-        label="Your Students"
-        iconName="school-outline"
+        label="Students"
+        icon="chalkboard-user"
+        badgeColor="blue"
         onPress={() => navigation.navigate("My Requests")}
       />
       <KpiCard
         value={data.kpis[2]?.value || 0}
-        label="Sessions"
-        iconName="calendar-outline"
+        label="Completed"
+        icon="trophy"
+        badgeColor="green"
         onPress={() => navigation.navigate("My Requests")}
       />
     </View>
 
-    {/* Primary CTA with Neubrutalist Accent */}
     <ActionCard
-      isNeubrutalist
-      title="Browse Tuition Requests"
-      subtitle="New students in your area are waiting for verified tutors."
-      onPress={() => navigation.navigate("Browse")}
-      iconName="search"
-      iconColor={COLORS.brandInk}
-      iconBgColor={COLORS.brand}
-    />
-
-    <ActionCard
-      title="News & Updates"
-      subtitle="Stay informed with platform updates & guidance."
+      eyebrow="EDUCATOR HUB"
+      title="Platform Updates"
+      subtitle="Read announcements, tips & tutor guidelines."
       onPress={() => navigation.navigate("NewsList")}
-      iconName="newspaper-outline"
-      iconColor="#2563EB"
-      iconBgColor="#EFF6FF"
-      style={{ marginTop: 2 }}
+      icon="bullhorn"
+      badgeColor="purple"
     />
 
     {data.latestItem && (
       <>
-        <Text style={styles.sectionTitle}>Your Current Assignment</Text>
+        <Text style={styles.sectionTitle}>Current Student</Text>
         <RequestCard
           subject={data.latestItem.subject}
           level={data.latestItem.level}
           status={data.latestItem.status}
-          statusColor={COLORS.success}
+          statusColor={COLORS.green}
           schedule={data.latestItem.schedule}
           onPress={() =>
             navigation.navigate("RequestDetails", {
@@ -176,6 +181,8 @@ const HomeTab = () => {
   const [dashboardData, setDashboardData] = useState({
     kpis: [],
     latestItem: null,
+    unreadCount: 0,
+    unreadNewsCount: 0,
   });
   const [isLoading, setIsLoading] = useState(true);
 
@@ -197,50 +204,57 @@ const HomeTab = () => {
   useFocusEffect(fetchData);
 
   const isParent = user?.role === "parent";
-
-  const getGreeting = () => {
-    const hour = new Date().getHours();
-    if (hour < 12) return "Good morning";
-    if (hour < 17) return "Good afternoon";
-    return "Good evening";
-  };
+  const firstName = user?.fullName?.split(" ")[0] || "Learner";
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
+      {/* Duolingo-style Top HUD Bar */}
+      <View style={styles.hudBar}>
+        <TouchableOpacity
+          style={styles.profilePill}
+          onPress={() => navigation.navigate("Account")}
+          activeOpacity={0.8}
+        >
+          <View style={styles.miniAvatar}>
+            <Text style={styles.miniAvatarText}>{firstName.charAt(0).toUpperCase()}</Text>
+          </View>
+          <Text style={styles.hudName} numberOfLines={1}>
+            Hi, {firstName}!
+          </Text>
+        </TouchableOpacity>
+
+        <View style={styles.hudRight}>
+          <TouchableOpacity
+            style={styles.hudStatPill}
+            onPress={() => navigation.navigate("NewsList")}
+            activeOpacity={0.8}
+          >
+            <FontAwesome6 name="bolt" size={14} color={COLORS.orange} />
+            <Text style={styles.hudStatText}>{dashboardData.unreadNewsCount || 0}</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.bellPill}
+            onPress={() => navigation.navigate("Notifications")}
+            activeOpacity={0.8}
+          >
+            <FontAwesome6 name="bell" size={16} color={COLORS.brandDark} solid />
+            <Text style={styles.bellCount}>{dashboardData.unreadCount || 0}</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollViewContent}
         refreshControl={
-          <RefreshControl refreshing={isLoading} onRefresh={fetchData} />
+          <RefreshControl
+            refreshing={isLoading}
+            onRefresh={fetchData}
+            tintColor={COLORS.brand}
+          />
         }
       >
-        <View style={styles.header}>
-          <View>
-            <Text style={styles.greeting}>
-              {getGreeting()}, {user?.fullName?.split(" ")[0] || "there"} 👋
-            </Text>
-            <Text style={styles.subGreeting}>
-              {isParent
-                ? "Connecting you with verified private tutors"
-                : "Your professional tutoring dashboard"}
-            </Text>
-          </View>
-          <TouchableOpacity
-            style={styles.notificationButton}
-            onPress={() => navigation.navigate("Notifications")}
-            activeOpacity={0.7}
-          >
-            <Ionicons name="notifications-outline" size={24} color={COLORS.textPrimary} />
-            {dashboardData.unreadCount > 0 && (
-              <View style={styles.badge}>
-                <Text style={styles.badgeText}>
-                  {dashboardData.unreadCount > 9 ? "9+" : dashboardData.unreadCount}
-                </Text>
-              </View>
-            )}
-          </TouchableOpacity>
-        </View>
-
         {isLoading && !dashboardData.kpis.length ? (
           <HomeScreenSkeleton />
         ) : isParent ? (
@@ -255,68 +269,101 @@ const HomeTab = () => {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.bg },
-  scrollViewContent: { paddingHorizontal: 16, paddingBottom: 90, flexGrow: 1 },
-  header: {
-    paddingTop: 16,
-    paddingBottom: 14,
+  hudBar: {
     flexDirection: "row",
+    alignItems: "center",
     justifyContent: "space-between",
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    backgroundColor: COLORS.surface,
+    borderBottomWidth: 2,
+    borderBottomColor: COLORS.border,
+  },
+  profilePill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    flex: 1,
+    marginRight: 10,
+  },
+  miniAvatar: {
+    width: 38,
+    height: 38,
+    borderRadius: 13,
+    backgroundColor: COLORS.brand,
+    borderBottomWidth: 3,
+    borderBottomColor: COLORS.brandDark,
+    justifyContent: "center",
     alignItems: "center",
   },
-  greeting: {
-    fontSize: 24,
-    fontWeight: "700",
+  miniAvatarText: {
+    fontSize: 17,
+    fontWeight: "900",
+    color: COLORS.brandInk,
+  },
+  hudName: {
+    fontSize: 18,
+    fontWeight: "900",
     color: COLORS.textPrimary,
     letterSpacing: -0.3,
+    flexShrink: 1,
   },
-  subGreeting: {
-    fontSize: 13,
-    color: COLORS.textSecondary,
-    marginTop: 2,
-  },
-  notificationButton: {
-    width: 42,
-    height: 42,
-    borderRadius: 12,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    justifyContent: "center",
+  hudRight: {
+    flexDirection: "row",
     alignItems: "center",
-    position: "relative",
+    gap: 8,
   },
-  badge: {
-    position: "absolute",
-    right: -2,
-    top: -2,
-    backgroundColor: COLORS.brand,
-    borderRadius: 10,
-    minWidth: 18,
-    height: 18,
-    justifyContent: "center",
+  hudStatPill: {
+    flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 4,
-    borderWidth: 1.5,
-    borderColor: COLORS.surface,
+    gap: 6,
+    backgroundColor: COLORS.orangeSoft,
+    borderWidth: 2,
+    borderColor: COLORS.orange,
+    borderRadius: 14,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
   },
-  badgeText: {
+  hudStatText: {
+    fontSize: 14,
+    fontWeight: "900",
+    color: COLORS.orangeDark,
+  },
+  bellPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: COLORS.primaryLight,
+    borderWidth: 2,
+    borderColor: COLORS.brand,
+    borderRadius: 14,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+  },
+  bellCount: {
+    fontSize: 14,
+    fontWeight: "900",
     color: COLORS.brandInk,
-    fontSize: 10,
-    fontWeight: "800",
+  },
+  scrollViewContent: {
+    padding: 16,
+    paddingBottom: 90,
+    flexGrow: 1,
   },
   kpiContainer: {
     flexDirection: "row",
     justifyContent: "space-between",
-    marginVertical: 16,
+    marginBottom: 16,
     marginHorizontal: -4,
   },
   sectionTitle: {
-    fontSize: 17,
-    fontWeight: "700",
+    fontSize: 16,
+    fontWeight: "900",
     color: COLORS.textPrimary,
-    marginTop: 20,
-    marginBottom: 12,
-    letterSpacing: -0.2,
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+    marginTop: 6,
+    marginBottom: 10,
   },
 });
 

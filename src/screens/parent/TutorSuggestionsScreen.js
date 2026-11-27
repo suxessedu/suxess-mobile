@@ -8,69 +8,77 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRoute } from "@react-navigation/native";
+import { FontAwesome6 } from "@expo/vector-icons";
 import { COLORS } from "../../constants/colors";
-import { Ionicons } from "@expo/vector-icons";
 import NeubrutalistButton from "../../components/NeubrutalistButton";
-
-const TutorAvatar = ({ tutor }) => (
-  <View style={styles.avatar}>
-    <Text style={styles.avatarText}>{(tutor?.name || "T").charAt(0).toUpperCase()}</Text>
-  </View>
-);
+import DuoBadge from "../../components/DuoBadge";
 
 const TutorSuggestionCard = ({ tutor, onSelect, isSelected }) => (
-  <TouchableOpacity
-    style={[styles.card, isSelected && styles.cardSelected]}
-    onPress={onSelect}
-    activeOpacity={0.85}
-  >
-    <TutorAvatar tutor={tutor} />
-    <View style={styles.info}>
-      <View style={styles.nameRow}>
-        <Text style={styles.tutorName}>{tutor.name}</Text>
-        {tutor.averageRating > 0 && (
-          <View style={styles.ratingBadge}>
-            <Ionicons name="star" size={12} color="#B45309" />
-            <Text style={styles.ratingText}>
-              {tutor.averageRating} ({tutor.ratingCount})
+  <TouchableOpacity style={styles.cardOuter} onPress={onSelect} activeOpacity={0.9}>
+    <View
+      style={[
+        styles.cardLip,
+        isSelected && { backgroundColor: COLORS.brandDark },
+      ]}
+    />
+    <View style={[styles.cardFace, isSelected && styles.cardSelected]}>
+      <DuoBadge
+        icon="chalkboard-user"
+        color={isSelected ? "gold" : "blue"}
+        size={46}
+        style={{ marginRight: 12 }}
+      />
+
+      <View style={styles.info}>
+        <View style={styles.nameRow}>
+          <Text style={styles.tutorName}>{tutor.name}</Text>
+          {tutor.averageRating > 0 && (
+            <View style={styles.ratingBadge}>
+              <FontAwesome6 name="star" size={11} color="#B45309" solid />
+              <Text style={styles.ratingText}>
+                {tutor.averageRating} ({tutor.ratingCount})
+              </Text>
+            </View>
+          )}
+        </View>
+        <Text style={styles.tutorSubjects} numberOfLines={2}>
+          {tutor.subjects}
+        </Text>
+        {!!tutor.qualification && (
+          <Text style={styles.tutorQualification}>{tutor.qualification}</Text>
+        )}
+        <View style={styles.metaRow}>
+          <View style={styles.modeChip}>
+            <Text style={styles.modeChipText}>
+              {tutor.tutoringMode === "online"
+                ? "ONLINE"
+                : tutor.tutoringMode === "physical"
+                ? "IN-PERSON"
+                : "HYBRID"}
             </Text>
           </View>
-        )}
-      </View>
-      <Text style={styles.tutorSubjects} numberOfLines={2}>
-        {tutor.subjects}
-      </Text>
-      {!!tutor.qualification && (
-        <Text style={styles.tutorQualification}>{tutor.qualification}</Text>
-      )}
-      <View style={styles.metaRow}>
-        <View style={styles.modeChip}>
-          <Text style={styles.modeChipText}>
-            {tutor.tutoringMode === "online"
-              ? "Online"
-              : tutor.tutoringMode === "physical"
-              ? "In-Person"
-              : "Online & Home"}
-          </Text>
+          {tutor.distanceKm != null && (
+            <View style={styles.distanceChip}>
+              <FontAwesome6 name="location-dot" size={11} color={COLORS.greenDark} />
+              <Text style={styles.distanceText}>{tutor.distanceKm} km</Text>
+            </View>
+          )}
         </View>
-        {tutor.distanceKm != null && (
-          <View style={styles.distanceChip}>
-            <Ionicons name="location-outline" size={12} color={COLORS.textSecondary} />
-            <Text style={styles.distanceText}>{tutor.distanceKm} km away</Text>
-          </View>
-        )}
       </View>
-    </View>
-    <View style={styles.rightCol}>
-      <View style={styles.matchPill}>
-        <Text style={styles.matchText}>{tutor.matchScore}%</Text>
+
+      <View style={styles.rightCol}>
+        <View style={styles.matchPill}>
+          <Text style={styles.matchText}>{tutor.matchScore}%</Text>
+        </View>
+        <View
+          style={[
+            styles.checkCircle,
+            isSelected && { backgroundColor: COLORS.green, borderColor: COLORS.greenDark },
+          ]}
+        >
+          {isSelected && <FontAwesome6 name="check" size={13} color="#FFFFFF" />}
+        </View>
       </View>
-      <Ionicons
-        name={isSelected ? "checkmark-circle" : "ellipse-outline"}
-        size={22}
-        color={isSelected ? COLORS.brandInk : COLORS.border}
-        style={{ marginTop: 10 }}
-      />
     </View>
   </TouchableOpacity>
 );
@@ -99,9 +107,9 @@ const TutorSuggestionsScreen = ({ navigation }) => {
   return (
     <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
       <View style={styles.header}>
-        <Text style={styles.title}>Top Tutor Matches</Text>
+        <Text style={styles.title}>Top Matches Found!</Text>
         <Text style={styles.subtitle}>
-          Shortlist your preferred verified tutors below, or let Suxess assign the best match for you.
+          Tap your favorite verified tutors below, or let Suxess pick the #1 match for you.
         </Text>
       </View>
 
@@ -117,10 +125,10 @@ const TutorSuggestionsScreen = ({ navigation }) => {
           ))
         ) : (
           <View style={styles.emptyContainer}>
-            <Ionicons name="people-outline" size={48} color={COLORS.textSecondary} />
-            <Text style={styles.emptyTitle}>Custom Matching in Progress</Text>
+            <DuoBadge icon="wand-magic-sparkles" color="purple" size={72} />
+            <Text style={styles.emptyTitle}>Hand-Picking Your Tutor</Text>
             <Text style={styles.emptyText}>
-              No instant match appeared yet—tap below and our academic team will hand-pick a verified tutor for your child.
+              Tap below and our academic advisors will personally assign a verified tutor for your child.
             </Text>
           </View>
         )}
@@ -131,19 +139,19 @@ const TutorSuggestionsScreen = ({ navigation }) => {
           <NeubrutalistButton
             title={
               selectedTutors.length > 0
-                ? `Continue with ${selectedTutors.length} Tutor${selectedTutors.length > 1 ? "s" : ""}`
-                : "Select Tutors Above"
+                ? `CONTINUE (${selectedTutors.length} SELECTED)`
+                : "TAP TUTORS TO SHORTLIST"
             }
             onPress={() => proceedToPayment(false)}
             disabled={selectedTutors.length === 0}
           />
         )}
-        <TouchableOpacity
-          style={styles.secondaryButton}
+        <NeubrutalistButton
+          title="LET SUXESS PICK FOR ME"
+          variant="secondary"
           onPress={() => proceedToPayment(true)}
-        >
-          <Text style={styles.secondaryButtonText}>Let Suxess Decide for Me →</Text>
-        </TouchableOpacity>
+          style={{ marginTop: 6 }}
+        />
       </View>
     </SafeAreaView>
   );
@@ -154,56 +162,52 @@ const styles = StyleSheet.create({
   header: {
     padding: 20,
     backgroundColor: COLORS.surface,
-    borderBottomWidth: 1,
+    borderBottomWidth: 2,
     borderBottomColor: COLORS.border,
   },
-  title: { fontSize: 24, fontWeight: "800", color: COLORS.textPrimary, letterSpacing: -0.4 },
-  subtitle: { fontSize: 14, color: COLORS.textSecondary, marginTop: 6, lineHeight: 20 },
+  title: { fontSize: 25, fontWeight: "900", color: COLORS.textPrimary, letterSpacing: -0.4 },
+  subtitle: { fontSize: 14, color: COLORS.textSecondary, marginTop: 4, lineHeight: 20 },
   scrollContainer: { padding: 16 },
-  card: {
+  cardOuter: { position: "relative", paddingBottom: 4, marginBottom: 14 },
+  cardLip: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    top: 4,
+    bottom: 0,
+    borderRadius: 20,
+    backgroundColor: COLORS.cardLip,
+  },
+  cardFace: {
     flexDirection: "row",
     alignItems: "flex-start",
     backgroundColor: COLORS.surface,
-    borderRadius: 16,
+    borderRadius: 20,
     padding: 15,
-    marginBottom: 12,
-    borderWidth: 1.5,
+    borderWidth: 2,
     borderColor: COLORS.border,
   },
   cardSelected: {
-    borderColor: COLORS.borderStrong,
-    backgroundColor: "#FFFEFA",
+    borderColor: COLORS.brand,
+    backgroundColor: "#FFFDF2",
   },
-  avatar: {
-    width: 48,
-    height: 48,
-    borderRadius: 14,
-    marginRight: 12,
-    backgroundColor: COLORS.brand,
-    borderWidth: 1.5,
-    borderColor: COLORS.borderStrong,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  avatarText: { fontSize: 20, fontWeight: "800", color: COLORS.brandInk },
   info: { flex: 1, paddingRight: 8 },
   nameRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 6 },
-  tutorName: { fontSize: 16, fontWeight: "700", color: COLORS.textPrimary },
+  tutorName: { fontSize: 16, fontWeight: "900", color: COLORS.textPrimary },
   ratingBadge: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 3,
+    gap: 4,
     backgroundColor: COLORS.primaryLight,
-    paddingHorizontal: 6,
+    paddingHorizontal: 7,
     paddingVertical: 2,
-    borderRadius: 6,
+    borderRadius: 8,
   },
-  ratingText: { fontSize: 11, fontWeight: "700", color: "#92400E" },
-  tutorSubjects: { fontSize: 13, color: COLORS.textSecondary, marginTop: 3 },
+  ratingText: { fontSize: 11, fontWeight: "800", color: "#92400E" },
+  tutorSubjects: { fontSize: 13, fontWeight: "600", color: COLORS.textSecondary, marginTop: 3 },
   tutorQualification: {
     fontSize: 12,
     color: COLORS.textSecondary,
-    fontStyle: "italic",
     marginTop: 2,
   },
   metaRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 8 },
@@ -211,45 +215,47 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.surfaceAlt,
     paddingHorizontal: 8,
     paddingVertical: 3,
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: COLORS.border,
+    borderRadius: 8,
   },
-  modeChipText: { fontSize: 11, fontWeight: "600", color: COLORS.textPrimary },
-  distanceChip: { flexDirection: "row", alignItems: "center", gap: 3 },
-  distanceText: { fontSize: 12, color: COLORS.textSecondary, fontWeight: "600" },
-  rightCol: { alignItems: "center" },
+  modeChipText: { fontSize: 10, fontWeight: "900", color: COLORS.textPrimary, letterSpacing: 0.4 },
+  distanceChip: { flexDirection: "row", alignItems: "center", gap: 4 },
+  distanceText: { fontSize: 12, color: COLORS.greenDark, fontWeight: "800" },
+  rightCol: { alignItems: "center", justifyContent: "space-between" },
   matchPill: {
-    backgroundColor: COLORS.primaryLight,
+    backgroundColor: COLORS.greenSoft,
     paddingVertical: 4,
     paddingHorizontal: 8,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: COLORS.brand,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    borderColor: COLORS.green,
   },
-  matchText: { color: COLORS.brandInk, fontWeight: "800", fontSize: 12 },
+  matchText: { color: COLORS.greenDark, fontWeight: "900", fontSize: 12 },
+  checkCircle: {
+    width: 26,
+    height: 26,
+    borderRadius: 9,
+    borderWidth: 2,
+    borderColor: COLORS.border,
+    marginTop: 14,
+    justifyContent: "center",
+    alignItems: "center",
+  },
   footer: {
     padding: 18,
-    borderTopWidth: 1,
+    borderTopWidth: 2,
     borderTopColor: COLORS.border,
     backgroundColor: COLORS.surface,
   },
-  secondaryButton: { paddingTop: 14, paddingBottom: 4, alignItems: "center" },
-  secondaryButtonText: {
-    color: COLORS.textPrimary,
-    fontSize: 15,
-    fontWeight: "700",
-  },
   emptyContainer: {
-    marginTop: 48,
+    marginTop: 44,
     alignItems: "center",
     paddingHorizontal: 20,
   },
   emptyTitle: {
-    fontSize: 18,
-    fontWeight: "700",
+    fontSize: 20,
+    fontWeight: "900",
     color: COLORS.textPrimary,
-    marginTop: 12,
+    marginTop: 16,
   },
   emptyText: {
     fontSize: 14,

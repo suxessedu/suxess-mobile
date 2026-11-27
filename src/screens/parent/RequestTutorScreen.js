@@ -5,22 +5,21 @@ import {
   StyleSheet,
   TextInput,
   TouchableOpacity,
-  ScrollView,
-  KeyboardAvoidingView,
-  Platform,
   Keyboard,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { FontAwesome6 } from "@expo/vector-icons";
 import { COLORS } from "../../constants/colors";
 import api from "../../services/api";
 import { AuthContext } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
-import { Ionicons } from "@expo/vector-icons";
 import PickerInput from "../../components/PickerInput";
 import ToggleSwitch from "../../components/ToggleSwitch";
 import SubjectPicker from "../../components/SubjectPicker";
 import NeubrutalistButton from "../../components/NeubrutalistButton";
 import RadarSearchModal from "../../components/RadarSearchModal";
+import DuoBadge from "../../components/DuoBadge";
+import KeyboardSafeScrollView from "../../components/KeyboardSafeScrollView";
 
 const scheduleOptions = [
   { label: "Weekly (Once a week)", value: "Weekly" },
@@ -73,12 +72,11 @@ const FormInput = ({
           onFocus={() => setIsFocused(true)}
           onBlur={() => setIsFocused(false)}
           cursorColor={COLORS.brandInk}
-          selectionColor="rgba(255, 195, 0, 0.4)"
         />
       </View>
       {!!error && (
         <View style={styles.errorRow}>
-          <Ionicons name="alert-circle-outline" size={13} color={COLORS.error} />
+          <FontAwesome6 name="circle-exclamation" size={12} color={COLORS.coral} />
           <Text style={styles.errorText}>{error}</Text>
         </View>
       )}
@@ -119,10 +117,10 @@ const RequestTutorScreen = ({ navigation }) => {
     if (!formData.studentName?.trim()) newErrors.studentName = "Student's name is required";
     if (!formData.studentAge?.trim()) newErrors.studentAge = "Age is required";
     if (!formData.studentGrade?.trim()) newErrors.studentGrade = "Grade/level is required";
-    if (!formData.subjects?.trim()) newErrors.subjects = "Please select at least one subject";
+    if (!formData.subjects?.trim()) newErrors.subjects = "Select at least one subject";
     if (!formData.parentContact?.trim()) newErrors.parentContact = "Contact phone number is required";
     if (isPhysical && !formData.houseAddress?.trim()) {
-      newErrors.houseAddress = "Home address is required for physical home tutoring";
+      newErrors.houseAddress = "Home address is required for physical tutoring";
     }
 
     setErrors(newErrors);
@@ -135,8 +133,8 @@ const RequestTutorScreen = ({ navigation }) => {
 
     if (!validateForm()) {
       showToast({
-        title: "Incomplete Fields",
-        message: "Please fill in all required fields marked in red.",
+        title: "Check Highlighted Fields",
+        message: "Fill in all required fields marked in red.",
         type: "error",
       });
       return;
@@ -162,7 +160,7 @@ const RequestTutorScreen = ({ navigation }) => {
       setIsApiReady(false);
       showToast({
         title: "Submission Error",
-        message: error.response?.data?.message || "Could not submit your request. Please try again.",
+        message: error.response?.data?.message || "Could not submit your request.",
         type: "error",
       });
     }
@@ -197,221 +195,218 @@ const RequestTutorScreen = ({ navigation }) => {
         <TouchableOpacity
           onPress={() => navigation.goBack()}
           style={styles.backButton}
-          activeOpacity={0.7}
+          activeOpacity={0.8}
         >
-          <Ionicons name="arrow-back" size={22} color={COLORS.textPrimary} />
+          <FontAwesome6 name="arrow-left" size={17} color={COLORS.textPrimary} />
         </TouchableOpacity>
-        <Text style={styles.title}>Request a Tutor</Text>
-        <View style={{ width: 36 }} />
+        <Text style={styles.title}>Find a Tutor</Text>
+        <View style={{ width: 40 }} />
       </View>
 
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
-        <ScrollView
-          contentContainerStyle={styles.scrollContainer}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-        >
-          <Text style={styles.sectionTitle}>Lesson Delivery Mode</Text>
-          <View style={styles.modeToggleRow}>
-            <TouchableOpacity
-              style={[styles.modeOption, isPhysical && styles.modeOptionActive]}
-              onPress={() => handleInputChange("tutoringMode", "physical")}
-              activeOpacity={0.85}
-            >
-              <Ionicons
-                name="home-outline"
-                size={18}
-                color={isPhysical ? COLORS.brandInk : COLORS.textSecondary}
-              />
+      <KeyboardSafeScrollView contentContainerStyle={styles.scrollContainer}>
+        <Text style={styles.sectionTitle}>1. How Should They Teach?</Text>
+        <View style={styles.modeToggleRow}>
+          <TouchableOpacity
+            style={styles.modeOuter}
+            onPress={() => handleInputChange("tutoringMode", "physical")}
+            activeOpacity={0.9}
+          >
+            <View
+              style={[
+                styles.modeLip,
+                isPhysical && { backgroundColor: COLORS.brandDark },
+              ]}
+            />
+            <View style={[styles.modeFace, isPhysical && styles.modeFaceActive]}>
+              <DuoBadge icon="house-chimney" color={isPhysical ? "gold" : "neutral"} size={38} />
               <Text style={[styles.modeOptionText, isPhysical && styles.modeOptionTextActive]}>
                 Physical (Home)
               </Text>
-            </TouchableOpacity>
+            </View>
+          </TouchableOpacity>
 
-            <TouchableOpacity
-              style={[styles.modeOption, !isPhysical && styles.modeOptionActive]}
-              onPress={() => handleInputChange("tutoringMode", "online")}
-              activeOpacity={0.85}
-            >
-              <Ionicons
-                name="videocam-outline"
-                size={18}
-                color={!isPhysical ? COLORS.brandInk : COLORS.textSecondary}
-              />
-              <Text style={[styles.modeOptionText, !isPhysical && styles.modeOptionTextActive]}>
+          <TouchableOpacity
+            style={styles.modeOuter}
+            onPress={() => handleInputChange("tutoringMode", "online")}
+            activeOpacity={0.9}
+          >
+            <View
+              style={[
+                styles.modeLip,
+                !isPhysical && { backgroundColor: COLORS.blueDark },
+              ]}
+            />
+            <View style={[styles.modeFace, !isPhysical && styles.modeFaceOnline]}>
+              <DuoBadge icon="laptop-code" color={!isPhysical ? "blue" : "neutral"} size={38} />
+              <Text style={[styles.modeOptionText, !isPhysical && { color: COLORS.blueDark, fontWeight: "900" }]}>
                 Online Session
               </Text>
-            </TouchableOpacity>
-          </View>
-
-          <Text style={styles.sectionTitle}>Student Information</Text>
-
-          <FormInput
-            label="Student's Full Name *"
-            placeholder="e.g. Samuel Ade"
-            value={formData.studentName}
-            onChangeText={(v) => handleInputChange("studentName", v)}
-            error={errors.studentName}
-            returnKeyType="next"
-            onSubmitEditing={() => ageInputRef.current?.focus()}
-          />
-
-          <View style={styles.twoColumnRow}>
-            <View style={{ flex: 1, marginRight: 8 }}>
-              <FormInput
-                inputRef={ageInputRef}
-                label="Age *"
-                placeholder="e.g. 14"
-                keyboardType="numeric"
-                value={formData.studentAge}
-                onChangeText={(v) => handleInputChange("studentAge", v)}
-                error={errors.studentAge}
-                returnKeyType="next"
-                onSubmitEditing={() => gradeInputRef.current?.focus()}
-              />
             </View>
-            <View style={{ flex: 1, marginLeft: 8 }}>
-              <FormInput
-                inputRef={gradeInputRef}
-                label="Grade / Level *"
-                placeholder="e.g. JSS 3"
-                value={formData.studentGrade}
-                onChangeText={(v) => handleInputChange("studentGrade", v)}
-                error={errors.studentGrade}
-              />
-            </View>
-          </View>
+          </TouchableOpacity>
+        </View>
 
-          <View style={styles.fieldWrapper}>
-            <Text style={styles.label}>Subjects Needed *</Text>
-            <TouchableOpacity
-              style={[
-                styles.inputContainer,
-                styles.pickerTrigger,
-                !!errors.subjects && styles.inputError,
-              ]}
-              onPress={() => setShowSubjectPicker(true)}
-              activeOpacity={0.8}
-            >
-              <Text
-                style={{
-                  fontSize: 16,
-                  color: formData.subjects ? COLORS.textPrimary : COLORS.textPlaceholder,
-                  flex: 1,
-                }}
-              >
-                {formData.subjects || "Tap to select subjects"}
-              </Text>
-              <Ionicons name="chevron-down" size={18} color={COLORS.textSecondary} />
-            </TouchableOpacity>
-            {!!errors.subjects && (
-              <View style={styles.errorRow}>
-                <Ionicons name="alert-circle-outline" size={13} color={COLORS.error} />
-                <Text style={styles.errorText}>{errors.subjects}</Text>
-              </View>
-            )}
-          </View>
+        <Text style={styles.sectionTitle}>2. Student Details</Text>
 
-          <SubjectPicker
-            visible={showSubjectPicker}
-            onClose={() => setShowSubjectPicker(false)}
-            selectedSubjects={
-              formData.subjects
-                ? formData.subjects.split(",").map((s) => s.trim())
-                : []
-            }
-            onSelectSubjects={(subjects) =>
-              handleInputChange("subjects", subjects.join(", "))
-            }
-          />
+        <FormInput
+          label="STUDENT'S FULL NAME *"
+          placeholder="e.g. Samuel Ade"
+          value={formData.studentName}
+          onChangeText={(v) => handleInputChange("studentName", v)}
+          error={errors.studentName}
+          returnKeyType="next"
+          onSubmitEditing={() => ageInputRef.current?.focus()}
+        />
 
-          <Text style={styles.sectionTitle}>Tuition Requirements</Text>
-          <PickerInput
-            label="Preferred Tuition Schedule"
-            selectedValue={formData.schedule}
-            onValueChange={(v) => handleInputChange("schedule", v)}
-            items={scheduleOptions}
-          />
-          <PickerInput
-            label="Preferred Duration per Session"
-            selectedValue={formData.duration}
-            onValueChange={(v) => handleInputChange("duration", v)}
-            items={durationOptions}
-          />
-
-          <FormInput
-            label="Learning Goals (Optional)"
-            placeholder="e.g. Prepare for WAEC/JSCE exams, improve Math confidence"
-            value={formData.learningGoals}
-            onChangeText={(v) => handleInputChange("learningGoals", v)}
-            multiline
-          />
-
-          <Text style={styles.sectionTitle}>Preferences</Text>
-          <ToggleSwitch
-            label="Any Previous Tuition Experience?"
-            value={formData.previousExperience}
-            onValueChange={(v) => handleInputChange("previousExperience", v)}
-          />
-
-          <FormInput
-            inputRef={styleInputRef}
-            label="Teaching Style Preference"
-            placeholder="e.g. Patient, firm, uses visual aids..."
-            value={formData.stylePreference}
-            onChangeText={(v) => handleInputChange("stylePreference", v)}
-            multiline
-          />
-
-          <Text style={styles.sectionTitle}>
-            {isPhysical ? "Contact & Home Location" : "Parent Contact"}
-          </Text>
-
-          <FormInput
-            inputRef={contactInputRef}
-            label="Parent Contact Phone Number *"
-            placeholder="e.g. 08012345678"
-            keyboardType="phone-pad"
-            value={formData.parentContact}
-            onChangeText={(v) => handleInputChange("parentContact", v)}
-            error={errors.parentContact}
-            returnKeyType={isPhysical ? "next" : "done"}
-            onSubmitEditing={() => isPhysical && addressInputRef.current?.focus()}
-          />
-
-          {isPhysical ? (
+        <View style={styles.twoColumnRow}>
+          <View style={{ flex: 1, marginRight: 8 }}>
             <FormInput
-              inputRef={addressInputRef}
-              label="Home / Lesson Address *"
-              placeholder="Enter street address, neighborhood, and city (e.g. Lekki Phase 1, Lagos)"
-              value={formData.houseAddress}
-              onChangeText={(v) => handleInputChange("houseAddress", v)}
-              error={errors.houseAddress}
-              multiline
+              inputRef={ageInputRef}
+              label="AGE *"
+              placeholder="e.g. 14"
+              keyboardType="numeric"
+              value={formData.studentAge}
+              onChangeText={(v) => handleInputChange("studentAge", v)}
+              error={errors.studentAge}
+              returnKeyType="next"
+              onSubmitEditing={() => gradeInputRef.current?.focus()}
             />
-          ) : (
-            <View style={styles.onlineBanner}>
-              <Ionicons name="laptop-outline" size={18} color={COLORS.brandInk} />
-              <Text style={styles.onlineBannerText}>
-                Online tutoring selected — we'll match you with top-rated virtual tutors nationwide without needing your street address.
-              </Text>
+          </View>
+          <View style={{ flex: 1, marginLeft: 8 }}>
+            <FormInput
+              inputRef={gradeInputRef}
+              label="GRADE / LEVEL *"
+              placeholder="e.g. JSS 3"
+              value={formData.studentGrade}
+              onChangeText={(v) => handleInputChange("studentGrade", v)}
+              error={errors.studentGrade}
+            />
+          </View>
+        </View>
+
+        <View style={styles.fieldWrapper}>
+          <Text style={styles.label}>SUBJECTS NEEDED *</Text>
+          <TouchableOpacity
+            style={[
+              styles.inputContainer,
+              styles.pickerTrigger,
+              !!errors.subjects && styles.inputError,
+            ]}
+            onPress={() => setShowSubjectPicker(true)}
+            activeOpacity={0.85}
+          >
+            <Text
+              style={{
+                fontSize: 15,
+                fontWeight: "600",
+                color: formData.subjects ? COLORS.textPrimary : COLORS.textPlaceholder,
+                flex: 1,
+              }}
+            >
+              {formData.subjects || "Tap to select subjects"}
+            </Text>
+            <FontAwesome6 name="chevron-down" size={14} color={COLORS.textSecondary} />
+          </TouchableOpacity>
+          {!!errors.subjects && (
+            <View style={styles.errorRow}>
+              <FontAwesome6 name="circle-exclamation" size={12} color={COLORS.coral} />
+              <Text style={styles.errorText}>{errors.subjects}</Text>
             </View>
           )}
+        </View>
 
-          <View style={styles.ctaContainer}>
-            <NeubrutalistButton
-              title="Find Tutors Now"
-              onPress={handleSubmit}
-              disabled={isSubmitting}
-              loading={isSubmitting}
-              icon={<Ionicons name="search" size={18} color={COLORS.brandInk} />}
-            />
+        <SubjectPicker
+          visible={showSubjectPicker}
+          onClose={() => setShowSubjectPicker(false)}
+          selectedSubjects={
+            formData.subjects ? formData.subjects.split(",").map((s) => s.trim()) : []
+          }
+          onSelectSubjects={(subjects) =>
+            handleInputChange("subjects", subjects.join(", "))
+          }
+        />
+
+        <Text style={styles.sectionTitle}>3. Schedule & Goals</Text>
+        <PickerInput
+          label="Preferred Tuition Schedule"
+          selectedValue={formData.schedule}
+          onValueChange={(v) => handleInputChange("schedule", v)}
+          items={scheduleOptions}
+        />
+        <PickerInput
+          label="Preferred Duration per Session"
+          selectedValue={formData.duration}
+          onValueChange={(v) => handleInputChange("duration", v)}
+          items={durationOptions}
+        />
+
+        <FormInput
+          label="LEARNING GOALS (OPTIONAL)"
+          placeholder="e.g. Prepare for WAEC/JSCE exams, build Math confidence"
+          value={formData.learningGoals}
+          onChangeText={(v) => handleInputChange("learningGoals", v)}
+          multiline
+        />
+
+        <ToggleSwitch
+          label="Any Previous Tuition Experience?"
+          value={formData.previousExperience}
+          onValueChange={(v) => handleInputChange("previousExperience", v)}
+        />
+
+        <FormInput
+          inputRef={styleInputRef}
+          label="TEACHING STYLE PREFERENCE"
+          placeholder="e.g. Patient, structured, uses visual examples..."
+          value={formData.stylePreference}
+          onChangeText={(v) => handleInputChange("stylePreference", v)}
+          multiline
+        />
+
+        <Text style={styles.sectionTitle}>
+          {isPhysical ? "4. Contact & Home Location" : "4. Parent Contact"}
+        </Text>
+
+        <FormInput
+          inputRef={contactInputRef}
+          label="PARENT PHONE NUMBER *"
+          placeholder="e.g. 08012345678"
+          keyboardType="phone-pad"
+          value={formData.parentContact}
+          onChangeText={(v) => handleInputChange("parentContact", v)}
+          error={errors.parentContact}
+          returnKeyType={isPhysical ? "next" : "done"}
+          onSubmitEditing={() => isPhysical && addressInputRef.current?.focus()}
+        />
+
+        {isPhysical ? (
+          <FormInput
+            inputRef={addressInputRef}
+            label="HOME / LESSON ADDRESS *"
+            placeholder="Street address, neighborhood & city (e.g. Lekki Phase 1, Lagos)"
+            value={formData.houseAddress}
+            onChangeText={(v) => handleInputChange("houseAddress", v)}
+            error={errors.houseAddress}
+            multiline
+          />
+        ) : (
+          <View style={styles.onlineBanner}>
+            <DuoBadge icon="earth-africa" color="blue" size={38} />
+            <Text style={styles.onlineBannerText}>
+              Online mode active — we'll match you with top verified tutors nationwide without needing your street address!
+            </Text>
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+        )}
+
+        <View style={styles.ctaContainer}>
+          <NeubrutalistButton
+            title="FIND TUTORS NOW"
+            onPress={handleSubmit}
+            disabled={isSubmitting}
+            loading={isSubmitting}
+            icon={<FontAwesome6 name="magnifying-glass" size={15} color={COLORS.brandInk} />}
+          />
+        </View>
+      </KeyboardSafeScrollView>
 
       <RadarSearchModal
         visible={showRadar}
@@ -433,95 +428,110 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: 16,
     paddingVertical: 12,
-    borderBottomWidth: 1,
+    borderBottomWidth: 2,
     borderBottomColor: COLORS.border,
     backgroundColor: COLORS.surface,
   },
   backButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
+    width: 40,
+    height: 40,
+    borderRadius: 12,
     backgroundColor: COLORS.surfaceAlt,
+    borderWidth: 2,
+    borderBottomWidth: 3,
+    borderColor: COLORS.border,
     alignItems: "center",
     justifyContent: "center",
   },
-  title: {
-    fontSize: 18,
-    fontWeight: "700",
-    color: COLORS.textPrimary,
-    letterSpacing: -0.3,
-  },
-  scrollContainer: { padding: 16, paddingBottom: 40 },
+  title: { fontSize: 19, fontWeight: "900", color: COLORS.textPrimary },
+  scrollContainer: { padding: 16, paddingBottom: 44 },
   sectionTitle: {
-    fontSize: 16,
-    fontWeight: "700",
+    fontSize: 17,
+    fontWeight: "900",
     color: COLORS.textPrimary,
     marginTop: 16,
     marginBottom: 10,
-    letterSpacing: -0.2,
   },
   modeToggleRow: {
     flexDirection: "row",
     gap: 10,
-    marginBottom: 6,
+    marginBottom: 8,
   },
-  modeOption: {
+  modeOuter: {
     flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    paddingVertical: 13,
-    borderRadius: 12,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1.5,
-    borderColor: COLORS.border,
+    position: "relative",
+    paddingBottom: 4,
   },
-  modeOptionActive: {
-    backgroundColor: COLORS.brand,
-    borderColor: COLORS.borderStrong,
+  modeLip: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    top: 4,
+    bottom: 0,
+    borderRadius: 18,
+    backgroundColor: COLORS.cardLip,
+  },
+  modeFace: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 18,
+    borderWidth: 2,
+    borderColor: COLORS.border,
+    paddingVertical: 14,
+    alignItems: "center",
+    gap: 8,
+  },
+  modeFaceActive: {
+    backgroundColor: "#FFFDF0",
+    borderColor: COLORS.brand,
+  },
+  modeFaceOnline: {
+    backgroundColor: "#F0F9FF",
+    borderColor: COLORS.blue,
   },
   modeOptionText: {
-    fontSize: 14,
-    fontWeight: "600",
+    fontSize: 13,
+    fontWeight: "800",
     color: COLORS.textSecondary,
   },
   modeOptionTextActive: {
     color: COLORS.brandInk,
-    fontWeight: "800",
+    fontWeight: "900",
   },
   onlineBanner: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
-    backgroundColor: COLORS.primaryLight,
-    borderWidth: 1,
-    borderColor: COLORS.brand,
-    borderRadius: 12,
+    gap: 12,
+    backgroundColor: COLORS.blueSoft,
+    borderWidth: 2,
+    borderColor: COLORS.blue,
+    borderRadius: 18,
     padding: 14,
     marginTop: 4,
   },
   onlineBannerText: {
     flex: 1,
     fontSize: 13,
-    color: COLORS.brandInk,
+    fontWeight: "700",
+    color: COLORS.blueDark,
     lineHeight: 19,
   },
   fieldWrapper: { marginBottom: 14 },
   twoColumnRow: { flexDirection: "row" },
   label: {
-    fontSize: 13,
-    fontWeight: "600",
+    fontSize: 12,
+    fontWeight: "800",
     color: COLORS.textSecondary,
     marginBottom: 6,
     marginLeft: 2,
+    letterSpacing: 0.5,
   },
   inputContainer: {
     backgroundColor: COLORS.surface,
-    borderRadius: 12,
-    borderWidth: 1.5,
+    borderRadius: 16,
+    borderWidth: 2,
+    borderBottomWidth: 4,
     borderColor: COLORS.border,
-    minHeight: 50,
+    minHeight: 54,
     justifyContent: "center",
     paddingHorizontal: 14,
   },
@@ -531,42 +541,42 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   inputFocused: {
-    borderColor: COLORS.borderStrong,
-    backgroundColor: COLORS.surface,
+    borderColor: COLORS.brand,
   },
   inputError: {
-    borderColor: COLORS.error,
-    backgroundColor: "#FFF8F8",
+    borderColor: COLORS.coral,
+    backgroundColor: "#FFF5F5",
   },
   input: {
     fontSize: 16,
+    fontWeight: "600",
     color: COLORS.textPrimary,
     paddingVertical: 10,
   },
   textAreaContainer: {
-    minHeight: 88,
+    minHeight: 92,
     alignItems: "flex-start",
     paddingVertical: 8,
   },
   textAreaInput: {
-    minHeight: 70,
+    minHeight: 72,
     textAlignVertical: "top",
     width: "100%",
   },
   errorRow: {
     flexDirection: "row",
     alignItems: "center",
-    marginTop: 4,
+    marginTop: 5,
     marginLeft: 2,
   },
   errorText: {
     fontSize: 12,
-    color: COLORS.error,
-    marginLeft: 4,
-    fontWeight: "500",
+    color: COLORS.coralDark,
+    marginLeft: 5,
+    fontWeight: "700",
   },
   ctaContainer: {
-    marginTop: 24,
+    marginTop: 22,
     marginBottom: 10,
   },
 });

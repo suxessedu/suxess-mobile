@@ -4,7 +4,6 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
-  Alert,
   ActivityIndicator,
   ScrollView,
   Linking,
@@ -12,13 +11,16 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRoute } from "@react-navigation/native";
 import * as Clipboard from "expo-clipboard";
-import { Ionicons } from "@expo/vector-icons";
+import { FontAwesome6 } from "@expo/vector-icons";
 import { COLORS } from "../../constants/colors";
 import api from "../../services/api";
+import { useToast } from "../../context/ToastContext";
 import NeubrutalistButton from "../../components/NeubrutalistButton";
+import DuoBadge from "../../components/DuoBadge";
 
 const PaymentInstructionsScreen = ({ navigation }) => {
   const route = useRoute();
+  const { showToast, showAlert } = useToast();
   const { requestId, selectedTutorIds = [], amountNgn } = route.params || {};
 
   const [paymentConfig, setPaymentConfig] = useState({
@@ -41,9 +43,7 @@ const PaymentInstructionsScreen = ({ navigation }) => {
           setShowManualTransfer(true);
         }
       })
-      .catch(() => {
-        setShowManualTransfer(true);
-      })
+      .catch(() => setShowManualTransfer(true))
       .finally(() => setLoadingConfig(false));
   }, []);
 
@@ -51,7 +51,11 @@ const PaymentInstructionsScreen = ({ navigation }) => {
 
   const copyToClipboard = async (text) => {
     await Clipboard.setStringAsync(text);
-    Alert.alert("Copied", "Account number copied to clipboard.");
+    showToast({
+      title: "Copied!",
+      message: `Account number ${text} copied to clipboard.`,
+      type: "info",
+    });
   };
 
   const handleOnlinePayment = async (provider) => {
@@ -64,9 +68,14 @@ const PaymentInstructionsScreen = ({ navigation }) => {
       });
 
       if (res.data?.alreadyPaid) {
-        Alert.alert("Already Paid", "This request is already paid and queued for matching.", [
-          { text: "Go to Dashboard", onPress: () => navigation.popToTop() },
-        ]);
+        showAlert({
+          type: "success",
+          icon: "circle-check",
+          title: "Already Paid!",
+          message: "Your request is already paid and queued for matching.",
+          buttonText: "GO TO HOME",
+          onConfirm: () => navigation.popToTop(),
+        });
         return;
       }
 
@@ -75,8 +84,11 @@ const PaymentInstructionsScreen = ({ navigation }) => {
         await Linking.openURL(res.data.authorizationUrl);
       }
     } catch (error) {
-      const msg = error.response?.data?.message || "Could not start online checkout.";
-      Alert.alert("Payment Error", msg);
+      showToast({
+        title: "Checkout Error",
+        message: error.response?.data?.message || "Could not launch payment.",
+        type: "error",
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -88,22 +100,27 @@ const PaymentInstructionsScreen = ({ navigation }) => {
     try {
       const res = await api.get(`/payments/verify/${activeReference}`);
       if (res.data?.ok && res.data?.status === "Success") {
-        Alert.alert(
-          "Payment Verified! 🎉",
-          "Your payment was confirmed instantly. We are now matching you with your tutor.",
-          [{ text: "Go to Dashboard", onPress: () => navigation.popToTop() }]
-        );
+        showAlert({
+          type: "celebrate",
+          icon: "trophy",
+          title: "Payment Verified!",
+          message: "Awesome! We are now finalizing your tutor match.",
+          buttonText: "GO TO HOME",
+          onConfirm: () => navigation.popToTop(),
+        });
       } else {
-        Alert.alert(
-          "Not Confirmed Yet",
-          "If you just completed payment in your browser, wait a few seconds and tap Verify again."
-        );
+        showToast({
+          title: "Still Processing",
+          message: "Wait a few seconds after completing checkout and tap Verify again.",
+          type: "info",
+        });
       }
     } catch (error) {
-      Alert.alert(
-        "Verification Pending",
-        error.response?.data?.error || "Payment has not settled yet. Please try again shortly."
-      );
+      showToast({
+        title: "Not Confirmed Yet",
+        message: error.response?.data?.error || "Payment has not settled yet.",
+        type: "error",
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -116,13 +133,20 @@ const PaymentInstructionsScreen = ({ navigation }) => {
         selectedTutorIds,
         paymentProvider: "manual",
       });
-      Alert.alert(
-        "Confirmation Sent",
-        "We have received your transfer notification. Your request will move to matching once verified.",
-        [{ text: "Go to Dashboard", onPress: () => navigation.popToTop() }]
-      );
+      showAlert({
+        type: "celebrate",
+        icon: "rocket",
+        title: "Confirmation Sent!",
+        message: "Our team is verifying your transfer and matching your tutor right away.",
+        buttonText: "BACK TO HOME",
+        onConfirm: () => navigation.popToTop(),
+      });
     } catch {
-      Alert.alert("Error", "Could not submit your confirmation. Please try again.");
+      showToast({
+        title: "Error",
+        message: "Could not submit your confirmation. Please try again.",
+        type: "error",
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -133,8 +157,9 @@ const PaymentInstructionsScreen = ({ navigation }) => {
       <Text style={styles.bankName}>{bank}</Text>
       <View style={styles.accountRow}>
         <Text style={styles.detailValue}>{number}</Text>
-        <TouchableOpacity onPress={() => copyToClipboard(number)} style={{ padding: 6 }}>
-          <Ionicons name="copy-outline" size={20} color={COLORS.brandInk} />
+        <TouchableOpacity onPress={() => copyToClipboard(number)} style={styles.copyPill}>
+          <FontAwesome6 name="copy" size={14} color={COLORS.brandInk} solid />
+          <Text style={styles.copyPillText}>COPY</Text>
         </TouchableOpacity>
       </View>
       <Text style={styles.detailLabel}>{name}</Text>
@@ -145,10 +170,10 @@ const PaymentInstructionsScreen = ({ navigation }) => {
     <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <Ionicons name="arrow-back" size={22} color={COLORS.textPrimary} />
+          <FontAwesome6 name="arrow-left" size={17} color={COLORS.textPrimary} />
         </TouchableOpacity>
-        <Text style={styles.title}>Complete Checkout</Text>
-        <View style={{ width: 36 }} />
+        <Text style={styles.title}>Activate Match</Text>
+        <View style={{ width: 40 }} />
       </View>
 
       {loadingConfig ? (
@@ -157,20 +182,25 @@ const PaymentInstructionsScreen = ({ navigation }) => {
         </View>
       ) : (
         <ScrollView contentContainerStyle={styles.scrollContainer}>
-          <View style={styles.amountCard}>
-            <Text style={styles.amountLabel}>Matching & Verification Fee</Text>
-            <Text style={styles.amountValue}>₦{Number(feeDisplay).toLocaleString()}</Text>
-            <Text style={styles.amountSub}>
-              Secure instant checkout • Tutor Replacement Guarantee included
-            </Text>
+          <View style={styles.amountOuter}>
+            <View style={styles.amountLip} />
+            <View style={styles.amountFace}>
+              <DuoBadge icon="shield-halved" color="green" size={48} style={{ marginBottom: 10 }} />
+              <Text style={styles.amountLabel}>ONE-TIME MATCHING FEE</Text>
+              <Text style={styles.amountValue}>₦{Number(feeDisplay).toLocaleString()}</Text>
+              <Text style={styles.amountSub}>
+                Includes full background vetting & Free Tutor Replacement Guarantee
+              </Text>
+            </View>
           </View>
 
           {activeReference && (
             <View style={styles.verifyBanner}>
-              <Text style={styles.verifyTitle}>Completed payment in your browser?</Text>
+              <Text style={styles.verifyTitle}>Completed checkout in your browser?</Text>
               <Text style={styles.verifySub}>Ref: {activeReference}</Text>
               <NeubrutalistButton
-                title="Verify My Payment Now"
+                title="VERIFY MY PAYMENT"
+                variant="success"
                 onPress={handleVerifyOnlinePayment}
                 loading={isSubmitting}
                 style={{ marginTop: 10 }}
@@ -180,25 +210,23 @@ const PaymentInstructionsScreen = ({ navigation }) => {
 
           {(paymentConfig.paystackEnabled || paymentConfig.flutterwaveEnabled) && (
             <View style={styles.pspSection}>
-              <Text style={styles.sectionHeader}>Pay Online Instantly</Text>
-
               {paymentConfig.paystackEnabled && (
                 <NeubrutalistButton
-                  title="Pay with Paystack (Card / Transfer / USSD)"
+                  title="PAY WITH PAYSTACK"
                   onPress={() => handleOnlinePayment("paystack")}
                   loading={isSubmitting}
-                  icon={<Ionicons name="lock-closed" size={16} color={COLORS.brandInk} />}
-                  style={{ marginBottom: 10 }}
+                  icon={<FontAwesome6 name="bolt" size={15} color={COLORS.brandInk} />}
                 />
               )}
 
               {paymentConfig.flutterwaveEnabled && (
                 <NeubrutalistButton
-                  title="Pay with Flutterwave"
-                  variant="secondary"
+                  title="PAY WITH FLUTTERWAVE"
+                  variant="blue"
                   onPress={() => handleOnlinePayment("flutterwave")}
                   loading={isSubmitting}
-                  icon={<Ionicons name="card-outline" size={16} color={COLORS.textPrimary} />}
+                  icon={<FontAwesome6 name="credit-card" size={15} color="#FFFFFF" />}
+                  style={{ marginTop: 8 }}
                 />
               )}
 
@@ -207,29 +235,29 @@ const PaymentInstructionsScreen = ({ navigation }) => {
                 onPress={() => setShowManualTransfer((prev) => !prev)}
               >
                 <Text style={styles.toggleManualText}>
-                  {showManualTransfer ? "Hide Manual Bank Transfer" : "Use Direct Bank Transfer Instead"}
+                  {showManualTransfer ? "HIDE BANK TRANSFER" : "USE BANK TRANSFER INSTEAD"}
                 </Text>
               </TouchableOpacity>
             </View>
           )}
 
           {showManualTransfer && (
-            <View style={styles.card}>
-              <Text style={styles.cardHeader}>Corporate Bank Transfer</Text>
-              <BankDetail bank="Zenith Bank" number="1212864590" name="Suxess Tuition Center" />
-              <View style={styles.divider} />
-              <BankDetail bank="EcoBank" number="4250098388" name="Success Tuition Centre" />
+            <View style={styles.cardOuter}>
+              <View style={styles.cardLip} />
+              <View style={styles.cardFace}>
+                <Text style={styles.cardHeader}>DIRECT BANK TRANSFER</Text>
+                <BankDetail bank="Zenith Bank" number="1212864590" name="Suxess Tuition Center" />
+                <View style={styles.divider} />
+                <BankDetail bank="EcoBank" number="4250098388" name="Success Tuition Centre" />
 
-              <Text style={styles.instructionText}>
-                After transferring ₦{Number(feeDisplay).toLocaleString()}, tap below so our operations team can confirm immediately.
-              </Text>
-
-              <NeubrutalistButton
-                title="I Have Transferred"
-                onPress={handleManualConfirmPayment}
-                loading={isSubmitting}
-                style={{ marginTop: 16 }}
-              />
+                <NeubrutalistButton
+                  title="I HAVE TRANSFERRED"
+                  variant="success"
+                  onPress={handleManualConfirmPayment}
+                  loading={isSubmitting}
+                  style={{ marginTop: 18 }}
+                />
+              </View>
             </View>
           )}
         </ScrollView>
@@ -246,105 +274,123 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: 16,
     paddingVertical: 12,
-    borderBottomWidth: 1,
+    borderBottomWidth: 2,
     borderBottomColor: COLORS.border,
     backgroundColor: COLORS.surface,
   },
   backButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
+    width: 40,
+    height: 40,
+    borderRadius: 12,
     backgroundColor: COLORS.surfaceAlt,
-    borderWidth: 1,
+    borderWidth: 2,
+    borderBottomWidth: 3,
     borderColor: COLORS.border,
     alignItems: "center",
     justifyContent: "center",
   },
-  title: { fontSize: 18, fontWeight: "700", color: COLORS.textPrimary },
+  title: { fontSize: 19, fontWeight: "900", color: COLORS.textPrimary },
   scrollContainer: { padding: 18, paddingBottom: 40 },
-  amountCard: {
+  amountOuter: { position: "relative", paddingBottom: 6, marginBottom: 18 },
+  amountLip: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    top: 6,
+    bottom: 0,
+    borderRadius: 24,
+    backgroundColor: COLORS.brandDark,
+  },
+  amountFace: {
     backgroundColor: COLORS.brand,
-    borderRadius: 16,
-    padding: 20,
-    borderWidth: 2,
-    borderColor: COLORS.borderStrong,
+    borderRadius: 24,
+    padding: 22,
     alignItems: "center",
-    marginBottom: 18,
   },
   amountLabel: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: COLORS.brandInk,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
+    fontSize: 11,
+    fontWeight: "900",
+    color: "#78350F",
+    letterSpacing: 0.8,
   },
   amountValue: {
-    fontSize: 34,
+    fontSize: 38,
     fontWeight: "900",
     color: COLORS.brandInk,
-    marginVertical: 6,
+    marginVertical: 4,
   },
   amountSub: {
-    fontSize: 12,
+    fontSize: 13,
+    fontWeight: "600",
     color: COLORS.brandInk,
     textAlign: "center",
     opacity: 0.85,
   },
   verifyBanner: {
     backgroundColor: COLORS.surface,
-    borderRadius: 14,
+    borderRadius: 20,
     padding: 16,
-    borderWidth: 1.5,
-    borderColor: COLORS.success,
+    borderWidth: 2,
+    borderBottomWidth: 4,
+    borderColor: COLORS.green,
     marginBottom: 18,
   },
-  verifyTitle: { fontSize: 15, fontWeight: "700", color: COLORS.textPrimary },
+  verifyTitle: { fontSize: 15, fontWeight: "900", color: COLORS.textPrimary },
   verifySub: { fontSize: 12, color: COLORS.textSecondary, marginTop: 2 },
-  pspSection: { width: "100%", marginBottom: 16 },
-  sectionHeader: {
-    fontSize: 15,
-    fontWeight: "700",
-    color: COLORS.textPrimary,
-    marginBottom: 10,
-  },
+  pspSection: { width: "100%", marginBottom: 14 },
   toggleManualBtn: { alignItems: "center", paddingVertical: 14 },
   toggleManualText: {
-    fontSize: 13,
-    fontWeight: "600",
+    fontSize: 12,
+    fontWeight: "900",
     color: COLORS.textSecondary,
-    textDecorationLine: "underline",
+    letterSpacing: 0.5,
   },
-  card: {
+  cardOuter: { position: "relative", paddingBottom: 5 },
+  cardLip: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    top: 5,
+    bottom: 0,
+    borderRadius: 22,
+    backgroundColor: COLORS.cardLip,
+  },
+  cardFace: {
     backgroundColor: COLORS.surface,
-    borderRadius: 16,
+    borderRadius: 22,
     padding: 18,
-    width: "100%",
-    borderWidth: 1.5,
+    borderWidth: 2,
     borderColor: COLORS.border,
   },
   cardHeader: {
-    fontSize: 16,
-    fontWeight: "800",
-    color: COLORS.textPrimary,
+    fontSize: 13,
+    fontWeight: "900",
+    color: COLORS.textSecondary,
+    letterSpacing: 0.6,
     marginBottom: 14,
   },
-  bankName: { fontSize: 14, fontWeight: "600", color: COLORS.textSecondary },
-  accountRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  bankName: { fontSize: 13, fontWeight: "700", color: COLORS.textSecondary },
+  accountRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginVertical: 4 },
   detailValue: {
-    fontSize: 20,
-    fontWeight: "800",
+    fontSize: 22,
+    fontWeight: "900",
     color: COLORS.textPrimary,
-    marginVertical: 2,
+    letterSpacing: 0.5,
   },
-  detailLabel: { fontSize: 13, color: COLORS.textSecondary },
-  divider: { height: 1, backgroundColor: COLORS.border, marginVertical: 14 },
-  instructionText: {
-    fontSize: 13,
-    color: COLORS.textSecondary,
-    textAlign: "center",
-    marginTop: 14,
-    lineHeight: 19,
+  copyPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    backgroundColor: COLORS.brand,
+    borderBottomWidth: 3,
+    borderBottomColor: COLORS.brandDark,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 10,
   },
+  copyPillText: { fontSize: 11, fontWeight: "900", color: COLORS.brandInk },
+  detailLabel: { fontSize: 13, fontWeight: "600", color: COLORS.textSecondary },
+  divider: { height: 1.5, backgroundColor: COLORS.surfaceAlt, marginVertical: 14 },
 });
 
 export default PaymentInstructionsScreen;

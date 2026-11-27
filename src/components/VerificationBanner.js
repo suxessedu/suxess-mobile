@@ -1,67 +1,69 @@
 import React from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
+import { FontAwesome6 } from "@expo/vector-icons";
 import { COLORS } from "../constants/colors";
-import { Ionicons } from "@expo/vector-icons";
+import DuoBadge from "./DuoBadge";
 
 const VerificationBanner = ({ onPress, status }) => {
   const isPending = status === "Pending";
-  const title = isPending
-    ? "Verification Pending"
-    : "Complete Your Verification";
-  const subtitle = isPending
-    ? "Your documents are under review by our team."
-    : "Verify your identity to ensure community safety.";
 
   return (
     <TouchableOpacity
-      style={[styles.container, isPending && styles.pendingContainer]}
+      style={styles.outer}
       onPress={onPress}
       disabled={isPending}
+      activeOpacity={0.9}
     >
-      <Ionicons
-        name={isPending ? "hourglass-outline" : "alert-circle-outline"}
-        size={24}
-        color={isPending ? COLORS.darkGray : COLORS.darkGray}
+      <View
+        style={[
+          styles.lip,
+          { backgroundColor: isPending ? COLORS.cardLip : COLORS.orangeDark },
+        ]}
       />
-      <View style={styles.textContainer}>
-        <Text style={styles.title}>{title}</Text>
-        <Text style={styles.subtitle}>{subtitle}</Text>
+      <View
+        style={[
+          styles.face,
+          isPending ? styles.pendingFace : styles.activeFace,
+        ]}
+      >
+        <DuoBadge
+          icon={isPending ? "hourglass-half" : "shield-halved"}
+          color={isPending ? "gold" : "orange"}
+          size={42}
+        />
+        <View style={styles.textContainer}>
+          <Text style={styles.title}>
+            {isPending ? "Verification Under Review" : "Verify Your Identity"}
+          </Text>
+          <Text style={styles.subtitle}>
+            {isPending
+              ? "Our safety team is reviewing your details."
+              : "Tap to complete your 1-minute safety check."}
+          </Text>
+        </View>
+        {!isPending && (
+          <FontAwesome6 name="chevron-right" size={15} color={COLORS.textPrimary} />
+        )}
       </View>
-      {!isPending && (
-        <Ionicons name="arrow-forward" size={24} color={COLORS.darkGray} />
-      )}
     </TouchableOpacity>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    backgroundColor: COLORS.primary,
-    borderRadius: 12,
-    padding: 15,
+  outer: { position: "relative", paddingBottom: 4, marginBottom: 14 },
+  lip: { position: "absolute", left: 0, right: 0, top: 4, bottom: 0, borderRadius: 18 },
+  face: {
+    borderRadius: 18,
+    padding: 14,
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: 20,
+    borderWidth: 2,
   },
-  pendingContainer: {
-    backgroundColor: COLORS.lightGray,
-    borderWidth: 1,
-    borderColor: "#E0E0E0",
-  },
-  textContainer: {
-    flex: 1,
-    marginHorizontal: 15,
-  },
-  title: {
-    fontSize: 14,
-    fontWeight: "bold",
-    color: COLORS.darkGray,
-  },
-  subtitle: {
-    fontSize: 12,
-    color: COLORS.gray,
-    marginTop: 2,
-  },
+  activeFace: { backgroundColor: COLORS.orangeSoft, borderColor: COLORS.orange },
+  pendingFace: { backgroundColor: COLORS.surface, borderColor: COLORS.border },
+  textContainer: { flex: 1, marginHorizontal: 12 },
+  title: { fontSize: 15, fontWeight: "900", color: COLORS.textPrimary },
+  subtitle: { fontSize: 12, fontWeight: "600", color: COLORS.textSecondary, marginTop: 2 },
 });
 
 export default VerificationBanner;

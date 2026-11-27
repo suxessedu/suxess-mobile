@@ -1,26 +1,27 @@
 import React from "react";
-import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
+import { View, Text, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { COLORS } from "../../constants/colors";
-import { Ionicons } from "@expo/vector-icons";
+import DuoBadge from "../../components/DuoBadge";
+import NeubrutalistButton from "../../components/NeubrutalistButton";
 
 const RequestSuccessScreen = ({ navigation }) => {
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
       <View style={styles.content}>
-        <Ionicons name="checkmark-circle" size={100} color={COLORS.success} />
-        <Text style={styles.title}>Request Received!</Text>
+        <DuoBadge icon="rocket" color="gold" size={88} style={{ marginBottom: 24 }} />
+        <Text style={styles.title}>Quest Launched!</Text>
         <Text style={styles.subtitle}>
-          We are now searching our pool of vetted tutors to find the perfect
-          match for your child. You will be notified as soon as a match is made.
+          We're matching your child with top verified tutors right now. You'll receive an instant alert as soon as your tutor is ready!
         </Text>
       </View>
-      <TouchableOpacity
-        style={styles.button}
-        onPress={() => navigation.popToTop()}
-      >
-        <Text style={styles.buttonText}>Back to Dashboard</Text>
-      </TouchableOpacity>
+
+      <View style={styles.footer}>
+        <NeubrutalistButton
+          title="BACK TO HOME"
+          onPress={() => navigation.popToTop()}
+        />
+      </View>
     </SafeAreaView>
   );
 };
@@ -28,8 +29,9 @@ const RequestSuccessScreen = ({ navigation }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background,
-    padding: 20,
+    backgroundColor: COLORS.bg,
+    paddingHorizontal: 22,
+    justifyContent: "space-between",
   },
   content: {
     flex: 1,
@@ -37,30 +39,21 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   title: {
-    fontSize: 28,
-    fontWeight: "bold",
-    color: COLORS.darkGray,
-    marginTop: 30,
+    fontSize: 30,
+    fontWeight: "900",
+    color: COLORS.textPrimary,
     textAlign: "center",
+    letterSpacing: -0.5,
   },
   subtitle: {
     fontSize: 16,
-    color: COLORS.gray,
+    color: COLORS.textSecondary,
     textAlign: "center",
-    marginTop: 15,
+    marginTop: 12,
     lineHeight: 24,
   },
-  button: {
-    backgroundColor: COLORS.primary,
-    padding: 16,
-    borderRadius: 12,
-    alignItems: "center",
-    marginBottom: 20,
-  },
-  buttonText: {
-    color: COLORS.darkGray,
-    fontSize: 18,
-    fontWeight: "600",
+  footer: {
+    paddingBottom: 22,
   },
 });
 

@@ -14,9 +14,10 @@ import { COLORS } from "../../constants/colors";
 import { AuthContext } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import api from "../../services/api";
-import { Ionicons } from "@expo/vector-icons";
+import { FontAwesome6 } from "@expo/vector-icons";
 import NeubrutalistButton from "../../components/NeubrutalistButton";
 import BottomSheetModal from "../../components/BottomSheetModal";
+import DuoBadge from "../../components/DuoBadge";
 import { RequestDetailSkeleton } from "../../components/SkeletonLoader";
 
 const DetailRow = ({ label, value, isHighlight }) => (
@@ -113,10 +114,11 @@ const RateTutorModal = ({ visible, initialReview, onClose, onSubmit }) => {
           <View style={styles.starRow}>
             {[1, 2, 3, 4, 5].map((star) => (
               <TouchableOpacity key={star} onPress={() => setRating(star)} style={{ padding: 6 }}>
-                <Ionicons
-                  name={star <= rating ? "star" : "star-outline"}
-                  size={32}
-                  color={COLORS.brand}
+                <FontAwesome6
+                  name="star"
+                  size={30}
+                  color={star <= rating ? COLORS.brand : "#E5E7EB"}
+                  solid
                 />
               </TouchableOpacity>
             ))}
@@ -344,7 +346,7 @@ const RequestDetailScreen = ({ navigation }) => {
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         <View style={styles.header}>
           <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-            <Ionicons name="arrow-back" size={22} color={COLORS.textPrimary} />
+            <FontAwesome6 name="arrow-left" size={17} color={COLORS.textPrimary} />
           </TouchableOpacity>
           <Text style={styles.title}>Request Details</Text>
           <View style={{ width: 36 }} />
@@ -359,13 +361,13 @@ const RequestDetailScreen = ({ navigation }) => {
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         <View style={styles.header}>
           <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-            <Ionicons name="arrow-back" size={22} color={COLORS.textPrimary} />
+            <FontAwesome6 name="arrow-left" size={17} color={COLORS.textPrimary} />
           </TouchableOpacity>
           <Text style={styles.title}>Request Details</Text>
           <View style={{ width: 36 }} />
         </View>
         <View style={styles.errorContainer}>
-          <Ionicons name="alert-circle-outline" size={48} color={COLORS.error} />
+          <DuoBadge icon="triangle-exclamation" color="coral" size={64} />
           <Text style={styles.errorTitle}>Could not load details</Text>
           <Text style={styles.errorSubtitle}>Please check your connection and try again.</Text>
           <NeubrutalistButton title="Retry" onPress={fetchData} style={{ marginTop: 16, width: 140 }} />
@@ -384,7 +386,7 @@ const RequestDetailScreen = ({ navigation }) => {
     <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <Ionicons name="arrow-back" size={22} color={COLORS.textPrimary} />
+          <FontAwesome6 name="arrow-left" size={17} color={COLORS.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.title}>Request Details</Text>
         <View style={{ width: 36 }} />
@@ -416,7 +418,7 @@ const RequestDetailScreen = ({ navigation }) => {
 
         {waitingForCounterparty && (
           <View style={styles.waitingBanner}>
-            <Ionicons name="time-outline" size={20} color={COLORS.brandInk} />
+            <DuoBadge icon="clock" color="gold" size={34} />
             <Text style={styles.waitingBannerText}>
               You've confirmed! Waiting for the {isParent ? "tutor" : "parent"} to confirm so chat unlocks.
             </Text>
@@ -439,16 +441,14 @@ const RequestDetailScreen = ({ navigation }) => {
         {details.assignedTeacher && (
           <View style={[styles.card, styles.highlightCard]}>
             <View style={styles.tutorHeader}>
-              <View style={styles.tutorAvatar}>
-                <Ionicons name="school" size={22} color={COLORS.brandInk} />
-              </View>
+              <DuoBadge icon="chalkboard-user" color="gold" size={44} />
               <View style={{ flex: 1, marginLeft: 12 }}>
                 <Text style={styles.tutorTitle}>Matched Tutor</Text>
                 <Text style={styles.tutorName}>{details.assignedTeacher.name}</Text>
               </View>
               {details.assignedTeacher.averageRating > 0 && (
                 <View style={styles.ratingTag}>
-                  <Ionicons name="star" size={13} color="#B45309" />
+                  <FontAwesome6 name="star" size={12} color="#B45309" solid />
                   <Text style={styles.ratingTagText}>{details.assignedTeacher.averageRating}</Text>
                 </View>
               )}
@@ -513,34 +513,34 @@ const RequestDetailScreen = ({ navigation }) => {
 
         {details.status === "Matched" && (
           <NeubrutalistButton
-            title={`Message ${isParent ? "Tutor" : "Parent"}`}
+            title={`MESSAGE ${isParent ? "TUTOR" : "PARENT"}`}
             onPress={() =>
               navigation.navigate("Chat", {
                 requestId,
                 otherUserName: isParent ? details.assignedTeacher?.name : details.parentName,
               })
             }
-            icon={<Ionicons name="chatbubbles" size={18} color={COLORS.brandInk} />}
+            icon={<FontAwesome6 name="comments" size={16} color={COLORS.brandInk} solid />}
             style={{ marginTop: 6 }}
           />
         )}
 
         {isTeacher && details.status === "Matched" && (
           <NeubrutalistButton
-            title="Log Completed Lesson"
+            title="LOG COMPLETED LESSON"
             variant="secondary"
             onPress={() => setLogModalVisible(true)}
-            icon={<Ionicons name="checkmark-done-circle" size={18} color={COLORS.textPrimary} />}
+            icon={<FontAwesome6 name="circle-check" size={16} color={COLORS.green} solid />}
             style={{ marginTop: 8 }}
           />
         )}
 
         {isParent && (details.status === "Matched" || details.status === "Completed") && (
           <NeubrutalistButton
-            title={details.review ? `Update Rating (${details.review.rating}★)` : "Rate Your Tutor"}
+            title={details.review ? `UPDATE RATING (${details.review.rating}★)` : "RATE YOUR TUTOR"}
             variant="secondary"
             onPress={() => setRateModalVisible(true)}
-            icon={<Ionicons name="star-outline" size={18} color={COLORS.textPrimary} />}
+            icon={<FontAwesome6 name="star" size={15} color={COLORS.brandDark} solid />}
             style={{ marginTop: 8 }}
           />
         )}

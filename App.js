@@ -1,12 +1,19 @@
 import "react-native-gesture-handler"; // MUST BE AT THE TOP
 import React, { useContext } from "react";
-import { View, ActivityIndicator } from "react-native";
-import { NavigationContainer } from "@react-navigation/native";
+import { View, ActivityIndicator, StyleSheet } from "react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+import { StatusBar } from "expo-status-bar";
+import {
+  NavigationContainer,
+  createNavigationContainerRef,
+} from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
+import { FontAwesome6 } from "@expo/vector-icons";
 import { AuthContext, AuthProvider } from "./src/context/AuthContext";
+import { ToastProvider, useToast } from "./src/context/ToastContext";
+import { usePushNotifications } from "./src/hooks/usePushNotifications";
 import { COLORS } from "./src/constants/colors";
-import { Ionicons } from "@expo/vector-icons";
 
 // Import all screens
 import WelcomeScreen from "./src/screens/auth/WelcomeScreen";
@@ -36,14 +43,13 @@ import NewsDetailScreen from "./src/screens/common/NewsDetailScreen";
 const RootStack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
 
-// Smooth slide transition config (reused across screens)
-const slideTransition = {
-  animation: "slide_from_right",
-  presentation: "card",
-};
+export const navigationRef = createNavigationContainerRef();
 
-const fadeTransition = {
-  animation: "fade",
+const TAB_CONFIG = {
+  Home: { icon: "house", color: "#D99B00", activeBg: "#FFF8D6", activeBorder: COLORS.brand },
+  Browse: { icon: "compass", color: COLORS.blue, activeBg: COLORS.blueSoft, activeBorder: COLORS.blue },
+  "My Requests": { icon: "layer-group", color: COLORS.green, activeBg: COLORS.greenSoft, activeBorder: COLORS.green },
+  Account: { icon: "user-shield", color: COLORS.purple, activeBg: COLORS.purpleSoft, activeBorder: COLORS.purple },
 };
 
 function MainAppTabs() {
@@ -53,27 +59,44 @@ function MainAppTabs() {
       screenOptions={({ route }) => ({
         headerShown: false,
         tabBarShowLabel: true,
-        tabBarLabelStyle: { fontWeight: "600", fontSize: 12, marginBottom: 5 },
+        tabBarLabelStyle: {
+          fontWeight: "800",
+          fontSize: 11,
+          marginBottom: 6,
+          letterSpacing: 0.2,
+        },
         tabBarStyle: {
-          backgroundColor: COLORS.white,
-          borderTopWidth: 0,
-          height: 60,
-          paddingTop: 5,
+          backgroundColor: COLORS.surface,
+          borderTopWidth: 2,
+          borderTopColor: COLORS.border,
+          height: 72,
+          paddingTop: 6,
+          elevation: 0,
         },
-        tabBarIcon: ({ focused, color, size }) => {
-          let iconName;
-          if (route.name === "Home")
-            iconName = focused ? "home" : "home-outline";
-          else if (route.name === "My Requests")
-            iconName = focused ? "document-text" : "document-text-outline";
-          else if (route.name === "Browse")
-            iconName = focused ? "search" : "search-outline";
-          else if (route.name === "Account")
-            iconName = focused ? "person" : "person-outline";
-          return <Ionicons name={iconName} size={24} color={color} />;
+        tabBarIcon: ({ focused }) => {
+          const cfg = TAB_CONFIG[route.name] || TAB_CONFIG.Home;
+          return (
+            <View
+              style={[
+                styles.tabIconBox,
+                focused && {
+                  backgroundColor: cfg.activeBg,
+                  borderColor: cfg.activeBorder,
+                  borderWidth: 2,
+                },
+              ]}
+            >
+              <FontAwesome6
+                name={cfg.icon}
+                size={19}
+                color={focused ? cfg.color : "#9CA3AF"}
+                solid
+              />
+            </View>
+          );
         },
-        tabBarActiveTintColor: COLORS.darkGray,
-        tabBarInactiveTintColor: COLORS.gray,
+        tabBarActiveTintColor: COLORS.textPrimary,
+        tabBarInactiveTintColor: "#9CA3AF",
       })}
     >
       <Tab.Screen name="Home" component={HomeTab} />
@@ -86,35 +109,25 @@ function MainAppTabs() {
   );
 }
 
-import { ToastProvider, useToast } from "./src/context/ToastContext";
-import { usePushNotifications } from "./src/hooks/usePushNotifications";
-import { createNavigationContainerRef } from "@react-navigation/native";
-
-export const navigationRef = createNavigationContainerRef();
-
 function AppRouter() {
   const { showToast } = useToast();
 
-  // Handle Notification Response (Deep Linking when user taps notification from tray)
   const handleNotificationResponse = (response) => {
     const data = response.notification.request.content.data;
     if (data?.requestId && navigationRef.isReady()) {
-      navigationRef.navigate('RequestDetails', { requestId: data.requestId });
+      navigationRef.navigate("RequestDetails", { requestId: data.requestId });
     }
   };
 
   const { expoPushToken, notification } = usePushNotifications(handleNotificationResponse);
   const { user, isLoading, navKey, registerPushToken } = useContext(AuthContext);
 
-  // Register token when user logs in
   React.useEffect(() => {
     if (user && expoPushToken) {
-      console.log("Registering token for user:", user.email);
       registerPushToken(expoPushToken);
     }
   }, [user, expoPushToken]);
 
-  // Show Toast when a notification is received in foreground
   React.useEffect(() => {
     if (notification) {
       const content = notification.request?.content;
@@ -125,7 +138,7 @@ function AppRouter() {
           type: content.data?.type === "match" ? "match" : "info",
           action: content.data?.requestId
             ? {
-                label: "View",
+                label: "VIEW",
                 onPress: () => {
                   if (navigationRef.isReady()) {
                     navigationRef.navigate("RequestDetails", {
@@ -140,17 +153,15 @@ function AppRouter() {
     }
   }, [notification]);
 
-
   if (isLoading) {
     return (
-      <View style={{ flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: "#FFFFFF" }}>
-        <ActivityIndicator size="large" color="#FFD700" />
+      <View style={styles.loadingScreen}>
+        <ActivityIndicator size="large" color={COLORS.brand} />
       </View>
     );
   }
 
   const renderScreens = () => {
-    // ... existing render logic ...
     if (!user) {
       return (
         <RootStack.Group>
@@ -162,18 +173,11 @@ function AppRouter() {
       );
     }
 
-    // THE DEFINITIVE FIX: The verification flow for ALL users is now handled in one block.
     if (user.verificationStatus === "Not Submitted") {
       return (
         <RootStack.Group>
-          <RootStack.Screen
-            name="Verification"
-            component={VerificationScreen}
-          />
-          <RootStack.Screen
-            name="VerificationSuccess"
-            component={VerificationSuccessScreen}
-          />
+          <RootStack.Screen name="Verification" component={VerificationScreen} />
+          <RootStack.Screen name="VerificationSuccess" component={VerificationSuccessScreen} />
         </RootStack.Group>
       );
     }
@@ -181,18 +185,12 @@ function AppRouter() {
     if (user.role === "teacher") {
       if (user.verificationStatus === "Pending") {
         return (
-          <RootStack.Screen
-            name="PendingVerification"
-            component={PendingVerificationScreen}
-          />
+          <RootStack.Screen name="PendingVerification" component={PendingVerificationScreen} />
         );
       }
       if (!user.profileComplete) {
         return (
-          <RootStack.Screen
-            name="TeacherOnboarding"
-            component={TeacherOnboardingScreen}
-          />
+          <RootStack.Screen name="TeacherOnboarding" component={TeacherOnboardingScreen} />
         );
       }
     }
@@ -201,37 +199,18 @@ function AppRouter() {
       <RootStack.Group>
         <RootStack.Screen name="MainApp" component={MainAppTabs} />
         <RootStack.Screen name="RequestTutor" component={RequestTutorScreen} />
-        <RootStack.Screen
-          name="RequestSuccess"
-          component={RequestSuccessScreen}
-        />
-        <RootStack.Screen
-          name="TutorSuggestions"
-          component={TutorSuggestionsScreen}
-        />
-        <RootStack.Screen
-          name="PaymentInstructions"
-          component={PaymentInstructionsScreen}
-        />
-        <RootStack.Screen
-          name="RequestDetails"
-          component={RequestDetailScreen}
-        />
-        <RootStack.Screen
-          name="TeacherOnboarding"
-          component={TeacherOnboardingScreen}
-        />
-        <RootStack.Screen
-          name="VerificationSuccess"
-          component={VerificationSuccessScreen}
-        />
+        <RootStack.Screen name="RequestSuccess" component={RequestSuccessScreen} />
+        <RootStack.Screen name="TutorSuggestions" component={TutorSuggestionsScreen} />
+        <RootStack.Screen name="PaymentInstructions" component={PaymentInstructionsScreen} />
+        <RootStack.Screen name="RequestDetails" component={RequestDetailScreen} />
+        <RootStack.Screen name="TeacherOnboarding" component={TeacherOnboardingScreen} />
+        <RootStack.Screen name="VerificationSuccess" component={VerificationSuccessScreen} />
         <RootStack.Screen name="ContactAdmin" component={ContactAdminScreen} />
         <RootStack.Screen name="Legal" component={LegalScreen} />
         <RootStack.Screen name="Chat" component={ChatScreen} />
         <RootStack.Screen name="Notifications" component={NotificationsScreen} />
         <RootStack.Screen name="NewsList" component={NewsListScreen} />
         <RootStack.Screen name="NewsDetail" component={NewsDetailScreen} />
-        {/* Re-add Verification here for access from Account tab */}
         <RootStack.Screen name="Verification" component={VerificationScreen} />
       </RootStack.Group>
     );
@@ -243,7 +222,7 @@ function AppRouter() {
         screenOptions={{
           headerShown: false,
           animation: "slide_from_right",
-          animationDuration: 300,
+          animationDuration: 280,
           gestureEnabled: true,
         }}
       >
@@ -253,12 +232,31 @@ function AppRouter() {
   );
 }
 
+const styles = StyleSheet.create({
+  loadingScreen: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: COLORS.bg,
+  },
+  tabIconBox: {
+    width: 44,
+    height: 34,
+    borderRadius: 12,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+});
+
 export default function App() {
   return (
-    <AuthProvider>
-      <ToastProvider>
-        <AppRouter />
-      </ToastProvider>
-    </AuthProvider>
+    <SafeAreaProvider>
+      <StatusBar style="dark" backgroundColor="transparent" translucent />
+      <AuthProvider>
+        <ToastProvider>
+          <AppRouter />
+        </ToastProvider>
+      </AuthProvider>
+    </SafeAreaProvider>
   );
 }

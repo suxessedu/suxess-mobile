@@ -1,30 +1,31 @@
 import React, { useContext } from "react";
-import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
+import { View, Text, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { COLORS } from "../../constants/colors";
-import { Ionicons } from "@expo/vector-icons";
 import { AuthContext } from "../../context/AuthContext";
+import DuoBadge from "../../components/DuoBadge";
+import NeubrutalistButton from "../../components/NeubrutalistButton";
 
 const VerificationSuccessScreen = () => {
-  const { refreshUserVerification } = useContext(AuthContext);
+  const { user, refreshUserVerification } = useContext(AuthContext);
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
       <View style={styles.content}>
-        <Ionicons name="checkmark-circle" size={100} color={COLORS.success} />
-        <Text style={styles.title}>Details Submitted!</Text>
+        <DuoBadge icon="trophy" color="green" size={88} style={{ marginBottom: 24 }} />
+        <Text style={styles.title}>You're All Set!</Text>
         <Text style={styles.subtitle}>
-          Thank you for providing your details. Your account is now active and
-          you can proceed to the dashboard.
+          Your safety details are saved. Jump into your Suxess dashboard and find the ideal tutor match!
         </Text>
       </View>
-      {/* THE DEFINITIVE FIX: This now calls the function that resets the navigator */}
-      <TouchableOpacity
-        style={styles.button}
-        onPress={() => refreshUserVerification("Pending")}
-      >
-        <Text style={styles.buttonText}>Go to Dashboard</Text>
-      </TouchableOpacity>
+
+      <View style={styles.footer}>
+        <NeubrutalistButton
+          title="ENTER DASHBOARD"
+          variant="success"
+          onPress={() => refreshUserVerification(user?.verificationStatus || "Pending")}
+        />
+      </View>
     </SafeAreaView>
   );
 };
@@ -32,8 +33,9 @@ const VerificationSuccessScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background,
-    padding: 20,
+    backgroundColor: COLORS.bg,
+    paddingHorizontal: 22,
+    justifyContent: "space-between",
   },
   content: {
     flex: 1,
@@ -41,30 +43,21 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   title: {
-    fontSize: 28,
-    fontWeight: "bold",
-    color: COLORS.darkGray,
-    marginTop: 30,
+    fontSize: 30,
+    fontWeight: "900",
+    color: COLORS.textPrimary,
     textAlign: "center",
+    letterSpacing: -0.5,
   },
   subtitle: {
     fontSize: 16,
-    color: COLORS.gray,
+    color: COLORS.textSecondary,
     textAlign: "center",
-    marginTop: 15,
+    marginTop: 12,
     lineHeight: 24,
   },
-  button: {
-    backgroundColor: COLORS.primary,
-    padding: 16,
-    borderRadius: 12,
-    alignItems: "center",
-    marginBottom: 20,
-  },
-  buttonText: {
-    color: COLORS.darkGray,
-    fontSize: 18,
-    fontWeight: "600",
+  footer: {
+    paddingBottom: 22,
   },
 });
 

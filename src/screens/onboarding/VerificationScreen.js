@@ -5,23 +5,26 @@ import {
   StyleSheet,
   TextInput,
   TouchableOpacity,
-  Alert,
-  ScrollView,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { FontAwesome6 } from "@expo/vector-icons";
 import { COLORS } from "../../constants/colors";
 import api from "../../services/api";
 import { AuthContext } from "../../context/AuthContext";
-import { Ionicons } from "@expo/vector-icons";
+import { useToast } from "../../context/ToastContext";
 import NeubrutalistButton from "../../components/NeubrutalistButton";
+import DuoBadge from "../../components/DuoBadge";
+import KeyboardSafeScrollView from "../../components/KeyboardSafeScrollView";
 
 const VerificationScreen = ({ navigation }) => {
   const { user, refreshUserVerification, markEmailVerified } = useContext(AuthContext);
+  const { showToast, showAlert } = useToast();
+
   const [phoneNumber, setPhoneNumber] = useState("");
   const [nin, setNin] = useState("");
+  const [focusedField, setFocusedField] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Optional Email OTP verification banner
   const [emailOtp, setEmailOtp] = useState("");
   const [otpSent, setOtpSent] = useState(false);
   const [verifyingEmail, setVerifyingEmail] = useState(false);
@@ -31,9 +34,17 @@ const VerificationScreen = ({ navigation }) => {
     try {
       await api.post("/auth/send-verification-otp");
       setOtpSent(true);
-      Alert.alert("Code Sent", `A 6-digit verification code was sent to ${user?.email}.`);
+      showToast({
+        title: "Code Sent!",
+        message: `Check ${user?.email} for your 6-digit code.`,
+        type: "info",
+      });
     } catch (error) {
-      Alert.alert("Error", error.response?.data?.message || "Could not send email code.");
+      showToast({
+        title: "Could Not Send",
+        message: error.response?.data?.message || "Please try again shortly.",
+        type: "error",
+      });
     } finally {
       setVerifyingEmail(false);
     }
@@ -45,9 +56,13 @@ const VerificationScreen = ({ navigation }) => {
     try {
       await api.post("/auth/verify-email", { otp: emailOtp.trim() });
       await markEmailVerified();
-      Alert.alert("Email Verified", "Your email address has been confirmed.");
+      showToast({ title: "Email Verified!", message: "Your email is confirmed.", type: "success" });
     } catch (error) {
-      Alert.alert("Invalid Code", error.response?.data?.message || "Verification failed.");
+      showToast({
+        title: "Invalid Code",
+        message: error.response?.data?.message || "Please check the 6-digit code.",
+        type: "error",
+      });
     } finally {
       setVerifyingEmail(false);
     }
@@ -55,13 +70,22 @@ const VerificationScreen = ({ navigation }) => {
 
   const handleSubmit = async () => {
     if (!phoneNumber.trim() || !nin.trim()) {
-      Alert.alert("Error", "Please provide both your phone number and 11-digit NIN.");
+      showToast({
+        title: "Missing Info",
+        message: "Enter both your phone number and 11-digit NIN.",
+        type: "error",
+      });
       return;
     }
     if (nin.trim().length !== 11) {
-      Alert.alert("Invalid NIN", "Your NIN must be exactly 11 digits.");
+      showToast({
+        title: "Check Your NIN",
+        message: "Your NIN must be exactly 11 digits.",
+        type: "error",
+      });
       return;
     }
+
     setIsSubmitting(true);
     try {
       const response = await api.post("/users/submit-verification", {
@@ -76,43 +100,48 @@ const VerificationScreen = ({ navigation }) => {
         await refreshUserVerification(returnedStatus);
         navigation.replace("VerificationSuccess");
       } else {
-        Alert.alert(
-          autoVerified ? "Identity Verified!" : "Submission Received",
-          response.data?.message ||
-            "Your verification details have been submitted. You will be notified once approved.",
-          [{ text: "Continue", onPress: () => refreshUserVerification(returnedStatus) }]
-        );
+        showAlert({
+          type: autoVerified ? "success" : "celebrate",
+          icon: "shield-halved",
+          title: autoVerified ? "Identity Verified!" : "Verification Submitted!",
+          message:
+            response.data?.message ||
+            "Our safety team is reviewing your details. We'll unlock your tutor dashboard once approved!",
+          buttonText: "CONTINUE",
+          onConfirm: () => refreshUserVerification(returnedStatus),
+        });
       }
     } catch (error) {
-      const msg = error.response?.data?.message || "Could not submit your details. Please try again.";
-      Alert.alert("Verification Error", msg);
+      showToast({
+        title: "Submission Error",
+        message: error.response?.data?.message || "Could not submit your details.",
+        type: "error",
+      });
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <View style={styles.iconCircle}>
-          <Ionicons name="shield-checkmark" size={44} color={COLORS.brandInk} />
-        </View>
+    <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
+      <KeyboardSafeScrollView contentContainerStyle={styles.content}>
+        <DuoBadge icon="shield-halved" color="green" size={74} style={{ marginBottom: 18 }} />
 
-        <Text style={styles.title}>Identity Verification</Text>
+        <Text style={styles.title}>Safety Check</Text>
         <Text style={styles.subtitle}>
-          For the safety and trust of our community, all parents and tutors complete a one-time identity check.
+          Every parent and tutor completes a quick 1-minute identity check to keep Suxess 100% trusted.
         </Text>
 
         {user && user.isEmailVerified === false && (
           <View style={styles.emailCard}>
             <View style={styles.emailHeaderRow}>
-              <Ionicons name="mail-unread-outline" size={18} color={COLORS.brandInk} />
-              <Text style={styles.emailCardTitle}>Confirm Your Email ({user.email})</Text>
+              <DuoBadge icon="envelope-open-text" color="gold" size={34} />
+              <Text style={styles.emailCardTitle}>Confirm Email ({user.email})</Text>
             </View>
             {otpSent ? (
               <View style={styles.otpRow}>
                 <TextInput
-                  style={[styles.input, { flex: 1, marginBottom: 0, marginRight: 8 }]}
+                  style={[styles.otpInput, { flex: 1, marginRight: 8 }]}
                   placeholder="6-digit code"
                   placeholderTextColor={COLORS.textPlaceholder}
                   keyboardType="number-pad"
@@ -125,13 +154,13 @@ const VerificationScreen = ({ navigation }) => {
                   onPress={handleConfirmEmailOtp}
                   disabled={verifyingEmail}
                 >
-                  <Text style={styles.smallVerifyText}>{verifyingEmail ? "..." : "Verify"}</Text>
+                  <Text style={styles.smallVerifyText}>{verifyingEmail ? "..." : "VERIFY"}</Text>
                 </TouchableOpacity>
               </View>
             ) : (
               <TouchableOpacity onPress={handleSendEmailOtp} disabled={verifyingEmail}>
                 <Text style={styles.sendCodeLink}>
-                  {verifyingEmail ? "Sending code..." : "Send 6-digit email code →"}
+                  {verifyingEmail ? "Sending code..." : "SEND 6-DIGIT CODE →"}
                 </Text>
               </TouchableOpacity>
             )}
@@ -139,39 +168,58 @@ const VerificationScreen = ({ navigation }) => {
         )}
 
         <View style={styles.formContainer}>
-          <Text style={styles.label}>Phone Number</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="e.g., 08012345678"
-            placeholderTextColor={COLORS.textPlaceholder}
-            keyboardType="phone-pad"
-            value={phoneNumber}
-            onChangeText={setPhoneNumber}
-            cursorColor={COLORS.brandInk}
-            selectionColor="rgba(255, 195, 0, 0.4)"
-          />
+          <Text style={styles.label}>PHONE NUMBER</Text>
+          <View
+            style={[
+              styles.inputWrapper,
+              focusedField === "phone" && styles.inputWrapperFocused,
+            ]}
+          >
+            <FontAwesome6 name="phone" size={15} color={COLORS.textPlaceholder} style={{ marginRight: 12 }} />
+            <TextInput
+              style={styles.input}
+              placeholder="e.g. 08012345678"
+              placeholderTextColor={COLORS.textPlaceholder}
+              keyboardType="phone-pad"
+              value={phoneNumber}
+              onChangeText={setPhoneNumber}
+              onFocus={() => setFocusedField("phone")}
+              onBlur={() => setFocusedField(null)}
+              cursorColor={COLORS.brandInk}
+            />
+          </View>
 
-          <Text style={styles.label}>National Identification Number (NIN)</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="Enter your 11-digit NIN"
-            placeholderTextColor={COLORS.textPlaceholder}
-            keyboardType="number-pad"
-            value={nin}
-            onChangeText={setNin}
-            maxLength={11}
-            cursorColor={COLORS.brandInk}
-            selectionColor="rgba(255, 195, 0, 0.4)"
-          />
+          <Text style={styles.label}>11-DIGIT NIN (ENCRYPTED)</Text>
+          <View
+            style={[
+              styles.inputWrapper,
+              focusedField === "nin" && styles.inputWrapperFocused,
+            ]}
+          >
+            <FontAwesome6 name="id-card" size={16} color={COLORS.textPlaceholder} style={{ marginRight: 12 }} />
+            <TextInput
+              style={styles.input}
+              placeholder="Enter your 11-digit NIN"
+              placeholderTextColor={COLORS.textPlaceholder}
+              keyboardType="number-pad"
+              value={nin}
+              onChangeText={setNin}
+              maxLength={11}
+              onFocus={() => setFocusedField("nin")}
+              onBlur={() => setFocusedField(null)}
+              cursorColor={COLORS.brandInk}
+            />
+          </View>
 
           <NeubrutalistButton
-            title="Submit for Verification"
+            title="VERIFY IDENTITY"
+            variant="success"
             onPress={handleSubmit}
             loading={isSubmitting}
-            style={{ marginTop: 14 }}
+            style={{ marginTop: 10 }}
           />
         </View>
-      </ScrollView>
+      </KeyboardSafeScrollView>
     </SafeAreaView>
   );
 };
@@ -179,109 +227,112 @@ const VerificationScreen = ({ navigation }) => {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.bg },
   content: {
-    padding: 24,
+    padding: 22,
     alignItems: "center",
-    flexGrow: 1,
     justifyContent: "center",
-  },
-  iconCircle: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: COLORS.brand,
-    borderWidth: 2,
-    borderColor: COLORS.borderStrong,
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: 20,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-    elevation: 3,
   },
   title: {
-    fontSize: 24,
-    fontWeight: "800",
+    fontSize: 28,
+    fontWeight: "900",
     color: COLORS.textPrimary,
-    letterSpacing: -0.4,
+    letterSpacing: -0.5,
     textAlign: "center",
   },
   subtitle: {
-    fontSize: 14,
+    fontSize: 15,
     color: COLORS.textSecondary,
     textAlign: "center",
     marginTop: 8,
     marginBottom: 24,
-    lineHeight: 20,
-    paddingHorizontal: 10,
+    lineHeight: 22,
   },
   emailCard: {
     width: "100%",
-    backgroundColor: COLORS.primaryLight,
-    borderWidth: 1.5,
+    backgroundColor: COLORS.surface,
+    borderWidth: 2,
+    borderBottomWidth: 4,
     borderColor: COLORS.brand,
-    borderRadius: 14,
+    borderRadius: 18,
     padding: 14,
     marginBottom: 20,
   },
   emailHeaderRow: {
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: 8,
+    gap: 10,
+    marginBottom: 10,
   },
   emailCardTitle: {
     fontSize: 13,
-    fontWeight: "700",
-    color: COLORS.brandInk,
-    marginLeft: 6,
+    fontWeight: "800",
+    color: COLORS.textPrimary,
     flex: 1,
   },
   sendCodeLink: {
     fontSize: 13,
-    fontWeight: "700",
-    color: COLORS.textPrimary,
-    textDecorationLine: "underline",
+    fontWeight: "900",
+    color: COLORS.brandDark,
+    letterSpacing: 0.4,
   },
   otpRow: {
     flexDirection: "row",
     alignItems: "center",
   },
+  otpInput: {
+    backgroundColor: COLORS.bg,
+    borderRadius: 12,
+    borderWidth: 2,
+    borderColor: COLORS.border,
+    height: 48,
+    paddingHorizontal: 14,
+    fontSize: 16,
+    fontWeight: "700",
+    color: COLORS.textPrimary,
+  },
   smallVerifyBtn: {
     backgroundColor: COLORS.brand,
-    borderWidth: 1.5,
-    borderColor: COLORS.borderStrong,
+    borderBottomWidth: 3,
+    borderBottomColor: COLORS.brandDark,
     borderRadius: 12,
-    height: 50,
-    paddingHorizontal: 18,
+    height: 48,
+    paddingHorizontal: 16,
     justifyContent: "center",
     alignItems: "center",
   },
   smallVerifyText: {
-    fontWeight: "700",
+    fontWeight: "900",
     color: COLORS.brandInk,
-    fontSize: 14,
-  },
-  formContainer: {
-    width: "100%",
-  },
-  label: {
     fontSize: 13,
-    fontWeight: "600",
-    color: COLORS.textPrimary,
+  },
+  formContainer: { width: "100%" },
+  label: {
+    fontSize: 12,
+    fontWeight: "800",
+    color: COLORS.textSecondary,
     marginBottom: 6,
     marginLeft: 2,
+    letterSpacing: 0.6,
   },
-  input: {
+  inputWrapper: {
+    flexDirection: "row",
+    alignItems: "center",
     backgroundColor: COLORS.surface,
     paddingHorizontal: 16,
-    height: 52,
-    borderRadius: 12,
-    fontSize: 16,
-    color: COLORS.textPrimary,
+    height: 56,
+    borderRadius: 16,
     marginBottom: 16,
-    borderWidth: 1.5,
+    borderWidth: 2,
+    borderBottomWidth: 4,
     borderColor: COLORS.border,
+  },
+  inputWrapperFocused: {
+    borderColor: COLORS.green,
+  },
+  input: {
+    flex: 1,
+    fontSize: 16,
+    fontWeight: "600",
+    color: COLORS.textPrimary,
   },
 });
 

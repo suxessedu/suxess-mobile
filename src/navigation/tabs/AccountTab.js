@@ -5,13 +5,14 @@ import {
   StyleSheet,
   TouchableOpacity,
   ScrollView,
-  Alert,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { FontAwesome6 } from "@expo/vector-icons";
 import { COLORS } from "../../constants/colors";
 import { AuthContext } from "../../context/AuthContext";
-import { Ionicons } from "@expo/vector-icons";
+import { useToast } from "../../context/ToastContext";
 import BottomSheetModal from "../../components/BottomSheetModal";
+import DuoBadge from "../../components/DuoBadge";
 
 const PRIVACY_POLICY_TEXT = `SUXESS PRIVACY POLICY (NDPA & APP STORE COMPLIANT)
 
@@ -41,18 +42,27 @@ Tutors must log completed session hours accurately. Parents may confirm or flag 
 4. Account Conduct
 Suxess reserves the right to suspend accounts that submit falsified credentials, harass users, or violate child-safety guidelines.`;
 
-const MenuItem = ({ icon, label, onPress, danger = false }) => (
-  <TouchableOpacity style={styles.menuItem} onPress={onPress} activeOpacity={0.8}>
-    <View style={[styles.iconContainer, danger && { backgroundColor: "#FEE2E2" }]}>
-      <Ionicons name={icon} size={20} color={danger ? COLORS.error : COLORS.brandInk} />
+const MenuTile = ({ icon, badgeColor, label, sublabel, onPress, danger = false }) => (
+  <TouchableOpacity style={styles.tileOuter} onPress={onPress} activeOpacity={0.88}>
+    <View style={[styles.tileLip, danger && { backgroundColor: COLORS.coralDark }]} />
+    <View style={[styles.tileFace, danger && { borderColor: COLORS.coral, backgroundColor: "#FFF5F5" }]}>
+      <DuoBadge icon={icon} color={danger ? "coral" : badgeColor} size={40} />
+      <View style={{ flex: 1, marginLeft: 14 }}>
+        <Text style={[styles.tileLabel, danger && { color: COLORS.coralDark }]}>{label}</Text>
+        {!!sublabel && <Text style={styles.tileSublabel}>{sublabel}</Text>}
+      </View>
+      <FontAwesome6
+        name="chevron-right"
+        size={14}
+        color={danger ? COLORS.coral : COLORS.textPlaceholder}
+      />
     </View>
-    <Text style={[styles.menuItemText, danger && { color: COLORS.error }]}>{label}</Text>
-    <Ionicons name="chevron-forward-outline" size={18} color={COLORS.textSecondary} />
   </TouchableOpacity>
 );
 
 const AccountTab = ({ navigation }) => {
   const { user, logout, deleteAccount } = useContext(AuthContext);
+  const { showToast } = useToast();
   const [showDeleteSheet, setShowDeleteSheet] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -63,54 +73,104 @@ const AccountTab = ({ navigation }) => {
       setShowDeleteSheet(false);
     } catch (error) {
       setIsDeleting(false);
-      Alert.alert(
-        "Deletion Failed",
-        error.response?.data?.message || "Could not delete account right now. Please try again."
-      );
+      showToast({
+        title: "Deletion Failed",
+        message: error.response?.data?.message || "Could not delete account right now.",
+        type: "error",
+      });
     }
   };
 
+  const isVerified = user?.verificationStatus === "Verified";
+
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
-      <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
-        <View style={styles.header}>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>
-              {(user?.fullName || "U").charAt(0).toUpperCase()}
-            </Text>
+      <ScrollView contentContainerStyle={{ paddingBottom: 48 }} showsVerticalScrollIndicator={false}>
+        {/* Duolingo Profile Hero Banner */}
+        <View style={styles.heroBanner}>
+          <View style={styles.avatarOuter}>
+            <View style={styles.avatarLip} />
+            <View style={styles.avatarFace}>
+              <Text style={styles.avatarText}>
+                {(user?.fullName || "U").charAt(0).toUpperCase()}
+              </Text>
+            </View>
           </View>
+
           <Text style={styles.userName}>{user?.fullName}</Text>
-          <Text style={styles.userRole}>
-            {user?.role === "parent" ? "Parent / Student Account" : "Verified Tutor Account"}
-          </Text>
+          <Text style={styles.userEmail}>{user?.email}</Text>
+
+          <View style={styles.badgeStrip}>
+            <View style={styles.roleChip}>
+              <FontAwesome6
+                name={user?.role === "parent" ? "child-reaching" : "chalkboard-user"}
+                size={12}
+                color={COLORS.brandInk}
+              />
+              <Text style={styles.roleChipText}>
+                {user?.role === "parent" ? "PARENT" : "TUTOR"}
+              </Text>
+            </View>
+
+            <View
+              style={[
+                styles.verifyChip,
+                isVerified
+                  ? { backgroundColor: COLORS.greenSoft, borderColor: COLORS.green }
+                  : { backgroundColor: COLORS.orangeSoft, borderColor: COLORS.orange },
+              ]}
+            >
+              <FontAwesome6
+                name={isVerified ? "shield-check" : "clock"}
+                size={12}
+                color={isVerified ? COLORS.greenDark : COLORS.orangeDark}
+              />
+              <Text
+                style={[
+                  styles.verifyChipText,
+                  { color: isVerified ? COLORS.greenDark : COLORS.orangeDark },
+                ]}
+              >
+                {user?.verificationStatus?.toUpperCase() || "UNVERIFIED"}
+              </Text>
+            </View>
+          </View>
         </View>
 
         <View style={styles.menu}>
-          <Text style={styles.menuHeader}>Account</Text>
+          <Text style={styles.menuHeader}>PROFILE & SETTINGS</Text>
           {user?.role === "teacher" && (
-            <MenuItem
-              icon="person-circle-outline"
-              label="Edit Tutor Profile & Payouts"
+            <MenuTile
+              icon="sliders"
+              badgeColor="gold"
+              label="Tutor Profile & Payouts"
+              sublabel="Subjects, Online/Physical mode & bank account"
               onPress={() => navigation.navigate("TeacherOnboarding")}
             />
           )}
-          {user?.verificationStatus !== "Verified" && (
-            <MenuItem
-              icon="shield-checkmark-outline"
+          {!isVerified && (
+            <MenuTile
+              icon="shield-halved"
+              badgeColor="green"
               label="Verify My Identity"
+              sublabel="Complete 1-minute NIN verification"
               onPress={() => navigation.navigate("Verification")}
             />
           )}
 
-          <Text style={styles.menuHeader}>Support & Legal</Text>
-          <MenuItem
-            icon="help-buoy-outline"
+          <Text style={styles.menuHeader}>SUPPORT & LEGAL</Text>
+          <MenuTile
+            icon="headset"
+            badgeColor="blue"
             label="Help & Contact Support"
+            sublabel="Message the Suxess operations team"
             onPress={() => navigation.navigate("ContactAdmin")}
           />
-          <MenuItem
-            icon="document-text-outline"
+          <MenuTile
+            icon="user-lock"
+            badgeColor="purple"
             label="Privacy Policy"
+            sublabel="NDPA data encryption & protection rules"
             onPress={() =>
               navigation.navigate("Legal", {
                 title: "Privacy Policy",
@@ -118,9 +178,11 @@ const AccountTab = ({ navigation }) => {
               })
             }
           />
-          <MenuItem
-            icon="reader-outline"
+          <MenuTile
+            icon="scroll"
+            badgeColor="orange"
             label="Terms of Service"
+            sublabel="Bookings, guarantees & platform conduct"
             onPress={() =>
               navigation.navigate("Legal", {
                 title: "Terms of Service",
@@ -129,11 +191,17 @@ const AccountTab = ({ navigation }) => {
             }
           />
 
-          <Text style={styles.menuHeader}>Session & Data</Text>
-          <MenuItem icon="log-out-outline" label="Sign Out" onPress={logout} />
-          <MenuItem
-            icon="trash-outline"
+          <Text style={styles.menuHeader}>ACCOUNT ACTIONS</Text>
+          <MenuTile
+            icon="right-from-bracket"
+            badgeColor="neutral"
+            label="Sign Out"
+            onPress={logout}
+          />
+          <MenuTile
+            icon="trash-can"
             label="Delete My Account"
+            sublabel="Permanently erase account & personal data"
             danger
             onPress={() => setShowDeleteSheet(true)}
           />
@@ -146,13 +214,13 @@ const AccountTab = ({ navigation }) => {
         title="Permanently Delete Account?"
         subtitle="This will permanently erase your personal information, encrypted NIN, and open requests. This action cannot be undone."
         primaryAction={{
-          label: "Delete Account Permanently",
+          label: "DELETE ACCOUNT",
           variant: "danger",
           onPress: handleConfirmDelete,
           loading: isDeleting,
         }}
         secondaryAction={{
-          label: "Keep My Account",
+          label: "KEEP MY ACCOUNT",
           onPress: () => setShowDeleteSheet(false),
         }}
       />
@@ -162,70 +230,127 @@ const AccountTab = ({ navigation }) => {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.bg },
-  header: {
+  heroBanner: {
     alignItems: "center",
     paddingVertical: 28,
+    paddingHorizontal: 20,
     backgroundColor: COLORS.surface,
-    borderBottomWidth: 1,
+    borderBottomWidth: 2,
     borderBottomColor: COLORS.border,
   },
-  avatar: {
-    width: 80,
-    height: 80,
-    borderRadius: 24,
+  avatarOuter: {
+    position: "relative",
+    paddingBottom: 6,
+  },
+  avatarLip: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    top: 6,
+    bottom: 0,
+    borderRadius: 28,
+    backgroundColor: COLORS.brandDark,
+  },
+  avatarFace: {
+    width: 88,
+    height: 88,
+    borderRadius: 28,
     backgroundColor: COLORS.brand,
     justifyContent: "center",
     alignItems: "center",
-    borderWidth: 2,
-    borderColor: COLORS.borderStrong,
   },
-  avatarText: { fontSize: 32, fontWeight: "800", color: COLORS.brandInk },
+  avatarText: { fontSize: 38, fontWeight: "900", color: COLORS.brandInk },
   userName: {
-    fontSize: 22,
-    fontWeight: "800",
+    fontSize: 24,
+    fontWeight: "900",
     color: COLORS.textPrimary,
-    marginTop: 12,
+    marginTop: 14,
+    letterSpacing: -0.4,
   },
-  userRole: {
-    fontSize: 13,
-    color: COLORS.textSecondary,
-    marginTop: 4,
+  userEmail: {
+    fontSize: 14,
     fontWeight: "600",
+    color: COLORS.textSecondary,
+    marginTop: 2,
   },
-  menu: { marginTop: 14, marginHorizontal: 18 },
+  badgeStrip: {
+    flexDirection: "row",
+    gap: 8,
+    marginTop: 14,
+  },
+  roleChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: COLORS.primaryLight,
+    borderWidth: 2,
+    borderColor: COLORS.brand,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 12,
+  },
+  roleChipText: {
+    fontSize: 11,
+    fontWeight: "900",
+    color: COLORS.brandInk,
+    letterSpacing: 0.5,
+  },
+  verifyChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    borderWidth: 2,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 12,
+  },
+  verifyChipText: {
+    fontSize: 11,
+    fontWeight: "900",
+    letterSpacing: 0.5,
+  },
+  menu: { marginTop: 12, marginHorizontal: 16 },
   menuHeader: {
     fontSize: 12,
     color: COLORS.textSecondary,
-    fontWeight: "700",
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
+    fontWeight: "900",
+    letterSpacing: 0.7,
     paddingVertical: 8,
     marginTop: 10,
   },
-  menuItem: {
+  tileOuter: {
+    position: "relative",
+    paddingBottom: 4,
+    marginBottom: 10,
+  },
+  tileLip: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    top: 4,
+    bottom: 0,
+    borderRadius: 18,
+    backgroundColor: COLORS.cardLip,
+  },
+  tileFace: {
     backgroundColor: COLORS.surface,
     padding: 14,
-    borderRadius: 14,
+    borderRadius: 18,
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: 10,
-    borderWidth: 1,
+    borderWidth: 2,
     borderColor: COLORS.border,
   },
-  iconContainer: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
-    backgroundColor: COLORS.primaryLight,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  menuItemText: {
-    flex: 1,
-    marginLeft: 12,
+  tileLabel: {
     fontSize: 15,
-    fontWeight: "600",
+    fontWeight: "800",
     color: COLORS.textPrimary,
+  },
+  tileSublabel: {
+    fontSize: 12,
+    fontWeight: "500",
+    color: COLORS.textSecondary,
+    marginTop: 2,
   },
 });
 

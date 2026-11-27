@@ -5,26 +5,41 @@ import {
   StyleSheet,
   TextInput,
   TouchableOpacity,
-  ScrollView,
-  Alert,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { FontAwesome6 } from "@expo/vector-icons";
 import { COLORS } from "../../constants/colors";
 import api from "../../services/api";
-import { Ionicons } from "@expo/vector-icons";
+import { useToast } from "../../context/ToastContext";
 import NeubrutalistButton from "../../components/NeubrutalistButton";
+import DuoBadge from "../../components/DuoBadge";
+import KeyboardSafeScrollView from "../../components/KeyboardSafeScrollView";
 
 const SignUpScreen = ({ navigation }) => {
+  const { showToast, showAlert } = useToast();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [role, setRole] = useState("parent");
+  const [focusedField, setFocusedField] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSignUp = async () => {
     if (!fullName.trim() || !email.trim() || !password) {
-      Alert.alert("Error", "Please fill in all fields.");
+      showToast({
+        title: "Missing Details",
+        message: "Please fill in your full name, email, and password.",
+        type: "error",
+      });
+      return;
+    }
+    if (password.length < 6) {
+      showToast({
+        title: "Short Password",
+        message: "Use at least 6 characters for your password.",
+        type: "error",
+      });
       return;
     }
 
@@ -37,268 +52,335 @@ const SignUpScreen = ({ navigation }) => {
         role,
       });
 
-      Alert.alert(
-        "Account Created! 🎉",
-        "Your account has been created successfully. Please log in.",
-        [{ text: "Log In Now", onPress: () => navigation.navigate("Login") }]
-      );
+      showAlert({
+        type: "celebrate",
+        icon: "trophy",
+        title: "Account Created!",
+        message: "Welcome to Suxess! Sign in now to start your learning journey.",
+        buttonText: "SIGN IN NOW",
+        onConfirm: () => navigation.navigate("Login"),
+      });
     } catch (error) {
-      const message = error.response?.data?.message || "Registration failed. Please try again.";
-      Alert.alert("Registration Failed", message);
+      const message =
+        error.response?.data?.message || "Registration failed. Please try again.";
+      showToast({
+        title: "Could Not Sign Up",
+        message,
+        type: "error",
+      });
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <ScrollView
-        contentContainerStyle={styles.scrollContainer}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
+    <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
+      <KeyboardSafeScrollView contentContainerStyle={styles.scrollContainer}>
         <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
-          <Ionicons name="arrow-back" size={22} color={COLORS.textPrimary} />
+          <FontAwesome6 name="arrow-left" size={18} color={COLORS.textPrimary} />
         </TouchableOpacity>
 
-        <Text style={styles.headerTitle}>Create Account</Text>
+        <Text style={styles.headerTitle}>Create Profile</Text>
         <Text style={styles.headerSubtitle}>
-          Join Suxess to connect with verified tutors and students.
+          Pick your role below to unlock verified tutors or teaching quests.
         </Text>
 
-        <View style={styles.roleSelector}>
+        {/* Duolingo-style 3D Role Choice Tiles */}
+        <View style={styles.roleGrid}>
           <TouchableOpacity
-            style={[
-              styles.roleButton,
-              role === "parent" && styles.roleButtonActive,
-            ]}
+            style={styles.roleTileOuter}
             onPress={() => setRole("parent")}
-            activeOpacity={0.8}
+            activeOpacity={0.9}
           >
-            <Text
+            <View
               style={[
-                styles.roleText,
-                role === "parent" && styles.roleTextActive,
+                styles.roleTileLip,
+                role === "parent" && { backgroundColor: COLORS.brandDark },
+              ]}
+            />
+            <View
+              style={[
+                styles.roleTileFace,
+                role === "parent" && styles.roleTileActive,
               ]}
             >
-              I'm a Parent / Student
-            </Text>
+              <DuoBadge
+                icon="child-reaching"
+                color={role === "parent" ? "gold" : "neutral"}
+                size={44}
+              />
+              <Text
+                style={[
+                  styles.roleTitle,
+                  role === "parent" && styles.roleTitleActive,
+                ]}
+              >
+                Parent / Student
+              </Text>
+            </View>
           </TouchableOpacity>
+
           <TouchableOpacity
-            style={[
-              styles.roleButton,
-              role === "teacher" && styles.roleButtonActive,
-            ]}
+            style={styles.roleTileOuter}
             onPress={() => setRole("teacher")}
-            activeOpacity={0.8}
+            activeOpacity={0.9}
           >
-            <Text
+            <View
               style={[
-                styles.roleText,
-                role === "teacher" && styles.roleTextActive,
+                styles.roleTileLip,
+                role === "teacher" && { backgroundColor: COLORS.blueDark },
+              ]}
+            />
+            <View
+              style={[
+                styles.roleTileFace,
+                role === "teacher" && styles.roleTileTutorActive,
               ]}
             >
-              I'm a Tutor
-            </Text>
+              <DuoBadge
+                icon="chalkboard-user"
+                color={role === "teacher" ? "blue" : "neutral"}
+                size={44}
+              />
+              <Text
+                style={[
+                  styles.roleTitle,
+                  role === "teacher" && { color: COLORS.blueDark, fontWeight: "900" },
+                ]}
+              >
+                I'm a Tutor
+              </Text>
+            </View>
           </TouchableOpacity>
         </View>
 
         <View style={styles.formContainer}>
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Full Name</Text>
-            <View style={styles.inputWrapper}>
-              <Ionicons name="person-outline" size={18} color={COLORS.textSecondary} style={styles.inputIcon} />
-              <TextInput
-                style={styles.input}
-                placeholder="e.g. Samuel Ade"
-                placeholderTextColor={COLORS.textPlaceholder}
-                value={fullName}
-                onChangeText={setFullName}
-                cursorColor={COLORS.brandInk}
-                selectionColor="rgba(255, 195, 0, 0.4)"
-              />
-            </View>
+          <Text style={styles.label}>FULL NAME</Text>
+          <View
+            style={[
+              styles.inputWrapper,
+              focusedField === "name" && styles.inputWrapperFocused,
+            ]}
+          >
+            <FontAwesome6
+              name="user-large"
+              size={16}
+              color={focusedField === "name" ? COLORS.brandDark : COLORS.textPlaceholder}
+              style={styles.inputIcon}
+            />
+            <TextInput
+              style={styles.input}
+              placeholder="e.g. Samuel Adeyemi"
+              placeholderTextColor={COLORS.textPlaceholder}
+              value={fullName}
+              onChangeText={setFullName}
+              onFocus={() => setFocusedField("name")}
+              onBlur={() => setFocusedField(null)}
+              cursorColor={COLORS.brandInk}
+            />
           </View>
 
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Email Address</Text>
-            <View style={styles.inputWrapper}>
-              <Ionicons name="mail-outline" size={18} color={COLORS.textSecondary} style={styles.inputIcon} />
-              <TextInput
-                style={styles.input}
-                placeholder="you@example.com"
-                placeholderTextColor={COLORS.textPlaceholder}
-                keyboardType="email-address"
-                autoCapitalize="none"
-                value={email}
-                onChangeText={setEmail}
-                cursorColor={COLORS.brandInk}
-                selectionColor="rgba(255, 195, 0, 0.4)"
-              />
-            </View>
+          <Text style={styles.label}>EMAIL ADDRESS</Text>
+          <View
+            style={[
+              styles.inputWrapper,
+              focusedField === "email" && styles.inputWrapperFocused,
+            ]}
+          >
+            <FontAwesome6
+              name="envelope"
+              size={16}
+              color={focusedField === "email" ? COLORS.brandDark : COLORS.textPlaceholder}
+              style={styles.inputIcon}
+              solid
+            />
+            <TextInput
+              style={styles.input}
+              placeholder="you@example.com"
+              placeholderTextColor={COLORS.textPlaceholder}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              value={email}
+              onChangeText={setEmail}
+              onFocus={() => setFocusedField("email")}
+              onBlur={() => setFocusedField(null)}
+              cursorColor={COLORS.brandInk}
+            />
           </View>
 
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Password</Text>
-            <View style={styles.inputWrapper}>
-              <Ionicons name="lock-closed-outline" size={18} color={COLORS.textSecondary} style={styles.inputIcon} />
-              <TextInput
-                style={styles.input}
-                placeholder="••••••••"
-                placeholderTextColor={COLORS.textPlaceholder}
-                secureTextEntry={!isPasswordVisible}
-                value={password}
-                onChangeText={setPassword}
-                cursorColor={COLORS.brandInk}
-                selectionColor="rgba(255, 195, 0, 0.4)"
+          <Text style={styles.label}>PASSWORD</Text>
+          <View
+            style={[
+              styles.inputWrapper,
+              focusedField === "password" && styles.inputWrapperFocused,
+            ]}
+          >
+            <FontAwesome6
+              name="lock"
+              size={16}
+              color={focusedField === "password" ? COLORS.brandDark : COLORS.textPlaceholder}
+              style={styles.inputIcon}
+            />
+            <TextInput
+              style={styles.input}
+              placeholder="Minimum 6 characters"
+              placeholderTextColor={COLORS.textPlaceholder}
+              secureTextEntry={!isPasswordVisible}
+              value={password}
+              onChangeText={setPassword}
+              onFocus={() => setFocusedField("password")}
+              onBlur={() => setFocusedField(null)}
+              cursorColor={COLORS.brandInk}
+            />
+            <TouchableOpacity
+              onPress={() => setIsPasswordVisible(!isPasswordVisible)}
+              style={styles.eyeIcon}
+            >
+              <FontAwesome6
+                name={isPasswordVisible ? "eye-slash" : "eye"}
+                size={16}
+                color={COLORS.textSecondary}
               />
-              <TouchableOpacity
-                onPress={() => setIsPasswordVisible(!isPasswordVisible)}
-                style={styles.eyeIcon}
-              >
-                <Ionicons
-                  name={isPasswordVisible ? "eye-off-outline" : "eye-outline"}
-                  size={20}
-                  color={COLORS.textSecondary}
-                />
-              </TouchableOpacity>
-            </View>
+            </TouchableOpacity>
           </View>
 
           <NeubrutalistButton
-            title="Create Account"
+            title="CREATE ACCOUNT"
             onPress={handleSignUp}
             loading={isSubmitting}
-            style={{ marginTop: 10 }}
+            style={{ marginTop: 12 }}
           />
         </View>
 
         <View style={styles.footer}>
           <Text style={styles.footerText}>Already have an account? </Text>
           <TouchableOpacity onPress={() => navigation.navigate("Login")}>
-            <Text style={styles.loginText}>Sign In</Text>
+            <Text style={styles.loginText}>SIGN IN</Text>
           </TouchableOpacity>
         </View>
-      </ScrollView>
+      </KeyboardSafeScrollView>
     </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: COLORS.bg,
-  },
-  scrollContainer: {
-    flexGrow: 1,
-    paddingHorizontal: 20,
-    paddingTop: 16,
-    paddingBottom: 40,
-    justifyContent: "center",
-  },
+  container: { flex: 1, backgroundColor: COLORS.bg },
+  scrollContainer: { paddingHorizontal: 20, paddingTop: 14, paddingBottom: 36 },
   backButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    backgroundColor: COLORS.surfaceAlt,
-    borderWidth: 1,
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    backgroundColor: COLORS.surface,
+    borderWidth: 2,
+    borderBottomWidth: 4,
     borderColor: COLORS.border,
     justifyContent: "center",
     alignItems: "center",
-    marginBottom: 20,
+    marginBottom: 18,
   },
   headerTitle: {
     fontSize: 30,
-    fontWeight: "800",
+    fontWeight: "900",
     color: COLORS.textPrimary,
-    marginBottom: 6,
     letterSpacing: -0.5,
   },
   headerSubtitle: {
     fontSize: 15,
+    fontWeight: "500",
     color: COLORS.textSecondary,
-    marginBottom: 24,
+    marginTop: 4,
+    marginBottom: 22,
     lineHeight: 22,
   },
-  roleSelector: {
+  roleGrid: {
     flexDirection: "row",
-    backgroundColor: COLORS.surfaceAlt,
-    borderRadius: 14,
-    padding: 4,
+    gap: 12,
     marginBottom: 24,
-    borderWidth: 1,
-    borderColor: COLORS.border,
   },
-  roleButton: {
+  roleTileOuter: {
     flex: 1,
-    paddingVertical: 12,
-    borderRadius: 10,
-    alignItems: "center",
+    position: "relative",
+    paddingBottom: 4,
   },
-  roleButtonActive: {
+  roleTileLip: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    top: 4,
+    bottom: 0,
+    borderRadius: 18,
+    backgroundColor: COLORS.cardLip,
+  },
+  roleTileFace: {
     backgroundColor: COLORS.surface,
-    borderWidth: 1.5,
-    borderColor: COLORS.borderStrong,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 4,
-    elevation: 2,
+    borderRadius: 18,
+    borderWidth: 2,
+    borderColor: COLORS.border,
+    paddingVertical: 16,
+    paddingHorizontal: 10,
+    alignItems: "center",
+    gap: 10,
   },
-  roleText: {
+  roleTileActive: {
+    backgroundColor: "#FFFDF0",
+    borderColor: COLORS.brand,
+  },
+  roleTileTutorActive: {
+    backgroundColor: "#F0F9FF",
+    borderColor: COLORS.blue,
+  },
+  roleTitle: {
     fontSize: 14,
-    fontWeight: "600",
+    fontWeight: "800",
     color: COLORS.textSecondary,
+    textAlign: "center",
   },
-  roleTextActive: {
-    color: COLORS.textPrimary,
-    fontWeight: "700",
+  roleTitleActive: {
+    color: COLORS.brandInk,
+    fontWeight: "900",
   },
-  formContainer: {
-    width: "100%",
-  },
-  inputGroup: {
-    marginBottom: 16,
-  },
+  formContainer: { width: "100%" },
   label: {
-    fontSize: 13,
-    color: COLORS.textPrimary,
+    fontSize: 12,
+    color: COLORS.textSecondary,
     marginBottom: 6,
-    fontWeight: "600",
+    marginLeft: 2,
+    fontWeight: "800",
+    letterSpacing: 0.6,
   },
   inputWrapper: {
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: COLORS.surface,
-    borderRadius: 12,
-    borderWidth: 1.5,
+    borderRadius: 16,
+    borderWidth: 2,
+    borderBottomWidth: 4,
     borderColor: COLORS.border,
     paddingHorizontal: 14,
-    height: 52,
+    height: 56,
+    marginBottom: 16,
   },
-  inputIcon: { marginRight: 10 },
+  inputWrapperFocused: {
+    borderColor: COLORS.brand,
+    backgroundColor: "#FFFFFF",
+  },
+  inputIcon: { marginRight: 12 },
   input: {
     flex: 1,
-    height: 48,
+    height: 50,
     fontSize: 16,
-    color: COLORS.textPrimary, // Explicit textPrimary color
-    backgroundColor: "transparent",
+    fontWeight: "600",
+    color: COLORS.textPrimary,
   },
-  eyeIcon: { padding: 6 },
+  eyeIcon: { padding: 8 },
   footer: {
     flexDirection: "row",
     justifyContent: "center",
-    marginTop: 28,
+    alignItems: "center",
+    marginTop: 24,
   },
-  footerText: {
-    fontSize: 15,
-    color: COLORS.textSecondary,
-  },
-  loginText: {
-    fontSize: 15,
-    color: COLORS.textPrimary,
-    fontWeight: "700",
-  },
+  footerText: { fontSize: 15, fontWeight: "600", color: COLORS.textSecondary },
+  loginText: { fontSize: 15, color: COLORS.brandDark, fontWeight: "900" },
 });
 
 export default SignUpScreen;

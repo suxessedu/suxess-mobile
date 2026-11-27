@@ -5,17 +5,19 @@ import {
   StyleSheet,
   TextInput,
   TouchableOpacity,
-  ScrollView,
-  Alert,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { FontAwesome6 } from "@expo/vector-icons";
 import { COLORS } from "../../constants/colors";
-import { Ionicons } from "@expo/vector-icons";
 import api from "../../services/api";
+import { useToast } from "../../context/ToastContext";
 import NeubrutalistButton from "../../components/NeubrutalistButton";
+import DuoBadge from "../../components/DuoBadge";
+import KeyboardSafeScrollView from "../../components/KeyboardSafeScrollView";
 
 const ForgotPasswordScreen = ({ navigation }) => {
-  const [step, setStep] = useState(1); // 1 = request OTP, 2 = reset password
+  const { showToast, showAlert } = useToast();
+  const [step, setStep] = useState(1);
   const [email, setEmail] = useState("");
   const [otp, setOtp] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -24,16 +26,24 @@ const ForgotPasswordScreen = ({ navigation }) => {
 
   const handleRequestOtp = async () => {
     if (!email.trim()) {
-      Alert.alert("Required", "Please enter your account email address.");
+      showToast({ title: "Email Required", message: "Enter your account email first.", type: "error" });
       return;
     }
     setIsLoading(true);
     try {
       await api.post("/auth/forgot-password", { email: email.trim() });
       setStep(2);
+      showToast({
+        title: "Reset Code Sent!",
+        message: `Check ${email.trim()} for your 6-digit code.`,
+        type: "info",
+      });
     } catch (error) {
-      const msg = error.response?.data?.message || "Could not send reset code. Please try again.";
-      Alert.alert("Error", msg);
+      showToast({
+        title: "Error",
+        message: error.response?.data?.message || "Could not send reset code.",
+        type: "error",
+      });
     } finally {
       setIsLoading(false);
     }
@@ -41,11 +51,11 @@ const ForgotPasswordScreen = ({ navigation }) => {
 
   const handleResetPassword = async () => {
     if (!otp.trim() || !newPassword) {
-      Alert.alert("Required", "Please enter the 6-digit code and your new password.");
+      showToast({ title: "Incomplete", message: "Enter the 6-digit code and new password.", type: "error" });
       return;
     }
     if (newPassword.length < 6) {
-      Alert.alert("Weak Password", "Password must be at least 6 characters long.");
+      showToast({ title: "Weak Password", message: "Password must be at least 6 characters.", type: "error" });
       return;
     }
     setIsLoading(true);
@@ -55,44 +65,48 @@ const ForgotPasswordScreen = ({ navigation }) => {
         otp: otp.trim(),
         newPassword,
       });
-      Alert.alert(
-        "Password Updated",
-        "Your password has been reset. You can now sign in with your new password.",
-        [{ text: "Sign In", onPress: () => navigation.navigate("Login") }]
-      );
+      showAlert({
+        type: "success",
+        icon: "key",
+        title: "Password Updated!",
+        message: "Your new password is ready. Sign in to access your account.",
+        buttonText: "BACK TO SIGN IN",
+        onConfirm: () => navigation.navigate("Login"),
+      });
     } catch (error) {
-      const msg = error.response?.data?.message || "Invalid or expired reset code.";
-      Alert.alert("Reset Failed", msg);
+      showToast({
+        title: "Reset Failed",
+        message: error.response?.data?.message || "Invalid or expired reset code.",
+        type: "error",
+      });
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <ScrollView contentContainerStyle={styles.scrollContainer} keyboardShouldPersistTaps="handled">
+    <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
+      <KeyboardSafeScrollView contentContainerStyle={styles.scrollContainer}>
         <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
-          <Ionicons name="arrow-back" size={22} color={COLORS.textPrimary} />
+          <FontAwesome6 name="arrow-left" size={18} color={COLORS.textPrimary} />
         </TouchableOpacity>
 
-        <View style={styles.iconCircle}>
-          <Ionicons name="key-outline" size={34} color={COLORS.brandInk} />
-        </View>
+        <DuoBadge icon="key" color="blue" size={62} style={{ marginBottom: 18 }} />
 
         <Text style={styles.headerTitle}>
-          {step === 1 ? "Reset Password" : "Enter Reset Code"}
+          {step === 1 ? "Reset Password" : "Enter 6-Digit Code"}
         </Text>
         <Text style={styles.headerSubtitle}>
           {step === 1
-            ? "Enter the email linked to your Suxess account and we'll send a 6-digit reset code."
-            : `We sent a 6-digit code to ${email}. Enter it below with your new password.`}
+            ? "Enter the email linked to your Suxess account and we'll email you a recovery code."
+            : `We sent a code to ${email}. Enter it below with your new password.`}
         </Text>
 
         {step === 1 ? (
           <View style={styles.form}>
-            <Text style={styles.label}>Email Address</Text>
+            <Text style={styles.label}>EMAIL ADDRESS</Text>
             <View style={styles.inputWrapper}>
-              <Ionicons name="mail-outline" size={18} color={COLORS.textSecondary} style={styles.inputIcon} />
+              <FontAwesome6 name="envelope" size={16} color={COLORS.textPlaceholder} style={styles.inputIcon} solid />
               <TextInput
                 style={styles.input}
                 placeholder="you@example.com"
@@ -106,17 +120,17 @@ const ForgotPasswordScreen = ({ navigation }) => {
             </View>
 
             <NeubrutalistButton
-              title="Send Reset Code"
+              title="SEND RESET CODE"
+              variant="blue"
               onPress={handleRequestOtp}
               loading={isLoading}
-              style={{ marginTop: 12 }}
             />
           </View>
         ) : (
           <View style={styles.form}>
-            <Text style={styles.label}>6-Digit Reset Code</Text>
+            <Text style={styles.label}>6-DIGIT RECOVERY CODE</Text>
             <View style={styles.inputWrapper}>
-              <Ionicons name="keypad-outline" size={18} color={COLORS.textSecondary} style={styles.inputIcon} />
+              <FontAwesome6 name="hashtag" size={16} color={COLORS.textPlaceholder} style={styles.inputIcon} />
               <TextInput
                 style={styles.input}
                 placeholder="123456"
@@ -129,9 +143,9 @@ const ForgotPasswordScreen = ({ navigation }) => {
               />
             </View>
 
-            <Text style={styles.label}>New Password</Text>
+            <Text style={styles.label}>NEW PASSWORD</Text>
             <View style={styles.inputWrapper}>
-              <Ionicons name="lock-closed-outline" size={18} color={COLORS.textSecondary} style={styles.inputIcon} />
+              <FontAwesome6 name="lock" size={16} color={COLORS.textPlaceholder} style={styles.inputIcon} />
               <TextInput
                 style={styles.input}
                 placeholder="At least 6 characters"
@@ -141,60 +155,49 @@ const ForgotPasswordScreen = ({ navigation }) => {
                 onChangeText={setNewPassword}
                 cursorColor={COLORS.brandInk}
               />
-              <TouchableOpacity onPress={() => setShowPassword(!showPassword)} style={{ padding: 6 }}>
-                <Ionicons
-                  name={showPassword ? "eye-off-outline" : "eye-outline"}
-                  size={20}
+              <TouchableOpacity onPress={() => setShowPassword(!showPassword)} style={{ padding: 8 }}>
+                <FontAwesome6
+                  name={showPassword ? "eye-slash" : "eye"}
+                  size={16}
                   color={COLORS.textSecondary}
                 />
               </TouchableOpacity>
             </View>
 
             <NeubrutalistButton
-              title="Update Password"
+              title="SAVE NEW PASSWORD"
               onPress={handleResetPassword}
               loading={isLoading}
-              style={{ marginTop: 12 }}
             />
 
             <TouchableOpacity style={styles.resendBtn} onPress={handleRequestOtp}>
-              <Text style={styles.resendText}>Didn't get the email? Send code again</Text>
+              <Text style={styles.resendText}>RESEND CODE</Text>
             </TouchableOpacity>
           </View>
         )}
-      </ScrollView>
+      </KeyboardSafeScrollView>
     </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.bg },
-  scrollContainer: { flexGrow: 1, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 40 },
+  scrollContainer: { paddingHorizontal: 20, paddingTop: 14, paddingBottom: 40 },
   backButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    backgroundColor: COLORS.surfaceAlt,
-    borderWidth: 1,
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    backgroundColor: COLORS.surface,
+    borderWidth: 2,
+    borderBottomWidth: 4,
     borderColor: COLORS.border,
     justifyContent: "center",
     alignItems: "center",
-    marginBottom: 24,
-  },
-  iconCircle: {
-    width: 68,
-    height: 68,
-    borderRadius: 20,
-    backgroundColor: COLORS.brand,
-    borderWidth: 2,
-    borderColor: COLORS.borderStrong,
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: 18,
+    marginBottom: 22,
   },
   headerTitle: {
     fontSize: 28,
-    fontWeight: "800",
+    fontWeight: "900",
     color: COLORS.textPrimary,
     marginBottom: 8,
     letterSpacing: -0.4,
@@ -203,35 +206,38 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: COLORS.textSecondary,
     lineHeight: 22,
-    marginBottom: 28,
+    marginBottom: 26,
   },
   form: { width: "100%" },
   label: {
-    fontSize: 13,
-    color: COLORS.textPrimary,
+    fontSize: 12,
+    color: COLORS.textSecondary,
     marginBottom: 6,
-    fontWeight: "600",
+    fontWeight: "800",
+    letterSpacing: 0.6,
   },
   inputWrapper: {
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: COLORS.surface,
-    borderRadius: 12,
-    borderWidth: 1.5,
+    borderRadius: 16,
+    borderWidth: 2,
+    borderBottomWidth: 4,
     borderColor: COLORS.border,
     paddingHorizontal: 14,
-    height: 52,
+    height: 56,
     marginBottom: 16,
   },
-  inputIcon: { marginRight: 10 },
+  inputIcon: { marginRight: 12 },
   input: {
     flex: 1,
-    height: 48,
+    height: 50,
     fontSize: 16,
+    fontWeight: "600",
     color: COLORS.textPrimary,
   },
   resendBtn: { alignItems: "center", marginTop: 18, paddingVertical: 8 },
-  resendText: { fontSize: 14, color: COLORS.textSecondary, fontWeight: "600" },
+  resendText: { fontSize: 13, color: COLORS.blueDark, fontWeight: "900", letterSpacing: 0.5 },
 });
 
 export default ForgotPasswordScreen;

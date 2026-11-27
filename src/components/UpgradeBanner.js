@@ -1,43 +1,59 @@
 import React from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { useNavigation } from "@react-navigation/native";
+import { FontAwesome6 } from "@expo/vector-icons";
 import { COLORS } from "../constants/colors";
-import { Ionicons } from "@expo/vector-icons";
+import DuoBadge from "./DuoBadge";
 
 const UpgradeBanner = () => {
   const navigation = useNavigation();
 
   return (
     <TouchableOpacity
-      style={styles.container}
+      style={styles.outer}
       onPress={() => navigation.navigate("ContactAdmin")}
+      activeOpacity={0.9}
     >
-      <Ionicons name="shield-checkmark" size={32} color={COLORS.primary} />
-      <View style={styles.textContainer}>
-        <Text style={styles.title}>Upgrade to Suxess Assured</Text>
-        <Text style={styles.subtitle}>
-          Get enhanced vetting, personal support, and a replacement guarantee.
-        </Text>
+      <View style={styles.lip} />
+      <View style={styles.face}>
+        <DuoBadge icon="crown" color="purple" size={44} />
+        <View style={styles.textContainer}>
+          <Text style={styles.eyebrow}>SUXESS ASSURED</Text>
+          <Text style={styles.title}>Unlock Priority Vetting</Text>
+          <Text style={styles.subtitle}>
+            Personal academic advisor + instant tutor replacement guarantee.
+          </Text>
+        </View>
+        <FontAwesome6 name="chevron-right" size={15} color={COLORS.purpleDark} />
       </View>
-      <Ionicons name="arrow-forward" size={24} color={COLORS.primary} />
     </TouchableOpacity>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    backgroundColor: COLORS.primaryLight,
-    borderRadius: 12,
-    padding: 20,
+  outer: { position: "relative", paddingBottom: 4, marginBottom: 14 },
+  lip: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    top: 4,
+    bottom: 0,
+    borderRadius: 20,
+    backgroundColor: COLORS.purpleDark,
+  },
+  face: {
+    backgroundColor: COLORS.purpleSoft,
+    borderRadius: 20,
+    padding: 15,
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: 25,
-    borderWidth: 1,
-    borderColor: COLORS.primary,
+    borderWidth: 2,
+    borderColor: COLORS.purple,
   },
-  textContainer: { flex: 1, marginHorizontal: 15 },
-  title: { fontSize: 16, fontWeight: "bold", color: COLORS.darkGray },
-  subtitle: { fontSize: 13, color: COLORS.gray, marginTop: 4 },
+  textContainer: { flex: 1, marginHorizontal: 12 },
+  eyebrow: { fontSize: 10, fontWeight: "900", color: COLORS.purpleDark, letterSpacing: 0.7 },
+  title: { fontSize: 16, fontWeight: "900", color: COLORS.textPrimary, marginTop: 1 },
+  subtitle: { fontSize: 12, fontWeight: "600", color: COLORS.textSecondary, marginTop: 2, lineHeight: 17 },
 });
 
 export default UpgradeBanner;
