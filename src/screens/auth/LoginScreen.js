@@ -1,25 +1,16 @@
 import React, { useState, useContext } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  TextInput,
-  TouchableOpacity,
-} from "react-native";
+import { View, Text, StyleSheet, Pressable } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { FontAwesome6 } from "@expo/vector-icons";
-import { COLORS } from "../../constants/colors";
+import { COLORS, FONTS, SPACE, TYPE } from "../../theme/tokens";
 import { AuthContext } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
-import NeubrutalistButton from "../../components/NeubrutalistButton";
-import DuoBadge from "../../components/DuoBadge";
+import { Button, Card, DecoCard, Input, StaggerItem } from "../../components/ui";
+import SuxessIcon from "../../components/icons/SuxessIcon";
 import KeyboardSafeScrollView from "../../components/KeyboardSafeScrollView";
 
 const LoginScreen = ({ navigation }) => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [isPasswordVisible, setIsPasswordVisible] = useState(false);
-  const [focusedField, setFocusedField] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
 
   const { login } = useContext(AuthContext);
@@ -53,184 +44,136 @@ const LoginScreen = ({ navigation }) => {
   return (
     <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
       <KeyboardSafeScrollView contentContainerStyle={styles.scrollContainer}>
-        <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
-          <FontAwesome6 name="arrow-left" size={18} color={COLORS.textPrimary} />
-        </TouchableOpacity>
-
-        <View style={styles.headerBlock}>
-          <DuoBadge icon="bolt" color="gold" size={58} style={{ marginBottom: 16 }} />
-          <Text style={styles.headerTitle}>Welcome Back!</Text>
-          <Text style={styles.headerSubtitle}>
-            Sign in to continue your lessons and tutor matches.
-          </Text>
-        </View>
-
-        <View style={styles.formContainer}>
-          <Text style={styles.label}>EMAIL ADDRESS</Text>
-          <View
-            style={[
-              styles.inputWrapper,
-              focusedField === "email" && styles.inputWrapperFocused,
-            ]}
-          >
-            <FontAwesome6
-              name="envelope"
-              size={16}
-              color={focusedField === "email" ? COLORS.brandDark : COLORS.textPlaceholder}
-              style={styles.inputIcon}
-              solid
-            />
-            <TextInput
-              style={styles.input}
-              placeholder="you@example.com"
-              placeholderTextColor={COLORS.textPlaceholder}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              value={email}
-              onChangeText={setEmail}
-              onFocus={() => setFocusedField("email")}
-              onBlur={() => setFocusedField(null)}
-              cursorColor={COLORS.brandInk}
-            />
-          </View>
-
-          <Text style={styles.label}>PASSWORD</Text>
-          <View
-            style={[
-              styles.inputWrapper,
-              focusedField === "password" && styles.inputWrapperFocused,
-            ]}
-          >
-            <FontAwesome6
-              name="lock"
-              size={16}
-              color={focusedField === "password" ? COLORS.brandDark : COLORS.textPlaceholder}
-              style={styles.inputIcon}
-            />
-            <TextInput
-              style={styles.input}
-              placeholder="••••••••"
-              placeholderTextColor={COLORS.textPlaceholder}
-              secureTextEntry={!isPasswordVisible}
-              value={password}
-              onChangeText={setPassword}
-              onFocus={() => setFocusedField("password")}
-              onBlur={() => setFocusedField(null)}
-              cursorColor={COLORS.brandInk}
-            />
-            <TouchableOpacity
-              onPress={() => setIsPasswordVisible(!isPasswordVisible)}
-              style={styles.eyeIcon}
+        <StaggerItem index={0}>
+          <View style={styles.topRow}>
+            <Card
+              onPress={() => navigation.goBack()}
+              padding={10}
+              radius={14}
+              style={styles.backBtn}
             >
-              <FontAwesome6
-                name={isPasswordVisible ? "eye-slash" : "eye"}
-                size={16}
-                color={COLORS.textSecondary}
-              />
-            </TouchableOpacity>
+              <SuxessIcon name="arrow-left" size={20} color={COLORS.ink} />
+            </Card>
           </View>
+        </StaggerItem>
 
-          <TouchableOpacity
-            style={styles.forgotContainer}
+        <StaggerItem index={1}>
+          <DecoCard tone="yellow" style={styles.heroBanner}>
+            <Text style={styles.overline}>WELCOME BACK</Text>
+            <Text style={styles.headerTitle}>Pick up right where you left off.</Text>
+            <Text style={styles.headerSubtitle}>
+              Sign in to manage active lessons, messages, and verified matches.
+            </Text>
+          </DecoCard>
+        </StaggerItem>
+
+        <StaggerItem index={2}>
+          <Input
+            label="Email Address"
+            placeholder="you@example.com"
+            icon="mail"
+            keyboardType="email-address"
+            autoCapitalize="none"
+            value={email}
+            onChangeText={setEmail}
+          />
+
+          <Input
+            label="Password"
+            placeholder="Enter your password"
+            icon="lock"
+            secureTextEntry
+            value={password}
+            onChangeText={setPassword}
+            onSubmitEditing={handleLogin}
+          />
+
+          <Pressable
+            style={styles.forgotRow}
             onPress={() => navigation.navigate("ForgotPassword")}
+            hitSlop={8}
           >
-            <Text style={styles.forgotPassword}>FORGOT PASSWORD?</Text>
-          </TouchableOpacity>
+            <Text style={styles.forgotText}>Forgot password?</Text>
+          </Pressable>
 
-          <NeubrutalistButton
-            title="SIGN IN"
+          <Button
+            title="Sign In"
             onPress={handleLogin}
             loading={isLoading}
           />
-        </View>
+        </StaggerItem>
 
-        <View style={styles.footer}>
-          <Text style={styles.footerText}>New to Suxess? </Text>
-          <TouchableOpacity onPress={() => navigation.navigate("SignUp")}>
-            <Text style={styles.signupText}>CREATE ACCOUNT</Text>
-          </TouchableOpacity>
-        </View>
+        <StaggerItem index={3}>
+          <View style={styles.footer}>
+            <Text style={styles.footerText}>New to Suxess? </Text>
+            <Pressable onPress={() => navigation.navigate("SignUp")} hitSlop={8}>
+              <Text style={styles.signupText}>Create Account</Text>
+            </Pressable>
+          </View>
+        </StaggerItem>
       </KeyboardSafeScrollView>
     </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.bg },
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.cream,
+  },
   scrollContainer: {
-    paddingHorizontal: 20,
-    paddingTop: 14,
-    paddingBottom: 36,
+    paddingHorizontal: SPACE.lg,
+    paddingTop: SPACE.sm,
+    paddingBottom: SPACE.xxl,
   },
-  backButton: {
-    width: 42,
-    height: 42,
-    borderRadius: 14,
-    backgroundColor: COLORS.surface,
-    borderWidth: 2,
-    borderBottomWidth: 4,
-    borderColor: COLORS.border,
-    justifyContent: "center",
+  topRow: {
+    alignItems: "flex-start",
+    marginBottom: SPACE.md,
+  },
+  backBtn: {
+    width: 46,
     alignItems: "center",
-    marginBottom: 22,
+    justifyContent: "center",
   },
-  headerBlock: { marginBottom: 26 },
+  heroBanner: {
+    marginBottom: SPACE.lg,
+  },
+  overline: {
+    ...TYPE.overline,
+    marginBottom: 4,
+  },
   headerTitle: {
-    fontSize: 32,
-    fontWeight: "900",
-    color: COLORS.textPrimary,
-    letterSpacing: -0.5,
+    ...TYPE.h1,
+    marginBottom: 6,
   },
   headerSubtitle: {
-    fontSize: 15,
-    fontWeight: "500",
-    color: COLORS.textSecondary,
-    lineHeight: 22,
-    marginTop: 4,
+    ...TYPE.body,
   },
-  formContainer: { width: "100%" },
-  label: {
-    fontSize: 12,
-    color: COLORS.textSecondary,
-    marginBottom: 6,
-    marginLeft: 2,
-    fontWeight: "800",
-    letterSpacing: 0.6,
+  forgotRow: {
+    alignSelf: "flex-end",
+    marginTop: -4,
+    marginBottom: SPACE.md,
   },
-  inputWrapper: {
+  forgotText: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 13,
+    color: COLORS.blueEdge,
+  },
+  footer: {
     flexDirection: "row",
+    justifyContent: "center",
     alignItems: "center",
-    backgroundColor: COLORS.surface,
-    borderRadius: 16,
-    borderWidth: 2,
-    borderBottomWidth: 4,
-    borderColor: COLORS.border,
-    paddingHorizontal: 14,
-    height: 56,
-    marginBottom: 16,
+    marginTop: SPACE.xl,
   },
-  inputWrapperFocused: {
-    borderColor: COLORS.brand,
+  footerText: {
+    ...TYPE.body,
   },
-  inputIcon: { marginRight: 12 },
-  input: {
-    flex: 1,
-    height: 50,
-    fontSize: 16,
-    fontWeight: "600",
-    color: COLORS.textPrimary,
+  signupText: {
+    fontFamily: FONTS.black,
+    fontSize: 15,
+    color: COLORS.ink,
+    textDecorationLine: "underline",
   },
-  eyeIcon: { padding: 8 },
-  forgotContainer: { alignItems: "flex-end", marginBottom: 18, marginTop: -2 },
-  forgotPassword: {
-    color: COLORS.blueDark,
-    fontWeight: "800",
-    fontSize: 12,
-    letterSpacing: 0.5,
-  },
-  footer: { flexDirection: "row", justifyContent: "center", marginTop: 28 },
-  footerText: { fontSize: 15, fontWeight: "600", color: COLORS.textSecondary },
-  signupText: { fontSize: 15, color: COLORS.brandDark, fontWeight: "900" },
 });
 
 export default LoginScreen;

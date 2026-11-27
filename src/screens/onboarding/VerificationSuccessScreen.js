@@ -1,10 +1,15 @@
 import React, { useContext } from "react";
 import { View, Text, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { COLORS } from "../../constants/colors";
+import { COLORS, SPACE, TYPE } from "../../theme/tokens";
 import { AuthContext } from "../../context/AuthContext";
-import DuoBadge from "../../components/DuoBadge";
-import NeubrutalistButton from "../../components/NeubrutalistButton";
+import {
+  Button,
+  DecoCard,
+  CelebrationOverlay,
+  StepPath,
+  StaggerItem,
+} from "../../components/ui";
 
 const VerificationSuccessScreen = () => {
   const { user, refreshUserVerification } = useContext(AuthContext);
@@ -12,20 +17,39 @@ const VerificationSuccessScreen = () => {
   return (
     <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
       <View style={styles.content}>
-        <DuoBadge icon="trophy" color="green" size={88} style={{ marginBottom: 24 }} />
-        <Text style={styles.title}>You're All Set!</Text>
-        <Text style={styles.subtitle}>
-          Your safety details are saved. Jump into your Suxess dashboard and find the ideal tutor match!
-        </Text>
+        <StaggerItem index={0}>
+          <DecoCard tone="green" style={styles.heroCard}>
+            <View style={styles.celebrationWrap}>
+              <CelebrationOverlay size={88} />
+            </View>
+            <Text style={styles.overline}>SAFETY DETAILS SAVED</Text>
+            <Text style={styles.title}>You're Ready to Go!</Text>
+            <Text style={styles.subtitle}>
+              Your identity details are locked in. Head into your Suxess dashboard and match with top-rated tutors!
+            </Text>
+          </DecoCard>
+        </StaggerItem>
+
+        <StaggerItem index={1}>
+          <StepPath
+            steps={[
+              { label: "Account", icon: "check", state: "done" },
+              { label: "NIN Submitted", icon: "check", state: "done" },
+              { label: "Dashboard", icon: "home", state: "active" },
+            ]}
+          />
+        </StaggerItem>
       </View>
 
-      <View style={styles.footer}>
-        <NeubrutalistButton
-          title="ENTER DASHBOARD"
-          variant="success"
-          onPress={() => refreshUserVerification(user?.verificationStatus || "Pending")}
+      <StaggerItem index={2} style={styles.footer}>
+        <Button
+          title="Enter Dashboard"
+          variant="green"
+          onPress={() =>
+            refreshUserVerification(user?.verificationStatus || "Pending")
+          }
         />
-      </View>
+      </StaggerItem>
     </SafeAreaView>
   );
 };
@@ -33,31 +57,35 @@ const VerificationSuccessScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.bg,
-    paddingHorizontal: 22,
+    backgroundColor: COLORS.cream,
+    paddingHorizontal: SPACE.lg,
+    paddingVertical: SPACE.lg,
     justifyContent: "space-between",
   },
   content: {
     flex: 1,
     justifyContent: "center",
+  },
+  heroCard: {
+    marginBottom: SPACE.md,
+  },
+  celebrationWrap: {
     alignItems: "center",
+    marginBottom: SPACE.sm,
+  },
+  overline: {
+    ...TYPE.overline,
+    marginBottom: 4,
   },
   title: {
-    fontSize: 30,
-    fontWeight: "900",
-    color: COLORS.textPrimary,
-    textAlign: "center",
-    letterSpacing: -0.5,
+    ...TYPE.h1,
+    marginBottom: 6,
   },
   subtitle: {
-    fontSize: 16,
-    color: COLORS.textSecondary,
-    textAlign: "center",
-    marginTop: 12,
-    lineHeight: 24,
+    ...TYPE.body,
   },
   footer: {
-    paddingBottom: 22,
+    paddingTop: SPACE.sm,
   },
 });
 

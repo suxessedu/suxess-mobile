@@ -1,18 +1,18 @@
 import React, { useState } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  TextInput,
-  TouchableOpacity,
-} from "react-native";
+import { View, Text, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { FontAwesome6 } from "@expo/vector-icons";
-import { COLORS } from "../../constants/colors";
+import { COLORS, SPACE, TYPE } from "../../theme/tokens";
 import api from "../../services/api";
 import { useToast } from "../../context/ToastContext";
-import NeubrutalistButton from "../../components/NeubrutalistButton";
-import DuoBadge from "../../components/DuoBadge";
+import {
+  Button,
+  Card,
+  DecoCard,
+  Input,
+  StepPath,
+  StaggerItem,
+} from "../../components/ui";
+import SuxessIcon from "../../components/icons/SuxessIcon";
 import KeyboardSafeScrollView from "../../components/KeyboardSafeScrollView";
 
 const ForgotPasswordScreen = ({ navigation }) => {
@@ -21,12 +21,15 @@ const ForgotPasswordScreen = ({ navigation }) => {
   const [email, setEmail] = useState("");
   const [otp, setOtp] = useState("");
   const [newPassword, setNewPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
   const handleRequestOtp = async () => {
     if (!email.trim()) {
-      showToast({ title: "Email Required", message: "Enter your account email first.", type: "error" });
+      showToast({
+        title: "Email Required",
+        message: "Enter your account email first.",
+        type: "error",
+      });
       return;
     }
     setIsLoading(true);
@@ -51,11 +54,19 @@ const ForgotPasswordScreen = ({ navigation }) => {
 
   const handleResetPassword = async () => {
     if (!otp.trim() || !newPassword) {
-      showToast({ title: "Incomplete", message: "Enter the 6-digit code and new password.", type: "error" });
+      showToast({
+        title: "Incomplete",
+        message: "Enter the 6-digit code and new password.",
+        type: "error",
+      });
       return;
     }
     if (newPassword.length < 6) {
-      showToast({ title: "Weak Password", message: "Password must be at least 6 characters.", type: "error" });
+      showToast({
+        title: "Weak Password",
+        message: "Password must be at least 6 characters.",
+        type: "error",
+      });
       return;
     }
     setIsLoading(true);
@@ -67,10 +78,9 @@ const ForgotPasswordScreen = ({ navigation }) => {
       });
       showAlert({
         type: "success",
-        icon: "key",
         title: "Password Updated!",
         message: "Your new password is ready. Sign in to access your account.",
-        buttonText: "BACK TO SIGN IN",
+        buttonText: "Back to Sign In",
         onConfirm: () => navigation.navigate("Login"),
       });
     } catch (error) {
@@ -87,157 +97,133 @@ const ForgotPasswordScreen = ({ navigation }) => {
   return (
     <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
       <KeyboardSafeScrollView contentContainerStyle={styles.scrollContainer}>
-        <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
-          <FontAwesome6 name="arrow-left" size={18} color={COLORS.textPrimary} />
-        </TouchableOpacity>
+        <StaggerItem index={0}>
+          <View style={styles.topRow}>
+            <Card
+              onPress={() => navigation.goBack()}
+              padding={10}
+              radius={14}
+              style={styles.backBtn}
+            >
+              <SuxessIcon name="arrow-left" size={20} color={COLORS.ink} />
+            </Card>
+          </View>
+        </StaggerItem>
 
-        <DuoBadge icon="key" color="blue" size={62} style={{ marginBottom: 18 }} />
+        <StaggerItem index={1}>
+          <DecoCard tone="blue" style={{ marginBottom: SPACE.md }}>
+            <Text style={styles.overline}>ACCOUNT RECOVERY</Text>
+            <Text style={styles.headerTitle}>
+              {step === 1 ? "Reset Your Password" : "Enter Recovery Code"}
+            </Text>
+            <Text style={styles.headerSubtitle}>
+              {step === 1
+                ? "Enter the email linked to your Suxess account and we will send a 6-digit code."
+                : `We sent a 6-digit code to ${email}. Enter it below with a fresh password.`}
+            </Text>
+          </DecoCard>
 
-        <Text style={styles.headerTitle}>
-          {step === 1 ? "Reset Password" : "Enter 6-Digit Code"}
-        </Text>
-        <Text style={styles.headerSubtitle}>
-          {step === 1
-            ? "Enter the email linked to your Suxess account and we'll email you a recovery code."
-            : `We sent a code to ${email}. Enter it below with your new password.`}
-        </Text>
+          <StepPath
+            style={{ marginBottom: SPACE.lg }}
+            steps={[
+              { label: "Email", icon: "mail", state: step > 1 ? "done" : "active" },
+              { label: "6-Digit Code", icon: "key", state: step === 2 ? "active" : "locked" },
+              { label: "Updated", icon: "check", state: "locked" },
+            ]}
+          />
+        </StaggerItem>
 
-        {step === 1 ? (
-          <View style={styles.form}>
-            <Text style={styles.label}>EMAIL ADDRESS</Text>
-            <View style={styles.inputWrapper}>
-              <FontAwesome6 name="envelope" size={16} color={COLORS.textPlaceholder} style={styles.inputIcon} solid />
-              <TextInput
-                style={styles.input}
+        <StaggerItem index={2}>
+          {step === 1 ? (
+            <View>
+              <Input
+                label="Email Address"
                 placeholder="you@example.com"
-                placeholderTextColor={COLORS.textPlaceholder}
+                icon="mail"
                 keyboardType="email-address"
                 autoCapitalize="none"
                 value={email}
                 onChangeText={setEmail}
-                cursorColor={COLORS.brandInk}
+              />
+
+              <Button
+                title="Send Reset Code"
+                variant="blue"
+                onPress={handleRequestOtp}
+                loading={isLoading}
               />
             </View>
-
-            <NeubrutalistButton
-              title="SEND RESET CODE"
-              variant="blue"
-              onPress={handleRequestOtp}
-              loading={isLoading}
-            />
-          </View>
-        ) : (
-          <View style={styles.form}>
-            <Text style={styles.label}>6-DIGIT RECOVERY CODE</Text>
-            <View style={styles.inputWrapper}>
-              <FontAwesome6 name="hashtag" size={16} color={COLORS.textPlaceholder} style={styles.inputIcon} />
-              <TextInput
-                style={styles.input}
+          ) : (
+            <View>
+              <Input
+                label="6-Digit Recovery Code"
                 placeholder="123456"
-                placeholderTextColor={COLORS.textPlaceholder}
+                icon="key"
                 keyboardType="number-pad"
                 maxLength={6}
                 value={otp}
                 onChangeText={setOtp}
-                cursorColor={COLORS.brandInk}
               />
-            </View>
 
-            <Text style={styles.label}>NEW PASSWORD</Text>
-            <View style={styles.inputWrapper}>
-              <FontAwesome6 name="lock" size={16} color={COLORS.textPlaceholder} style={styles.inputIcon} />
-              <TextInput
-                style={styles.input}
+              <Input
+                label="New Password"
                 placeholder="At least 6 characters"
-                placeholderTextColor={COLORS.textPlaceholder}
-                secureTextEntry={!showPassword}
+                icon="lock"
+                secureTextEntry
                 value={newPassword}
                 onChangeText={setNewPassword}
-                cursorColor={COLORS.brandInk}
               />
-              <TouchableOpacity onPress={() => setShowPassword(!showPassword)} style={{ padding: 8 }}>
-                <FontAwesome6
-                  name={showPassword ? "eye-slash" : "eye"}
-                  size={16}
-                  color={COLORS.textSecondary}
-                />
-              </TouchableOpacity>
+
+              <Button
+                title="Save New Password"
+                onPress={handleResetPassword}
+                loading={isLoading}
+              />
+
+              <Button
+                title="Resend Code"
+                variant="ghost"
+                onPress={handleRequestOtp}
+                style={{ marginTop: SPACE.xs }}
+              />
             </View>
-
-            <NeubrutalistButton
-              title="SAVE NEW PASSWORD"
-              onPress={handleResetPassword}
-              loading={isLoading}
-            />
-
-            <TouchableOpacity style={styles.resendBtn} onPress={handleRequestOtp}>
-              <Text style={styles.resendText}>RESEND CODE</Text>
-            </TouchableOpacity>
-          </View>
-        )}
+          )}
+        </StaggerItem>
       </KeyboardSafeScrollView>
     </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.bg },
-  scrollContainer: { paddingHorizontal: 20, paddingTop: 14, paddingBottom: 40 },
-  backButton: {
-    width: 42,
-    height: 42,
-    borderRadius: 14,
-    backgroundColor: COLORS.surface,
-    borderWidth: 2,
-    borderBottomWidth: 4,
-    borderColor: COLORS.border,
-    justifyContent: "center",
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.cream,
+  },
+  scrollContainer: {
+    paddingHorizontal: SPACE.lg,
+    paddingTop: SPACE.sm,
+    paddingBottom: SPACE.xxl,
+  },
+  topRow: {
+    alignItems: "flex-start",
+    marginBottom: SPACE.md,
+  },
+  backBtn: {
+    width: 46,
     alignItems: "center",
-    marginBottom: 22,
+    justifyContent: "center",
+  },
+  overline: {
+    ...TYPE.overline,
+    marginBottom: 4,
   },
   headerTitle: {
-    fontSize: 28,
-    fontWeight: "900",
-    color: COLORS.textPrimary,
-    marginBottom: 8,
-    letterSpacing: -0.4,
+    ...TYPE.h1,
+    marginBottom: 6,
   },
   headerSubtitle: {
-    fontSize: 15,
-    color: COLORS.textSecondary,
-    lineHeight: 22,
-    marginBottom: 26,
+    ...TYPE.body,
   },
-  form: { width: "100%" },
-  label: {
-    fontSize: 12,
-    color: COLORS.textSecondary,
-    marginBottom: 6,
-    fontWeight: "800",
-    letterSpacing: 0.6,
-  },
-  inputWrapper: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: COLORS.surface,
-    borderRadius: 16,
-    borderWidth: 2,
-    borderBottomWidth: 4,
-    borderColor: COLORS.border,
-    paddingHorizontal: 14,
-    height: 56,
-    marginBottom: 16,
-  },
-  inputIcon: { marginRight: 12 },
-  input: {
-    flex: 1,
-    height: 50,
-    fontSize: 16,
-    fontWeight: "600",
-    color: COLORS.textPrimary,
-  },
-  resendBtn: { alignItems: "center", marginTop: 18, paddingVertical: 8 },
-  resendText: { fontSize: 13, color: COLORS.blueDark, fontWeight: "900", letterSpacing: 0.5 },
 });
 
 export default ForgotPasswordScreen;

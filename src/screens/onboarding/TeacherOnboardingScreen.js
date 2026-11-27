@@ -1,27 +1,29 @@
 import React, { useState, useContext, useEffect } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  TextInput,
-  TouchableOpacity,
-  ActivityIndicator,
-} from "react-native";
+import { View, Text, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { FontAwesome6 } from "@expo/vector-icons";
-import { COLORS } from "../../constants/colors";
+import { COLORS, FONTS, RADII, SPACE, TYPE } from "../../theme/tokens";
 import api from "../../services/api";
 import { AuthContext } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import SubjectPicker from "../../components/SubjectPicker";
-import NeubrutalistButton from "../../components/NeubrutalistButton";
-import DuoBadge from "../../components/DuoBadge";
+import {
+  Button,
+  Card,
+  DecoCard,
+  Chip,
+  Input,
+  ProgressBar,
+  CelebrationOverlay,
+  StaggerItem,
+} from "../../components/ui";
+import SuxessIcon, { resolveSubjectIconName } from "../../components/icons/SuxessIcon";
+import { FormScreenSkeleton } from "../../components/SkeletonLoader";
 import KeyboardSafeScrollView from "../../components/KeyboardSafeScrollView";
 
 const MODE_OPTIONS = [
-  { key: "physical", label: "In-Person", icon: "house-chimney", badge: "gold" },
-  { key: "online", label: "Online", icon: "laptop-code", badge: "blue" },
-  { key: "both", label: "Hybrid", icon: "earth-africa", badge: "green" },
+  { key: "physical", label: "In-Person", icon: "location", tone: "yellow" },
+  { key: "online", label: "Online", icon: "online", tone: "blue" },
+  { key: "both", label: "Hybrid", icon: "tutor", tone: "green" },
 ];
 
 const TeacherOnboardingScreen = ({ navigation }) => {
@@ -77,7 +79,9 @@ const TeacherOnboardingScreen = ({ navigation }) => {
     }
     setIsGeocoding(true);
     try {
-      const res = await api.post("/common/geocode", { address: formData.homeAddress.trim() });
+      const res = await api.post("/common/geocode", {
+        address: formData.homeAddress.trim(),
+      });
       if (res.data?.latitude && res.data?.longitude) {
         setFormData((prev) => ({
           ...prev,
@@ -137,7 +141,9 @@ const TeacherOnboardingScreen = ({ navigation }) => {
     } catch (error) {
       showToast({
         title: "Save Failed",
-        message: error.response?.data?.message || "Please check your inputs and try again.",
+        message:
+          error.response?.data?.message ||
+          "Please check your inputs and try again.",
         type: "error",
       });
     } finally {
@@ -145,10 +151,26 @@ const TeacherOnboardingScreen = ({ navigation }) => {
     }
   };
 
+  const selectedSubjectsList = formData.relevantSubjects
+    ? formData.relevantSubjects
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean)
+    : [];
+
+  // Calculate live profile completion progress across 5 sections
+  const completedSections = [
+    Boolean(formData.tutoringMode && (!requiresLocation || formData.homeAddress?.trim())),
+    Boolean(formData.highestQualification?.trim() && selectedSubjectsList.length > 0),
+    Boolean(formData.teachingPhilosophy?.trim() || formData.lessonPlanning?.trim()),
+    Boolean(formData.guarantorName?.trim()),
+    Boolean(formData.bankName?.trim() && formData.accountNumber?.trim()),
+  ].filter(Boolean).length;
+
   if (loadingProfile) {
     return (
-      <SafeAreaView style={[styles.container, { justifyContent: "center", alignItems: "center" }]}>
-        <ActivityIndicator size="large" color={COLORS.brand} />
+      <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
+        <FormScreenSkeleton />
       </SafeAreaView>
     );
   }
@@ -156,14 +178,20 @@ const TeacherOnboardingScreen = ({ navigation }) => {
   if (submissionSuccess) {
     return (
       <SafeAreaView style={styles.successContainer} edges={["top", "bottom"]}>
-        <DuoBadge icon="award" color="green" size={88} style={{ marginBottom: 22 }} />
-        <Text style={styles.successTitle}>Tutor Profile Live!</Text>
-        <Text style={styles.successSubtitle}>
-          Your teaching mode, subjects, and bank payout details are active for student matching.
-        </Text>
-        <NeubrutalistButton
-          title="GO TO DASHBOARD"
-          variant="success"
+        <DecoCard tone="green" style={{ width: "100%", marginBottom: SPACE.lg }}>
+          <View style={{ alignItems: "center", marginBottom: SPACE.sm }}>
+            <CelebrationOverlay size={88} />
+          </View>
+          <Text style={styles.overline}>PROFILE READY</Text>
+          <Text style={styles.successTitle}>Tutor Profile Live!</Text>
+          <Text style={styles.successSubtitle}>
+            Your teaching mode, subjects, and bank payout details are active for student matching.
+          </Text>
+        </DecoCard>
+
+        <Button
+          title="Go to Dashboard"
+          variant="green"
           onPress={() => {
             refreshUserProfile({ tutoringMode: formData.tutoringMode });
             if (navigation.canGoBack()) navigation.goBack();
@@ -178,376 +206,338 @@ const TeacherOnboardingScreen = ({ navigation }) => {
     <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
       <View style={styles.header}>
         {navigation.canGoBack() ? (
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-            <FontAwesome6 name="arrow-left" size={17} color={COLORS.textPrimary} />
-          </TouchableOpacity>
+          <Card
+            onPress={() => navigation.goBack()}
+            padding={8}
+            radius={12}
+            style={styles.backBtn}
+          >
+            <SuxessIcon name="arrow-left" size={18} color={COLORS.ink} />
+          </Card>
         ) : (
-          <View style={{ width: 40 }} />
+          <View style={{ width: 42 }} />
         )}
-        <Text style={styles.title}>Tutor Profile</Text>
-        <View style={{ width: 40 }} />
+        <View style={styles.progressWrap}>
+          <Text style={styles.progressLabel}>
+            TUTOR SETUP ({completedSections}/5)
+          </Text>
+          <ProgressBar progress={completedSections / 5} tone="green" height={10} />
+        </View>
+        <View style={{ width: 42 }} />
       </View>
 
       <KeyboardSafeScrollView contentContainerStyle={styles.scrollContainer}>
-        <Text style={styles.sectionTitle}>1. How Do You Teach?</Text>
-        <View style={styles.modeGrid}>
-          {MODE_OPTIONS.map((opt) => {
-            const active = formData.tutoringMode === opt.key;
-            return (
-              <TouchableOpacity
-                key={opt.key}
-                style={styles.modeOuter}
-                onPress={() => handleInputChange("tutoringMode", opt.key)}
-                activeOpacity={0.9}
-              >
-                <View
-                  style={[
-                    styles.modeLip,
-                    active && { backgroundColor: COLORS.brandDark },
-                  ]}
-                />
-                <View style={[styles.modeCard, active && styles.modeCardActive]}>
-                  <DuoBadge
-                    icon={opt.icon}
-                    color={active ? opt.badge : "neutral"}
-                    size={38}
+        <StaggerItem index={0}>
+          <DecoCard tone="blue" style={{ marginBottom: SPACE.lg }}>
+            <Text style={styles.overline}>TEACHING PROFILE</Text>
+            <Text style={styles.heroTitle}>Stand Out to Families</Text>
+            <Text style={styles.heroSub}>
+              Complete your teaching setup so our matching engine pairs you with high-fit students.
+            </Text>
+          </DecoCard>
+        </StaggerItem>
+
+        <StaggerItem index={1}>
+          <Text style={styles.sectionTitle}>How Do You Teach?</Text>
+          <View style={styles.modeGrid}>
+            {MODE_OPTIONS.map((opt) => {
+              const active = formData.tutoringMode === opt.key;
+              return (
+                <Card
+                  key={opt.key}
+                  onPress={() => handleInputChange("tutoringMode", opt.key)}
+                  tone={active ? opt.tone : undefined}
+                  padding={SPACE.sm}
+                  radius={RADII.md}
+                  style={styles.modeCard}
+                  contentStyle={styles.modeInner}
+                >
+                  <SuxessIcon
+                    name={opt.icon}
+                    size={22}
+                    color={COLORS.ink}
+                    accentColor={COLORS.yellow}
                   />
-                  <Text style={[styles.modeLabel, active && styles.modeLabelActive]}>
-                    {opt.label}
-                  </Text>
+                  <Text style={styles.modeLabel}>{opt.label}</Text>
+                </Card>
+              );
+            })}
+          </View>
+
+          {requiresLocation && (
+            <Card style={{ marginBottom: SPACE.md }}>
+              <Input
+                label="Home / Base Area Address *"
+                placeholder="e.g., 14 Admiralty Way, Lekki Phase 1, Lagos"
+                icon="location"
+                multiline
+                value={formData.homeAddress || ""}
+                onChangeText={(v) => handleInputChange("homeAddress", v)}
+              />
+
+              <View style={styles.radiusRow}>
+                <View style={{ flex: 1, marginRight: SPACE.sm }}>
+                  <Input
+                    label="Max Travel (km)"
+                    placeholder="15"
+                    keyboardType="numeric"
+                    value={String(formData.serviceRadiusKm || "15")}
+                    onChangeText={(v) => handleInputChange("serviceRadiusKm", v)}
+                    style={{ marginBottom: 0 }}
+                  />
                 </View>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
-
-        {requiresLocation && (
-          <View style={styles.locationBox}>
-            <Text style={styles.label}>HOME / BASE AREA ADDRESS *</Text>
-            <TextInput
-              style={[styles.input, styles.textAreaSmall]}
-              placeholder="e.g., 14 Admiralty Way, Lekki Phase 1, Lagos"
-              placeholderTextColor={COLORS.textPlaceholder}
-              multiline
-              value={formData.homeAddress || ""}
-              onChangeText={(v) => handleInputChange("homeAddress", v)}
-            />
-
-            <View style={styles.radiusRow}>
-              <View style={{ flex: 1, marginRight: 10 }}>
-                <Text style={styles.label}>MAX TRAVEL (KM)</Text>
-                <TextInput
-                  style={[styles.input, { marginBottom: 0 }]}
-                  placeholder="15"
-                  keyboardType="numeric"
-                  value={String(formData.serviceRadiusKm || "15")}
-                  onChangeText={(v) => handleInputChange("serviceRadiusKm", v)}
+                <Button
+                  title={
+                    isGeocoding
+                      ? "Pinning..."
+                      : formData.latitude
+                      ? "Pinned"
+                      : "Verify Area"
+                  }
+                  size="sm"
+                  variant={formData.latitude ? "green" : "primary"}
+                  onPress={handlePinLocation}
+                  loading={isGeocoding}
                 />
               </View>
-              <TouchableOpacity
-                style={styles.pinButton}
-                onPress={handlePinLocation}
-                disabled={isGeocoding}
-              >
-                <FontAwesome6 name="location-crosshairs" size={15} color={COLORS.brandInk} />
-                <Text style={styles.pinButtonText}>
-                  {isGeocoding ? "PINNING..." : formData.latitude ? "PINNED ✓" : "VERIFY AREA"}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        )}
+            </Card>
+          )}
+        </StaggerItem>
 
-        <Text style={styles.sectionTitle}>2. Qualifications & Subjects</Text>
+        <StaggerItem index={2}>
+          <Text style={styles.sectionTitle}>Qualifications & Subjects</Text>
+          <Input
+            label="Highest Qualification *"
+            placeholder="e.g., B.Sc. Mathematics, B.Ed., M.Sc."
+            icon="tutor"
+            value={formData.highestQualification || ""}
+            onChangeText={(v) => handleInputChange("highestQualification", v)}
+          />
 
-        <Text style={styles.label}>HIGHEST QUALIFICATION *</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="e.g., B.Sc. Mathematics, B.Ed., M.Sc."
-          placeholderTextColor={COLORS.textPlaceholder}
-          value={formData.highestQualification || ""}
-          onChangeText={(v) => handleInputChange("highestQualification", v)}
-        />
-
-        <Text style={styles.label}>SUBJECTS YOU TEACH *</Text>
-        <TouchableOpacity
-          style={[styles.input, styles.subjectSelector]}
-          onPress={() => setShowSubjectPicker(true)}
-        >
-          <Text
-            style={{
-              color: formData.relevantSubjects ? COLORS.textPrimary : COLORS.textPlaceholder,
-              fontSize: 15,
-              fontWeight: "600",
-              flex: 1,
-            }}
-            numberOfLines={2}
+          <Text style={styles.fieldLabel}>Subjects You Teach *</Text>
+          <Card
+            onPress={() => setShowSubjectPicker(true)}
+            style={{ marginBottom: SPACE.md }}
+            contentStyle={styles.subjectTriggerRow}
           >
-            {formData.relevantSubjects || "Tap to choose subjects"}
-          </Text>
-          <FontAwesome6 name="chevron-down" size={14} color={COLORS.textSecondary} />
-        </TouchableOpacity>
+            <View style={{ flex: 1 }}>
+              {selectedSubjectsList.length > 0 ? (
+                <View style={styles.subjectChipsWrap}>
+                  {selectedSubjectsList.map((subj) => (
+                    <Chip
+                      key={subj}
+                      label={subj}
+                      icon={resolveSubjectIconName(subj)}
+                      tone="yellow"
+                      size="sm"
+                    />
+                  ))}
+                </View>
+              ) : (
+                <Text style={styles.placeholderText}>
+                  Tap to choose subjects...
+                </Text>
+              )}
+            </View>
+            <SuxessIcon name="chevron-down" size={18} color={COLORS.inkMuted} />
+          </Card>
 
-        <SubjectPicker
-          visible={showSubjectPicker}
-          onClose={() => setShowSubjectPicker(false)}
-          selectedSubjects={
-            formData.relevantSubjects
-              ? formData.relevantSubjects.split(",").map((s) => s.trim()).filter(Boolean)
-              : []
-          }
-          onSelectSubjects={(subjects) =>
-            handleInputChange("relevantSubjects", subjects.join(", "))
-          }
-        />
+          <SubjectPicker
+            visible={showSubjectPicker}
+            onClose={() => setShowSubjectPicker(false)}
+            selectedSubjects={selectedSubjectsList}
+            onSelectSubjects={(subjects) =>
+              handleInputChange("relevantSubjects", subjects.join(", "))
+            }
+          />
 
-        <Text style={styles.label}>TEACHING EXPERIENCE</Text>
-        <TextInput
-          style={[styles.input, styles.textArea]}
-          placeholder="Years of experience, WAEC/JAMB results..."
-          placeholderTextColor={COLORS.textPlaceholder}
-          multiline
-          value={formData.teachingExperience || ""}
-          onChangeText={(v) => handleInputChange("teachingExperience", v)}
-        />
+          <Input
+            label="Teaching Experience"
+            placeholder="Years of experience, WAEC/JAMB track record..."
+            multiline
+            value={formData.teachingExperience || ""}
+            onChangeText={(v) => handleInputChange("teachingExperience", v)}
+          />
+        </StaggerItem>
 
-        <Text style={styles.sectionTitle}>3. Teaching Style</Text>
+        <StaggerItem index={3}>
+          <Text style={styles.sectionTitle}>Teaching Approach</Text>
+          <Input
+            label="Teaching Philosophy"
+            placeholder="How do you inspire students to excel?"
+            multiline
+            value={formData.teachingPhilosophy || ""}
+            onChangeText={(v) => handleInputChange("teachingPhilosophy", v)}
+          />
+          <Input
+            label="Lesson Planning"
+            placeholder="How do you structure lessons & track progress?"
+            multiline
+            value={formData.lessonPlanning || ""}
+            onChangeText={(v) => handleInputChange("lessonPlanning", v)}
+          />
 
-        <Text style={styles.label}>TEACHING PHILOSOPHY</Text>
-        <TextInput
-          style={[styles.input, styles.textArea]}
-          placeholder="How do you inspire students to excel?"
-          placeholderTextColor={COLORS.textPlaceholder}
-          multiline
-          value={formData.teachingPhilosophy || ""}
-          onChangeText={(v) => handleInputChange("teachingPhilosophy", v)}
-        />
+          <Text style={styles.sectionTitle}>Guarantor Details</Text>
+          <Input
+            label="Guarantor Full Name"
+            placeholder="Full Name of Guarantor"
+            icon="account"
+            value={formData.guarantorName || ""}
+            onChangeText={(v) => handleInputChange("guarantorName", v)}
+          />
+          <Input
+            label="Guarantor Phone & Address"
+            placeholder="Phone number, relationship, and address"
+            multiline
+            value={formData.guarantorAddress || ""}
+            onChangeText={(v) => handleInputChange("guarantorAddress", v)}
+          />
 
-        <Text style={styles.label}>LESSON PLANNING</Text>
-        <TextInput
-          style={[styles.input, styles.textArea]}
-          placeholder="How do you structure lessons & track progress?"
-          placeholderTextColor={COLORS.textPlaceholder}
-          multiline
-          value={formData.lessonPlanning || ""}
-          onChangeText={(v) => handleInputChange("lessonPlanning", v)}
-        />
+          <Text style={styles.sectionTitle}>Bank Payout Account</Text>
+          <Input
+            label="Bank Name"
+            placeholder="e.g., GTBank, Access Bank, Zenith Bank"
+            icon="bank"
+            value={formData.bankName || ""}
+            onChangeText={(v) => handleInputChange("bankName", v)}
+          />
+          <Input
+            label="10-Digit Account Number"
+            placeholder="0123456789"
+            icon="wallet"
+            keyboardType="number-pad"
+            maxLength={10}
+            value={formData.accountNumber || ""}
+            onChangeText={(v) => handleInputChange("accountNumber", v)}
+          />
+          <Input
+            label="Account Holder Name"
+            placeholder="Must match your verified legal name"
+            icon="id-card"
+            value={formData.accountName || ""}
+            onChangeText={(v) => handleInputChange("accountName", v)}
+          />
 
-        <Text style={styles.sectionTitle}>4. Guarantor Details</Text>
-
-        <Text style={styles.label}>GUARANTOR FULL NAME</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="Full Name of Guarantor"
-          placeholderTextColor={COLORS.textPlaceholder}
-          value={formData.guarantorName || ""}
-          onChangeText={(v) => handleInputChange("guarantorName", v)}
-        />
-
-        <Text style={styles.label}>GUARANTOR PHONE & ADDRESS</Text>
-        <TextInput
-          style={[styles.input, styles.textAreaSmall]}
-          placeholder="Phone number, relationship, and address"
-          placeholderTextColor={COLORS.textPlaceholder}
-          multiline
-          value={formData.guarantorAddress || ""}
-          onChangeText={(v) => handleInputChange("guarantorAddress", v)}
-        />
-
-        <Text style={styles.sectionTitle}>5. Bank Payout Account</Text>
-
-        <Text style={styles.label}>BANK NAME</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="e.g., GTBank, Access Bank, Zenith Bank"
-          placeholderTextColor={COLORS.textPlaceholder}
-          value={formData.bankName || ""}
-          onChangeText={(v) => handleInputChange("bankName", v)}
-        />
-
-        <Text style={styles.label}>10-DIGIT ACCOUNT NUMBER</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="0123456789"
-          placeholderTextColor={COLORS.textPlaceholder}
-          keyboardType="number-pad"
-          maxLength={10}
-          value={formData.accountNumber || ""}
-          onChangeText={(v) => handleInputChange("accountNumber", v)}
-        />
-
-        <Text style={styles.label}>ACCOUNT HOLDER NAME</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="Must match your verified legal name"
-          placeholderTextColor={COLORS.textPlaceholder}
-          value={formData.accountName || ""}
-          onChangeText={(v) => handleInputChange("accountName", v)}
-        />
-
-        <NeubrutalistButton
-          title="SAVE TUTOR PROFILE"
-          onPress={handleSubmit}
-          loading={isSubmitting}
-          style={{ marginTop: 14 }}
-        />
+          <Button
+            title="Save Tutor Profile"
+            variant="green"
+            onPress={handleSubmit}
+            loading={isSubmitting}
+            style={{ marginTop: SPACE.xs }}
+          />
+        </StaggerItem>
       </KeyboardSafeScrollView>
     </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.bg },
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.cream,
+  },
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingHorizontal: SPACE.md,
+    paddingVertical: SPACE.sm,
     borderBottomWidth: 2,
     borderBottomColor: COLORS.border,
     backgroundColor: COLORS.surface,
   },
-  backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    backgroundColor: COLORS.surfaceAlt,
-    borderWidth: 2,
-    borderBottomWidth: 3,
-    borderColor: COLORS.border,
+  backBtn: {
+    width: 42,
     alignItems: "center",
     justifyContent: "center",
   },
-  title: { fontSize: 19, fontWeight: "900", color: COLORS.textPrimary },
-  scrollContainer: { padding: 18, paddingBottom: 48 },
+  progressWrap: {
+    flex: 1,
+    paddingHorizontal: SPACE.md,
+  },
+  progressLabel: {
+    ...TYPE.overline,
+    textAlign: "center",
+    marginBottom: 4,
+  },
+  scrollContainer: {
+    padding: SPACE.lg,
+    paddingBottom: SPACE.xxl,
+  },
+  overline: {
+    ...TYPE.overline,
+    marginBottom: 4,
+  },
+  heroTitle: {
+    ...TYPE.h1,
+    marginBottom: 4,
+  },
+  heroSub: {
+    ...TYPE.body,
+  },
   sectionTitle: {
-    fontSize: 17,
-    fontWeight: "900",
-    color: COLORS.textPrimary,
-    marginTop: 16,
-    marginBottom: 10,
+    ...TYPE.h2,
+    marginTop: SPACE.sm,
+    marginBottom: SPACE.sm,
   },
   modeGrid: {
     flexDirection: "row",
-    gap: 8,
-    marginBottom: 16,
-  },
-  modeOuter: {
-    flex: 1,
-    position: "relative",
-    paddingBottom: 4,
-  },
-  modeLip: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    top: 4,
-    bottom: 0,
-    borderRadius: 16,
-    backgroundColor: COLORS.cardLip,
+    gap: SPACE.xs,
+    marginBottom: SPACE.md,
   },
   modeCard: {
-    backgroundColor: COLORS.surface,
-    borderWidth: 2,
-    borderColor: COLORS.border,
-    borderRadius: 16,
-    paddingVertical: 12,
-    paddingHorizontal: 6,
-    alignItems: "center",
-    gap: 8,
+    flex: 1,
   },
-  modeCardActive: {
-    backgroundColor: "#FFFDF0",
-    borderColor: COLORS.brand,
+  modeInner: {
+    alignItems: "center",
+    gap: 6,
   },
   modeLabel: {
-    fontSize: 12,
-    fontWeight: "800",
-    color: COLORS.textSecondary,
+    fontFamily: FONTS.black,
+    fontSize: 13,
+    color: COLORS.ink,
     textAlign: "center",
-  },
-  modeLabelActive: {
-    color: COLORS.brandInk,
-    fontWeight: "900",
-  },
-  locationBox: {
-    backgroundColor: COLORS.surface,
-    borderRadius: 18,
-    padding: 14,
-    borderWidth: 2,
-    borderBottomWidth: 4,
-    borderColor: COLORS.border,
-    marginBottom: 8,
   },
   radiusRow: {
     flexDirection: "row",
     alignItems: "flex-end",
   },
-  pinButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    height: 52,
-    paddingHorizontal: 14,
-    borderRadius: 14,
-    backgroundColor: COLORS.brand,
-    borderBottomWidth: 4,
-    borderBottomColor: COLORS.brandDark,
-  },
-  pinButtonText: {
-    fontSize: 12,
-    fontWeight: "900",
-    color: COLORS.brandInk,
-  },
-  label: {
-    fontSize: 12,
-    fontWeight: "800",
-    color: COLORS.textSecondary,
+  fieldLabel: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 13,
+    color: COLORS.inkSoft,
     marginBottom: 6,
     marginLeft: 2,
-    letterSpacing: 0.5,
   },
-  input: {
-    backgroundColor: COLORS.surface,
-    paddingHorizontal: 14,
-    minHeight: 52,
-    borderRadius: 16,
-    fontSize: 15,
-    fontWeight: "600",
-    marginBottom: 14,
-    borderWidth: 2,
-    borderBottomWidth: 4,
-    borderColor: COLORS.border,
-    color: COLORS.textPrimary,
-  },
-  subjectSelector: {
+  subjectTriggerRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingVertical: 12,
   },
-  textAreaSmall: { minHeight: 76, paddingTop: 12, textAlignVertical: "top" },
-  textArea: { minHeight: 96, paddingTop: 12, textAlignVertical: "top" },
+  subjectChipsWrap: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 6,
+    paddingRight: 8,
+  },
+  placeholderText: {
+    fontFamily: FONTS.body,
+    fontSize: 15,
+    color: COLORS.placeholder,
+  },
   successContainer: {
     flex: 1,
-    backgroundColor: COLORS.bg,
+    backgroundColor: COLORS.cream,
     justifyContent: "center",
     alignItems: "center",
-    padding: 28,
+    padding: SPACE.lg,
   },
   successTitle: {
-    fontSize: 28,
-    fontWeight: "900",
-    color: COLORS.textPrimary,
+    ...TYPE.h1,
+    marginBottom: 6,
   },
   successSubtitle: {
-    fontSize: 15,
-    color: COLORS.textSecondary,
-    textAlign: "center",
-    marginTop: 8,
-    marginBottom: 28,
-    lineHeight: 22,
+    ...TYPE.body,
   },
 });
 
