@@ -1,244 +1,141 @@
-import React, { createContext, useContext, useState, useCallback, useRef, useEffect } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  Animated,
-  TouchableOpacity,
-  PanResponder,
-  Modal,
-  Platform,
-} from "react-native";
+import React, { createContext, useContext, useState, useCallback, useEffect } from "react";
+import { View, Text, StyleSheet, Pressable, Platform } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { FontAwesome6 } from "@expo/vector-icons";
-import { COLORS } from "../constants/colors";
-import DuoBadge from "../components/DuoBadge";
-import NeubrutalistButton from "../components/NeubrutalistButton";
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withSpring,
+  withTiming,
+  runOnJS,
+} from "react-native-reanimated";
+import { COLORS, TONES, FONTS, RADII, SPRINGS, DURATIONS, EDGE_DEPTH } from "../theme/tokens";
+import SuxessIcon from "../components/icons/SuxessIcon";
+import BottomSheet from "../components/ui/BottomSheet";
+import CelebrationOverlay from "../components/ui/CelebrationOverlay";
+import SuxessIllustration from "../components/icons/SuxessIllustration";
+import { hapticError, hapticTap } from "../utils/haptics";
 
 const ToastContext = createContext();
 
 export const useToast = () => {
-  const context = useContext(ToastContext);
-  if (!context) {
-    throw new Error("useToast must be used within a ToastProvider");
-  }
-  return context;
+  const ctx = useContext(ToastContext);
+  if (!ctx) throw new Error("useToast must be used within a ToastProvider");
+  return ctx;
 };
 
-const TOAST_THEMES = {
-  success: { badge: "green", icon: "circle-check", border: COLORS.green, lip: COLORS.greenDark, bg: "#F4FDE8" },
-  error: { badge: "coral", icon: "triangle-exclamation", border: COLORS.coral, lip: COLORS.coralDark, bg: "#FFF1F2" },
-  match: { badge: "gold", icon: "graduation-cap", border: COLORS.brand, lip: COLORS.brandDark, bg: "#FFFBEB" },
-  info: { badge: "blue", icon: "bolt", border: COLORS.blue, lip: COLORS.blueDark, bg: "#F0F9FF" },
+const TOAST_TONES = {
+  success: { ...TONES.green, icon: "check" },
+  error: {
+    bg: COLORS.dangerTint,
+    border: COLORS.dangerBorder,
+    edge: COLORS.dangerEdge,
+    accent: COLORS.danger,
+    ink: COLORS.ink,
+    subInk: COLORS.dangerEdge,
+    icon: "alert",
+  },
+  match: { ...TONES.yellow, icon: "tutor" },
+  info: { ...TONES.blue, icon: "notifications" },
 };
 
-const ToastBanner = ({ toast, onDismiss, topInset }) => {
-  const translateY = useRef(new Animated.Value(-120)).current;
-  const scale = useRef(new Animated.Value(0.92)).current;
+const ToastBanner = ({ toast, topInset, onDismiss }) => {
+  const translateY = useSharedValue(-130);
+  const cfg = TOAST_TONES[toast.type] || TOAST_TONES.info;
+
+  const hide = useCallback(() => {
+    translateY.value = withTiming(-140, { duration: DURATIONS.fast }, (done) => {
+      if (done) runOnJS(onDismiss)(toast.id);
+    });
+  }, [onDismiss, toast.id]);
 
   useEffect(() => {
-    Animated.parallel([
-      Animated.spring(translateY, {
-        toValue: 0,
-        friction: 6,
-        tension: 85,
-        useNativeDriver: true,
-      }),
-      Animated.spring(scale, {
-        toValue: 1,
-        friction: 6,
-        tension: 85,
-        useNativeDriver: true,
-      }),
-    ]).start();
-
-    const timer = setTimeout(() => {
-      dismiss();
-    }, toast.duration || 4200);
-
-    return () => clearTimeout(timer);
+    if (toast.type === "error") hapticError();
+    translateY.value = withSpring(0, SPRINGS.bouncy);
+    const t = setTimeout(hide, toast.duration || 3800);
+    return () => clearTimeout(t);
   }, []);
 
-  const dismiss = () => {
-    Animated.timing(translateY, {
-      toValue: -140,
-      duration: 200,
-      useNativeDriver: true,
-    }).start(() => onDismiss(toast.id));
-  };
-
-  const panResponder = useRef(
-    PanResponder.create({
-      onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dy) > 10,
-      onPanResponderRelease: (_, g) => {
-        if (g.dy < -15) dismiss();
-      },
-    })
-  ).current;
-
-  const theme = TOAST_THEMES[toast.type] || TOAST_THEMES.info;
+  const animStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: translateY.value }],
+  }));
 
   return (
     <Animated.View
-      {...panResponder.panHandlers}
       style={[
         styles.toastOuter,
         {
-          marginTop: Math.max(topInset + 8, Platform.OS === "android" ? 38 : 12),
-          transform: [{ translateY }, { scale }],
+          marginTop: Math.max(topInset + 8, Platform.OS === "android" ? 36 : 12),
+          paddingBottom: EDGE_DEPTH,
         },
+        animStyle,
       ]}
     >
-      {/* 3D Lip */}
-      <View style={[styles.toastLip, { backgroundColor: theme.lip }]} />
+      <View style={[styles.toastEdge, { backgroundColor: cfg.edge }]} />
+      <Pressable onPress={hide} style={[styles.toastFace, { backgroundColor: cfg.bg, borderColor: cfg.border }]}>
+        <View style={[styles.iconPill, { backgroundColor: cfg.accent }]}>
+          <SuxessIcon
+            name={cfg.icon}
+            size={18}
+            color={toast.type === "match" ? COLORS.ink : COLORS.white}
+            accentColor={COLORS.white}
+          />
+        </View>
 
-      <View style={[styles.toastFace, { backgroundColor: theme.bg, borderColor: theme.border }]}>
-        <DuoBadge icon={theme.icon} color={theme.badge} size={40} style={{ marginRight: 12 }} />
-
-        <View style={styles.textContainer}>
-          {!!toast.title && <Text style={styles.toastTitle}>{toast.title}</Text>}
-          {!!toast.message && (
+        <View style={{ flex: 1 }}>
+          {toast.title ? <Text style={styles.toastTitle}>{toast.title}</Text> : null}
+          {toast.message ? (
             <Text style={styles.toastMessage} numberOfLines={2}>
               {toast.message}
             </Text>
-          )}
+          ) : null}
         </View>
 
         {toast.action ? (
-          <TouchableOpacity
-            style={styles.actionPill}
+          <Pressable
             onPress={() => {
+              hapticTap();
               toast.action.onPress?.();
-              dismiss();
+              hide();
             }}
+            style={styles.actionBtn}
           >
-            <Text style={styles.actionPillText}>{toast.action.label || "VIEW"}</Text>
-          </TouchableOpacity>
-        ) : (
-          <TouchableOpacity onPress={dismiss} style={styles.closeBtn}>
-            <FontAwesome6 name="xmark" size={16} color={COLORS.textSecondary} />
-          </TouchableOpacity>
-        )}
-      </View>
+            <Text style={styles.actionBtnText}>{toast.action.label || "View"}</Text>
+          </Pressable>
+        ) : null}
+      </Pressable>
     </Animated.View>
-  );
-};
-
-/**
- * Replaces ugly native Android/iOS Alert.alert() rectangles with a bouncy,
- * Duolingo-style 3D Celebration & Status Modal!
- */
-const DuoAlertModal = ({ alertConfig, onClose }) => {
-  const scaleAnim = useRef(new Animated.Value(0.8)).current;
-  const opacityAnim = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    if (alertConfig) {
-      scaleAnim.setValue(0.8);
-      opacityAnim.setValue(0);
-      Animated.parallel([
-        Animated.spring(scaleAnim, {
-          toValue: 1,
-          friction: 6,
-          tension: 95,
-          useNativeDriver: true,
-        }),
-        Animated.timing(opacityAnim, {
-          toValue: 1,
-          duration: 180,
-          useNativeDriver: true,
-        }),
-      ]).start();
-    }
-  }, [alertConfig]);
-
-  if (!alertConfig) return null;
-
-  const type = alertConfig.type || "success";
-  const badgeMap = {
-    success: { color: "green", icon: "trophy", variant: "success" },
-    celebrate: { color: "gold", icon: "wand-magic-sparkles", variant: "primary" },
-    error: { color: "coral", icon: "bolt", variant: "danger" },
-    info: { color: "blue", icon: "shield-halved", variant: "primary" },
-  };
-  const cfg = badgeMap[type] || badgeMap.info;
-
-  return (
-    <Modal transparent visible={!!alertConfig} animationType="none" onRequestClose={onClose}>
-      <Animated.View style={[styles.modalOverlay, { opacity: opacityAnim }]}>
-        <Animated.View style={[styles.modalWrapper, { transform: [{ scale: scaleAnim }] }]}>
-          <View style={styles.modalLip} />
-          <View style={styles.modalCard}>
-            <View style={styles.sparkleRow}>
-              <View style={[styles.sparkleDot, { backgroundColor: COLORS.brand }]} />
-              <DuoBadge icon={alertConfig.icon || cfg.icon} color={cfg.color} size={74} />
-              <View style={[styles.sparkleDot, { backgroundColor: COLORS.blue }]} />
-            </View>
-
-            <Text style={styles.modalTitle}>{alertConfig.title}</Text>
-            {!!alertConfig.message && (
-              <Text style={styles.modalMessage}>{alertConfig.message}</Text>
-            )}
-
-            <NeubrutalistButton
-              title={alertConfig.buttonText || "CONTINUE"}
-              variant={alertConfig.variant || cfg.variant}
-              onPress={() => {
-                const cb = alertConfig.onConfirm;
-                onClose();
-                if (cb) cb();
-              }}
-              style={{ width: "100%", marginTop: 18 }}
-            />
-
-            {!!alertConfig.secondaryButtonText && (
-              <TouchableOpacity
-                style={styles.modalSecondaryBtn}
-                onPress={() => {
-                  const cb = alertConfig.onSecondary;
-                  onClose();
-                  if (cb) cb();
-                }}
-              >
-                <Text style={styles.modalSecondaryText}>{alertConfig.secondaryButtonText}</Text>
-              </TouchableOpacity>
-            )}
-          </View>
-        </Animated.View>
-      </Animated.View>
-    </Modal>
   );
 };
 
 export const ToastProvider = ({ children }) => {
   const [toasts, setToasts] = useState([]);
-  const [alertConfig, setAlertConfig] = useState(null);
+  const [sheetAlert, setSheetAlert] = useState(null);
 
-  let topInset = 0;
+  let topInset = 24;
   try {
-    const insets = useSafeAreaInsets();
-    topInset = insets.top;
-  } catch {
-    topInset = 24;
-  }
+    topInset = useSafeAreaInsets().top;
+  } catch {}
 
-  const showToast = useCallback(({ title, message, type = "info", duration = 4200, action }) => {
-    const id = Date.now().toString() + Math.random().toString(36).substring(2, 5);
+  const showToast = useCallback(({ title, message, type = "info", duration = 3800, action }) => {
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     setToasts((prev) => [...prev, { id, title, message, type, duration, action }].slice(-1));
   }, []);
 
   const showAlert = useCallback((config) => {
-    setAlertConfig(config);
+    setSheetAlert(config);
   }, []);
 
   const removeToast = useCallback((id) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
+  const isCelebration = sheetAlert?.type === "celebrate" || sheetAlert?.type === "success";
+
   return (
     <ToastContext.Provider value={{ showToast, showAlert }}>
       {children}
-      <View pointerEvents="box-none" style={styles.topContainer}>
+
+      <View pointerEvents="box-none" style={styles.topHost}>
         {toasts.map((toast) => (
           <ToastBanner
             key={toast.id}
@@ -248,13 +145,56 @@ export const ToastProvider = ({ children }) => {
           />
         ))}
       </View>
-      <DuoAlertModal alertConfig={alertConfig} onClose={() => setAlertConfig(null)} />
+
+      <BottomSheet
+        visible={!!sheetAlert}
+        onClose={() => setSheetAlert(null)}
+        title={sheetAlert?.title}
+        subtitle={sheetAlert?.message}
+        icon={
+          isCelebration ? (
+            <CelebrationOverlay size={76} />
+          ) : (
+            <SuxessIllustration variant="verification" size={120} />
+          )
+        }
+        primaryAction={
+          sheetAlert
+            ? {
+                label: sheetAlert.buttonText || "Continue",
+                variant:
+                  sheetAlert.type === "error"
+                    ? "danger"
+                    : sheetAlert.type === "success"
+                    ? "green"
+                    : "primary",
+                onPress: () => {
+                  const cb = sheetAlert.onConfirm;
+                  setSheetAlert(null);
+                  cb?.();
+                },
+              }
+            : null
+        }
+        secondaryAction={
+          sheetAlert?.secondaryButtonText
+            ? {
+                label: sheetAlert.secondaryButtonText,
+                onPress: () => {
+                  const cb = sheetAlert.onSecondary;
+                  setSheetAlert(null);
+                  cb?.();
+                },
+              }
+            : null
+        }
+      />
     </ToastContext.Provider>
   );
 };
 
 const styles = StyleSheet.create({
-  topContainer: {
+  topHost: {
     position: "absolute",
     top: 0,
     left: 14,
@@ -263,123 +203,53 @@ const styles = StyleSheet.create({
   },
   toastOuter: {
     position: "relative",
-    paddingBottom: 4,
   },
-  toastLip: {
+  toastEdge: {
     position: "absolute",
     left: 0,
     right: 0,
-    top: 4,
+    top: EDGE_DEPTH,
     bottom: 0,
-    borderRadius: 20,
+    borderRadius: RADII.lg,
   },
   toastFace: {
-    borderRadius: 20,
+    flexDirection: "row",
+    alignItems: "center",
+    borderRadius: RADII.lg,
+    borderWidth: 2,
     paddingVertical: 12,
     paddingHorizontal: 14,
-    flexDirection: "row",
-    alignItems: "center",
-    borderWidth: 2,
   },
-  textContainer: {
-    flex: 1,
+  iconPill: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 12,
   },
   toastTitle: {
+    fontFamily: FONTS.black,
     fontSize: 15,
-    fontWeight: "800",
-    color: COLORS.textPrimary,
-    letterSpacing: -0.2,
+    color: COLORS.ink,
   },
   toastMessage: {
+    fontFamily: FONTS.body,
     fontSize: 13,
-    fontWeight: "600",
-    color: COLORS.textSecondary,
-    marginTop: 2,
+    color: COLORS.inkSoft,
+    marginTop: 1,
     lineHeight: 18,
   },
-  actionPill: {
-    backgroundColor: COLORS.brand,
+  actionBtn: {
+    backgroundColor: COLORS.yellow,
     paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 12,
+    paddingVertical: 6,
+    borderRadius: RADII.sm,
     marginLeft: 8,
   },
-  actionPillText: {
+  actionBtnText: {
+    fontFamily: FONTS.black,
     fontSize: 12,
-    fontWeight: "900",
-    color: COLORS.brandInk,
-  },
-  closeBtn: {
-    padding: 8,
-    marginLeft: 4,
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(18, 22, 28, 0.65)",
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 22,
-  },
-  modalWrapper: {
-    width: "100%",
-    maxWidth: 380,
-    position: "relative",
-    paddingBottom: 6,
-  },
-  modalLip: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    top: 6,
-    bottom: 0,
-    borderRadius: 28,
-    backgroundColor: COLORS.cardLip,
-  },
-  modalCard: {
-    backgroundColor: COLORS.surface,
-    borderRadius: 28,
-    paddingHorizontal: 24,
-    paddingTop: 28,
-    paddingBottom: 24,
-    alignItems: "center",
-    borderWidth: 2,
-    borderColor: COLORS.border,
-  },
-  sparkleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 14,
-    marginBottom: 18,
-  },
-  sparkleDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-  },
-  modalTitle: {
-    fontSize: 24,
-    fontWeight: "900",
-    color: COLORS.textPrimary,
-    textAlign: "center",
-    letterSpacing: -0.4,
-  },
-  modalMessage: {
-    fontSize: 15,
-    fontWeight: "500",
-    color: COLORS.textSecondary,
-    textAlign: "center",
-    lineHeight: 22,
-    marginTop: 8,
-  },
-  modalSecondaryBtn: {
-    marginTop: 12,
-    paddingVertical: 10,
-  },
-  modalSecondaryText: {
-    fontSize: 14,
-    fontWeight: "800",
-    color: COLORS.textSecondary,
-    textTransform: "uppercase",
-    letterSpacing: 0.4,
+    color: COLORS.ink,
   },
 });

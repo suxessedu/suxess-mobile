@@ -1,29 +1,34 @@
-import React, { useEffect, useRef } from "react";
-import { Animated, View, StyleSheet } from "react-native";
-import { COLORS } from "../constants/colors";
+import React, { useEffect } from "react";
+import { View, StyleSheet } from "react-native";
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withRepeat,
+  withSequence,
+  withTiming,
+  useReducedMotion,
+} from "react-native-reanimated";
+import { COLORS, RADII, SPACE, DURATIONS } from "../theme/tokens";
 
-/**
- * A single shimmer bar with smooth looping opacity animation.
- */
-export const SkeletonBar = ({ width = "100%", height = 16, borderRadius = 8, style }) => {
-  const opacity = useRef(new Animated.Value(0.35)).current;
+export const SkeletonBar = ({ width = "100%", height = 16, borderRadius = RADII.xs, style }) => {
+  const reduceMotion = useReducedMotion();
+  const opacity = useSharedValue(0.45);
 
   useEffect(() => {
-    Animated.loop(
-      Animated.sequence([
-        Animated.timing(opacity, {
-          toValue: 0.85,
-          duration: 750,
-          useNativeDriver: true,
-        }),
-        Animated.timing(opacity, {
-          toValue: 0.35,
-          duration: 750,
-          useNativeDriver: true,
-        }),
-      ])
-    ).start();
-  }, []);
+    if (reduceMotion) return;
+    opacity.value = withRepeat(
+      withSequence(
+        withTiming(0.9, { duration: DURATIONS.slow * 1.6 }),
+        withTiming(0.4, { duration: DURATIONS.slow * 1.6 })
+      ),
+      -1,
+      false
+    );
+  }, [reduceMotion]);
+
+  const animStyle = useAnimatedStyle(() => ({
+    opacity: opacity.value,
+  }));
 
   return (
     <Animated.View
@@ -32,210 +37,130 @@ export const SkeletonBar = ({ width = "100%", height = 16, borderRadius = 8, sty
           width,
           height,
           borderRadius,
-          backgroundColor: "#E2DFC8",
-          opacity,
+          backgroundColor: COLORS.border,
         },
+        animStyle,
         style,
       ]}
     />
   );
 };
 
-/**
- * Skeleton for a KPI card (3 in a row on Home screen)
- */
-export const KpiSkeleton = () => (
-  <View style={skeletonStyles.kpiContainer}>
-    {[1, 2, 3].map((i) => (
-      <View key={i} style={skeletonStyles.kpiCard}>
-        <SkeletonBar width={32} height={32} borderRadius={10} style={{ marginBottom: 12 }} />
-        <SkeletonBar width="60%" height={24} borderRadius={6} style={{ marginBottom: 8 }} />
-        <SkeletonBar width="80%" height={12} borderRadius={4} />
-      </View>
-    ))}
-  </View>
-);
-
-/**
- * Skeleton for an ActionCard
- */
-export const ActionCardSkeleton = () => (
-  <View style={skeletonStyles.actionCard}>
-    <SkeletonBar width={48} height={48} borderRadius={14} style={{ marginRight: 14 }} />
-    <View style={{ flex: 1 }}>
-      <SkeletonBar width="55%" height={15} borderRadius={5} style={{ marginBottom: 8 }} />
-      <SkeletonBar width="85%" height={12} borderRadius={4} />
-    </View>
-    <SkeletonBar width={28} height={28} borderRadius={8} />
-  </View>
-);
-
-/**
- * Skeleton for a RequestCard
- */
 export const RequestCardSkeleton = () => (
-  <View style={skeletonStyles.requestCard}>
-    <View style={skeletonStyles.requestHeader}>
+  <View style={styles.flatCard}>
+    <View style={styles.rowBetween}>
       <View style={{ flexDirection: "row", alignItems: "center", flex: 1 }}>
-        <SkeletonBar width={32} height={32} borderRadius={10} style={{ marginRight: 10 }} />
-        <SkeletonBar width="50%" height={16} borderRadius={5} />
+        <SkeletonBar width={42} height={42} borderRadius={14} style={{ marginRight: 12 }} />
+        <View style={{ flex: 1 }}>
+          <SkeletonBar width="65%" height={17} style={{ marginBottom: 6 }} />
+          <SkeletonBar width="40%" height={12} />
+        </View>
       </View>
-      <SkeletonBar width={70} height={22} borderRadius={8} />
+      <SkeletonBar width={68} height={24} borderRadius={RADII.pill} />
     </View>
-    <View style={{ padding: 16 }}>
-      <SkeletonBar width="55%" height={13} borderRadius={4} style={{ marginBottom: 8 }} />
-      <SkeletonBar width="70%" height={13} borderRadius={4} />
-    </View>
-    <View style={skeletonStyles.requestFooter}>
-      <SkeletonBar width={110} height={11} borderRadius={4} />
-      <SkeletonBar width={26} height={26} borderRadius={8} />
+    <View style={{ flexDirection: "row", gap: 8, marginTop: 14 }}>
+      <SkeletonBar width={82} height={26} borderRadius={RADII.pill} />
+      <SkeletonBar width={96} height={26} borderRadius={RADII.pill} />
     </View>
   </View>
 );
 
-/**
- * Full Home screen skeleton
- */
 export const HomeScreenSkeleton = () => (
-  <View style={{ paddingHorizontal: 16, paddingTop: 10 }}>
-    <SkeletonBar width="55%" height={28} borderRadius={8} style={{ marginBottom: 8 }} />
-    <SkeletonBar width="75%" height={14} borderRadius={4} style={{ marginBottom: 20 }} />
-    <KpiSkeleton />
-    <ActionCardSkeleton />
-    <ActionCardSkeleton />
-    <SkeletonBar width="40%" height={18} borderRadius={6} style={{ marginVertical: 16 }} />
+  <View style={{ paddingTop: 6 }}>
+    {/* Hero DecoCard Skeleton */}
+    <View style={[styles.flatCard, { backgroundColor: COLORS.yellowTint, borderColor: COLORS.yellowBorder, padding: SPACE.lg }]}>
+      <SkeletonBar width={110} height={12} style={{ marginBottom: 10 }} />
+      <SkeletonBar width="78%" height={26} style={{ marginBottom: 10 }} />
+      <SkeletonBar width="90%" height={14} style={{ marginBottom: 18 }} />
+      <SkeletonBar width="100%" height={52} borderRadius={RADII.md} />
+    </View>
+
+    {/* Compact Stat Pills */}
+    <View style={{ flexDirection: "row", gap: 8, marginVertical: SPACE.sm }}>
+      <SkeletonBar width="31%" height={40} borderRadius={RADII.pill} />
+      <SkeletonBar width="31%" height={40} borderRadius={RADII.pill} />
+      <SkeletonBar width="31%" height={40} borderRadius={RADII.pill} />
+    </View>
+
+    <SkeletonBar width="42%" height={16} style={{ marginVertical: 12 }} />
     <RequestCardSkeleton />
   </View>
 );
 
-/**
- * Skeleton for Request Details screen
- */
 export const RequestDetailSkeleton = () => (
-  <View style={{ padding: 16 }}>
-    {/* Status card */}
-    <View style={skeletonStyles.card}>
-      <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 12 }}>
-        <SkeletonBar width="30%" height={12} borderRadius={4} />
-        <SkeletonBar width={70} height={22} borderRadius={8} />
-      </View>
-      <SkeletonBar width="70%" height={22} borderRadius={6} style={{ marginBottom: 8 }} />
-      <SkeletonBar width="45%" height={13} borderRadius={4} />
+  <View style={{ padding: SPACE.md }}>
+    <View style={styles.flatCard}>
+      <SkeletonBar width={90} height={22} borderRadius={RADII.pill} style={{ marginBottom: 12 }} />
+      <SkeletonBar width="75%" height={24} style={{ marginBottom: 8 }} />
+      <SkeletonBar width="50%" height={14} />
     </View>
-
-    {/* Details card */}
-    <View style={skeletonStyles.card}>
-      <SkeletonBar width="40%" height={16} borderRadius={5} style={{ marginBottom: 16 }} />
+    <View style={styles.flatCard}>
+      <SkeletonBar width="45%" height={16} style={{ marginBottom: 14 }} />
       {[1, 2, 3, 4].map((i) => (
-        <View key={i} style={{ flexDirection: "row", justifyContent: "space-between", marginVertical: 8 }}>
-          <SkeletonBar width="35%" height={13} borderRadius={4} />
-          <SkeletonBar width="45%" height={13} borderRadius={4} />
+        <View key={i} style={[styles.rowBetween, { marginVertical: 8 }]}>
+          <SkeletonBar width="35%" height={14} />
+          <SkeletonBar width="45%" height={14} />
         </View>
       ))}
     </View>
   </View>
 );
 
-/**
- * Skeleton for Chat Screen message bubbles
- */
 export const ChatScreenSkeleton = () => (
-  <View style={{ padding: 16, flex: 1 }}>
-    <View style={[skeletonStyles.chatBubble, { alignSelf: "flex-start", width: "65%" }]}>
-      <SkeletonBar width="100%" height={14} borderRadius={4} style={{ marginBottom: 6 }} />
-      <SkeletonBar width="70%" height={14} borderRadius={4} />
+  <View style={{ padding: SPACE.md, flex: 1 }}>
+    <View style={[styles.flatCard, { width: "68%", alignSelf: "flex-start" }]}>
+      <SkeletonBar width="100%" height={14} style={{ marginBottom: 6 }} />
+      <SkeletonBar width="65%" height={14} />
     </View>
-    <View style={[skeletonStyles.chatBubble, { alignSelf: "flex-end", width: "75%", backgroundColor: "#FFF8DC" }]}>
-      <SkeletonBar width="100%" height={14} borderRadius={4} style={{ marginBottom: 6 }} />
-      <SkeletonBar width="50%" height={14} borderRadius={4} />
-    </View>
-    <View style={[skeletonStyles.chatBubble, { alignSelf: "flex-start", width: "50%" }]}>
-      <SkeletonBar width="100%" height={14} borderRadius={4} />
-    </View>
-    <View style={[skeletonStyles.chatBubble, { alignSelf: "flex-end", width: "60%", backgroundColor: "#FFF8DC" }]}>
-      <SkeletonBar width="100%" height={14} borderRadius={4} />
+    <View style={[styles.flatCard, { width: "72%", alignSelf: "flex-end", backgroundColor: COLORS.yellowTint, borderColor: COLORS.yellowBorder }]}>
+      <SkeletonBar width="100%" height={14} style={{ marginBottom: 6 }} />
+      <SkeletonBar width="50%" height={14} />
     </View>
   </View>
 );
 
-/**
- * Skeleton for My Requests Tab
- */
 export const MyRequestsSkeleton = () => (
-  <View style={{ padding: 16 }}>
+  <View style={{ padding: SPACE.md }}>
     {[1, 2, 3].map((i) => (
       <RequestCardSkeleton key={i} />
     ))}
   </View>
 );
 
-const skeletonStyles = StyleSheet.create({
-  kpiContainer: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginVertical: 16,
-    marginHorizontal: -4,
-  },
-  kpiCard: {
-    flex: 1,
+export const NotificationSkeleton = () => (
+  <View style={[styles.flatCard, { flexDirection: "row", alignItems: "center" }]}>
+    <SkeletonBar width={42} height={42} borderRadius={14} style={{ marginRight: 12 }} />
+    <View style={{ flex: 1 }}>
+      <SkeletonBar width="60%" height={15} style={{ marginBottom: 8 }} />
+      <SkeletonBar width="90%" height={13} />
+    </View>
+  </View>
+);
+
+export const FormScreenSkeleton = () => (
+  <View style={{ padding: SPACE.md }}>
+    <SkeletonBar width="55%" height={24} style={{ marginBottom: 16 }} />
+    {[1, 2, 3, 4].map((i) => (
+      <View key={i} style={{ marginBottom: 16 }}>
+        <SkeletonBar width="35%" height={12} style={{ marginBottom: 8 }} />
+        <SkeletonBar width="100%" height={54} borderRadius={RADII.md} />
+      </View>
+    ))}
+  </View>
+);
+
+const styles = StyleSheet.create({
+  flatCard: {
     backgroundColor: COLORS.surface,
-    padding: 14,
-    borderRadius: 16,
-    marginHorizontal: 4,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    shadowColor: "#000",
-    shadowOpacity: 0.03,
-    shadowRadius: 4,
-    elevation: 1,
-  },
-  actionCard: {
-    backgroundColor: COLORS.surface,
-    borderRadius: 16,
-    padding: 16,
-    flexDirection: "row",
-    alignItems: "center",
+    borderRadius: RADII.lg,
+    padding: SPACE.md,
     marginBottom: 12,
-    borderWidth: 1,
+    borderWidth: 2,
     borderColor: COLORS.border,
   },
-  requestCard: {
-    backgroundColor: COLORS.surface,
-    borderRadius: 16,
-    marginBottom: 14,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    overflow: "hidden",
-  },
-  requestHeader: {
+  rowBetween: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    padding: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: "#F5F3EC",
-  },
-  requestFooter: {
-    paddingHorizontal: 16,
-    paddingBottom: 14,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  card: {
-    backgroundColor: COLORS.surface,
-    borderRadius: 16,
-    padding: 16,
-    marginBottom: 14,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  chatBubble: {
-    backgroundColor: COLORS.surface,
-    borderRadius: 14,
-    padding: 14,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: COLORS.border,
   },
 });

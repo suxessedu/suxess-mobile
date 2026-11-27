@@ -1,40 +1,36 @@
-import React, { useEffect, useState, useRef } from "react";
-import { Text } from "react-native";
+import React, { useEffect } from "react";
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withSequence,
+  withSpring,
+  useReducedMotion,
+} from "react-native-reanimated";
+import { SPRINGS } from "../theme/tokens";
 
-const AnimatedCounter = ({ value, duration = 800, style }) => {
-  const [displayValue, setDisplayValue] = useState(0);
-  const targetValue = typeof value === "number" ? value : parseInt(value, 10) || 0;
-  const countRef = useRef(0);
+/**
+ * 60fps UI-thread stat counter — pops with a bouncy spring on value change
+ * without running JS-thread requestAnimationFrame setState loops.
+ */
+const AnimatedCounter = ({ value, style }) => {
+  const numericValue =
+    typeof value === "number" ? value : parseInt(value, 10) || 0;
+  const reduceMotion = useReducedMotion();
+  const scale = useSharedValue(1);
 
   useEffect(() => {
-    let startTimestamp = null;
-    let frameId;
+    if (reduceMotion) return;
+    scale.value = withSequence(
+      withSpring(1.18, SPRINGS.bouncy),
+      withSpring(1, SPRINGS.snappy)
+    );
+  }, [numericValue, reduceMotion]);
 
-    const step = (timestamp) => {
-      if (!startTimestamp) startTimestamp = timestamp;
-      const progress = Math.min((timestamp - startTimestamp) / duration, 1);
-      
-      // Ease out cubic
-      const easeOut = 1 - Math.pow(1 - progress, 3);
-      const current = Math.floor(easeOut * targetValue);
-      
-      setDisplayValue(current);
+  const animStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }));
 
-      if (progress < 1) {
-        frameId = requestAnimationFrame(step);
-      } else {
-        setDisplayValue(targetValue);
-      }
-    };
-
-    frameId = requestAnimationFrame(step);
-
-    return () => {
-      if (frameId) cancelAnimationFrame(frameId);
-    };
-  }, [targetValue, duration]);
-
-  return <Text style={style}>{displayValue}</Text>;
+  return <Animated.Text style={[style, animStyle]}>{numericValue}</Animated.Text>;
 };
 
 export default AnimatedCounter;

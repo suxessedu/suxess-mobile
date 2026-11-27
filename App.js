@@ -1,21 +1,30 @@
-import "react-native-gesture-handler"; // MUST BE AT THE TOP
+import "react-native-gesture-handler";
 import React, { useContext } from "react";
-import { View, ActivityIndicator, StyleSheet } from "react-native";
-import { SafeAreaProvider } from "react-native-safe-area-context";
+import { View, StyleSheet } from "react-native";
+import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import {
   NavigationContainer,
+  DefaultTheme,
   createNavigationContainerRef,
 } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
-import { FontAwesome6 } from "@expo/vector-icons";
+import {
+  useFonts,
+  Nunito_600SemiBold,
+  Nunito_700Bold,
+  Nunito_800ExtraBold,
+  Nunito_900Black,
+} from "@expo-google-fonts/nunito";
 import { AuthContext, AuthProvider } from "./src/context/AuthContext";
 import { ToastProvider, useToast } from "./src/context/ToastContext";
 import { usePushNotifications } from "./src/hooks/usePushNotifications";
-import { COLORS } from "./src/constants/colors";
+import { COLORS, DURATIONS, SPACE } from "./src/theme/tokens";
+import DuoTabBar from "./src/components/ui/DuoTabBar";
+import { HomeScreenSkeleton } from "./src/components/SkeletonLoader";
 
-// Import all screens
+// Screens
 import WelcomeScreen from "./src/screens/auth/WelcomeScreen";
 import LoginScreen from "./src/screens/auth/LoginScreen";
 import SignUpScreen from "./src/screens/auth/SignUpScreen";
@@ -45,59 +54,29 @@ const Tab = createBottomTabNavigator();
 
 export const navigationRef = createNavigationContainerRef();
 
-const TAB_CONFIG = {
-  Home: { icon: "house", color: "#D99B00", activeBg: "#FFF8D6", activeBorder: COLORS.brand },
-  Browse: { icon: "compass", color: COLORS.blue, activeBg: COLORS.blueSoft, activeBorder: COLORS.blue },
-  "My Requests": { icon: "layer-group", color: COLORS.green, activeBg: COLORS.greenSoft, activeBorder: COLORS.green },
-  Account: { icon: "user-shield", color: COLORS.purple, activeBg: COLORS.purpleSoft, activeBorder: COLORS.purple },
+const SuxessNavTheme = {
+  ...DefaultTheme,
+  colors: {
+    ...DefaultTheme.colors,
+    background: COLORS.cream,
+    card: COLORS.surface,
+    text: COLORS.ink,
+    border: COLORS.border,
+    primary: COLORS.yellow,
+  },
 };
 
 function MainAppTabs() {
   const { user } = useContext(AuthContext);
   return (
     <Tab.Navigator
-      screenOptions={({ route }) => ({
+      tabBar={(props) => <DuoTabBar {...props} />}
+      screenOptions={{
         headerShown: false,
-        tabBarShowLabel: true,
-        tabBarLabelStyle: {
-          fontWeight: "800",
-          fontSize: 11,
-          marginBottom: 6,
-          letterSpacing: 0.2,
-        },
-        tabBarStyle: {
-          backgroundColor: COLORS.surface,
-          borderTopWidth: 2,
-          borderTopColor: COLORS.border,
-          height: 72,
-          paddingTop: 6,
-          elevation: 0,
-        },
-        tabBarIcon: ({ focused }) => {
-          const cfg = TAB_CONFIG[route.name] || TAB_CONFIG.Home;
-          return (
-            <View
-              style={[
-                styles.tabIconBox,
-                focused && {
-                  backgroundColor: cfg.activeBg,
-                  borderColor: cfg.activeBorder,
-                  borderWidth: 2,
-                },
-              ]}
-            >
-              <FontAwesome6
-                name={cfg.icon}
-                size={19}
-                color={focused ? cfg.color : "#9CA3AF"}
-                solid
-              />
-            </View>
-          );
-        },
-        tabBarActiveTintColor: COLORS.textPrimary,
-        tabBarInactiveTintColor: "#9CA3AF",
-      })}
+        lazy: false,
+        sceneStyle: { backgroundColor: COLORS.cream },
+        animation: "fade",
+      }}
     >
       <Tab.Screen name="Home" component={HomeTab} />
       {user?.role === "teacher" && user?.verificationStatus === "Verified" && (
@@ -109,7 +88,7 @@ function MainAppTabs() {
   );
 }
 
-function AppRouter() {
+function AppRouter({ fontsLoaded }) {
   const { showToast } = useToast();
 
   const handleNotificationResponse = (response) => {
@@ -153,11 +132,13 @@ function AppRouter() {
     }
   }, [notification]);
 
-  if (isLoading) {
+  if (isLoading || !fontsLoaded) {
     return (
-      <View style={styles.loadingScreen}>
-        <ActivityIndicator size="large" color={COLORS.brand} />
-      </View>
+      <SafeAreaView style={styles.loadingScreen}>
+        <View style={styles.skeletonPad}>
+          <HomeScreenSkeleton />
+        </View>
+      </SafeAreaView>
     );
   }
 
@@ -217,13 +198,15 @@ function AppRouter() {
   };
 
   return (
-    <NavigationContainer key={navKey} ref={navigationRef}>
+    <NavigationContainer key={navKey} ref={navigationRef} theme={SuxessNavTheme}>
       <RootStack.Navigator
         screenOptions={{
           headerShown: false,
-          animation: "slide_from_right",
-          animationDuration: 280,
+          animation: "ios_from_right",
+          animationDuration: DURATIONS.normal,
           gestureEnabled: true,
+          fullScreenGestureEnabled: true,
+          contentStyle: { backgroundColor: COLORS.cream },
         }}
       >
         {renderScreens()}
@@ -235,26 +218,28 @@ function AppRouter() {
 const styles = StyleSheet.create({
   loadingScreen: {
     flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: COLORS.bg,
+    backgroundColor: COLORS.cream,
   },
-  tabIconBox: {
-    width: 44,
-    height: 34,
-    borderRadius: 12,
-    justifyContent: "center",
-    alignItems: "center",
+  skeletonPad: {
+    paddingHorizontal: SPACE.md,
+    paddingTop: SPACE.lg,
   },
 });
 
 export default function App() {
+  const [fontsLoaded] = useFonts({
+    Nunito_600SemiBold,
+    Nunito_700Bold,
+    Nunito_800ExtraBold,
+    Nunito_900Black,
+  });
+
   return (
     <SafeAreaProvider>
       <StatusBar style="dark" backgroundColor="transparent" translucent />
       <AuthProvider>
         <ToastProvider>
-          <AppRouter />
+          <AppRouter fontsLoaded={fontsLoaded} />
         </ToastProvider>
       </AuthProvider>
     </SafeAreaProvider>
