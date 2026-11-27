@@ -13,6 +13,7 @@ import {
 import { COLORS } from "../../constants/colors";
 import { Ionicons } from "@expo/vector-icons";
 import { AuthContext } from "../../context/AuthContext";
+import NeubrutalistButton from "../../components/NeubrutalistButton";
 
 const LoginScreen = ({ navigation }) => {
   const [email, setEmail] = useState("");
@@ -21,40 +22,31 @@ const LoginScreen = ({ navigation }) => {
   const [isLoading, setIsLoading] = useState(false);
   const { login } = useContext(AuthContext);
 
-  const headerAnim = useRef(new Animated.Value(-30)).current;
+  const headerAnim = useRef(new Animated.Value(-20)).current;
   const headerOpacity = useRef(new Animated.Value(0)).current;
-  const formAnim = useRef(new Animated.Value(30)).current;
+  const formAnim = useRef(new Animated.Value(20)).current;
   const formOpacity = useRef(new Animated.Value(0)).current;
-  const buttonScale = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
     Animated.parallel([
-      Animated.timing(headerAnim, { toValue: 0, duration: 500, useNativeDriver: true }),
-      Animated.timing(headerOpacity, { toValue: 1, duration: 500, useNativeDriver: true }),
+      Animated.timing(headerAnim, { toValue: 0, duration: 400, useNativeDriver: true }),
+      Animated.timing(headerOpacity, { toValue: 1, duration: 400, useNativeDriver: true }),
     ]).start(() => {
       Animated.parallel([
-        Animated.timing(formAnim, { toValue: 0, duration: 450, useNativeDriver: true }),
-        Animated.timing(formOpacity, { toValue: 1, duration: 450, useNativeDriver: true }),
+        Animated.timing(formAnim, { toValue: 0, duration: 350, useNativeDriver: true }),
+        Animated.timing(formOpacity, { toValue: 1, duration: 350, useNativeDriver: true }),
       ]).start();
     });
   }, []);
 
-  const animatePress = () => {
-    Animated.sequence([
-      Animated.timing(buttonScale, { toValue: 0.96, duration: 80, useNativeDriver: true }),
-      Animated.timing(buttonScale, { toValue: 1, duration: 120, useNativeDriver: true }),
-    ]).start();
-  };
-
   const handleLogin = async () => {
-    if (!email || !password) {
+    if (!email.trim() || !password) {
       Alert.alert("Error", "Please enter both email and password.");
       return;
     }
-    animatePress();
     setIsLoading(true);
     try {
-      await login(email, password);
+      await login(email.trim(), password);
     } catch (error) {
       const message = error.response?.data?.message || "An unknown error occurred.";
       Alert.alert("Login Failed", message);
@@ -71,14 +63,14 @@ const LoginScreen = ({ navigation }) => {
         showsVerticalScrollIndicator={false}
       >
         <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
-          <Ionicons name="arrow-back" size={22} color={COLORS.darkGray} />
+          <Ionicons name="arrow-back" size={22} color={COLORS.textPrimary} />
         </TouchableOpacity>
 
         <Animated.View
           style={{
             opacity: headerOpacity,
             transform: [{ translateY: headerAnim }],
-            marginBottom: 36,
+            marginBottom: 28,
           }}
         >
           <View style={styles.badge}>
@@ -100,15 +92,17 @@ const LoginScreen = ({ navigation }) => {
             <View style={styles.inputGroup}>
               <Text style={styles.label}>Email Address</Text>
               <View style={styles.inputWrapper}>
-                <Ionicons name="mail-outline" size={18} color={COLORS.gray} style={styles.inputIcon} />
+                <Ionicons name="mail-outline" size={18} color={COLORS.textSecondary} style={styles.inputIcon} />
                 <TextInput
                   style={styles.input}
                   placeholder="you@example.com"
+                  placeholderTextColor={COLORS.textPlaceholder}
                   keyboardType="email-address"
                   autoCapitalize="none"
-                  placeholderTextColor={COLORS.gray}
                   value={email}
                   onChangeText={setEmail}
+                  cursorColor={COLORS.brandInk}
+                  selectionColor="rgba(255, 195, 0, 0.4)"
                 />
               </View>
             </View>
@@ -116,14 +110,16 @@ const LoginScreen = ({ navigation }) => {
             <View style={styles.inputGroup}>
               <Text style={styles.label}>Password</Text>
               <View style={styles.inputWrapper}>
-                <Ionicons name="lock-closed-outline" size={18} color={COLORS.gray} style={styles.inputIcon} />
+                <Ionicons name="lock-closed-outline" size={18} color={COLORS.textSecondary} style={styles.inputIcon} />
                 <TextInput
                   style={styles.input}
                   placeholder="••••••••"
+                  placeholderTextColor={COLORS.textPlaceholder}
                   secureTextEntry={!isPasswordVisible}
-                  placeholderTextColor={COLORS.gray}
                   value={password}
                   onChangeText={setPassword}
+                  cursorColor={COLORS.brandInk}
+                  selectionColor="rgba(255, 195, 0, 0.4)"
                 />
                 <TouchableOpacity
                   onPress={() => setIsPasswordVisible(!isPasswordVisible)}
@@ -132,28 +128,25 @@ const LoginScreen = ({ navigation }) => {
                   <Ionicons
                     name={isPasswordVisible ? "eye-off-outline" : "eye-outline"}
                     size={20}
-                    color={COLORS.gray}
+                    color={COLORS.textSecondary}
                   />
                 </TouchableOpacity>
               </View>
             </View>
 
-            <TouchableOpacity style={styles.forgotContainer}>
+            <TouchableOpacity
+              style={styles.forgotContainer}
+              onPress={() => navigation.navigate("ForgotPassword")}
+            >
               <Text style={styles.forgotPassword}>Forgot Password?</Text>
             </TouchableOpacity>
 
-            <Animated.View style={{ transform: [{ scale: buttonScale }] }}>
-              <TouchableOpacity
-                style={[styles.loginButton, isLoading && styles.loginButtonDisabled]}
-                onPress={handleLogin}
-                disabled={isLoading}
-                activeOpacity={0.9}
-              >
-                <Text style={styles.loginButtonText}>
-                  {isLoading ? "Signing in..." : "Sign In"}
-                </Text>
-              </TouchableOpacity>
-            </Animated.View>
+            <NeubrutalistButton
+              title="Sign In"
+              onPress={handleLogin}
+              loading={isLoading}
+              style={{ marginTop: 6 }}
+            />
           </View>
 
           <View style={styles.footer}>
@@ -169,22 +162,24 @@ const LoginScreen = ({ navigation }) => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.white },
+  container: { flex: 1, backgroundColor: COLORS.bg },
   scrollContainer: {
     flexGrow: 1,
-    paddingHorizontal: 24,
+    paddingHorizontal: 20,
     paddingTop: 16,
     paddingBottom: 40,
     justifyContent: "center",
   },
   backButton: {
-    width: 40,
-    height: 40,
+    width: 38,
+    height: 38,
     borderRadius: 12,
-    backgroundColor: COLORS.lightGray,
+    backgroundColor: COLORS.surfaceAlt,
+    borderWidth: 1,
+    borderColor: COLORS.border,
     justifyContent: "center",
     alignItems: "center",
-    marginBottom: 28,
+    marginBottom: 24,
   },
   badge: {
     alignSelf: "flex-start",
@@ -192,61 +187,52 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 20,
-    marginBottom: 14,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: "rgba(255, 195, 0, 0.3)",
   },
-  badgeText: { fontSize: 13, color: COLORS.darkGray, fontWeight: "600" },
+  badgeText: { fontSize: 13, color: COLORS.brandInk, fontWeight: "600" },
   headerTitle: {
-    fontSize: 34,
+    fontSize: 32,
     fontWeight: "800",
-    color: COLORS.darkGray,
-    marginBottom: 8,
+    color: COLORS.textPrimary,
+    marginBottom: 6,
     letterSpacing: -0.5,
   },
-  headerSubtitle: { fontSize: 15, color: COLORS.gray, lineHeight: 22 },
+  headerSubtitle: { fontSize: 15, color: COLORS.textSecondary, lineHeight: 22 },
   formContainer: { width: "100%" },
-  inputGroup: { marginBottom: 18 },
+  inputGroup: { marginBottom: 16 },
   label: {
     fontSize: 13,
-    color: COLORS.darkGray,
-    marginBottom: 8,
+    color: COLORS.textPrimary,
+    marginBottom: 6,
     fontWeight: "600",
-    letterSpacing: 0.2,
+    letterSpacing: 0.1,
   },
   inputWrapper: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: COLORS.lightGray,
-    borderRadius: 14,
+    backgroundColor: COLORS.surface,
+    borderRadius: 12,
     borderWidth: 1.5,
-    borderColor: "#EBEBEB",
+    borderColor: COLORS.border,
     paddingHorizontal: 14,
+    height: 52,
   },
   inputIcon: { marginRight: 10 },
-  input: { flex: 1, paddingVertical: 15, fontSize: 15, color: COLORS.darkGray },
+  input: {
+    flex: 1,
+    height: 48,
+    fontSize: 16,
+    color: COLORS.textPrimary, // Explicit textPrimary color
+    backgroundColor: "transparent",
+  },
   eyeIcon: { padding: 6 },
-  forgotContainer: { alignItems: "flex-end", marginBottom: 28, marginTop: 4 },
-  forgotPassword: { color: COLORS.darkGray, fontWeight: "600", fontSize: 13 },
-  loginButton: {
-    backgroundColor: COLORS.primary,
-    paddingVertical: 17,
-    borderRadius: 14,
-    alignItems: "center",
-    shadowColor: COLORS.primary,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.35,
-    shadowRadius: 12,
-    elevation: 6,
-  },
-  loginButtonDisabled: { opacity: 0.7 },
-  loginButtonText: {
-    color: COLORS.darkGray,
-    fontSize: 17,
-    fontWeight: "700",
-    letterSpacing: 0.3,
-  },
-  footer: { flexDirection: "row", justifyContent: "center", marginTop: 32 },
-  footerText: { fontSize: 15, color: COLORS.gray },
-  signupText: { fontSize: 15, color: COLORS.darkGray, fontWeight: "700" },
+  forgotContainer: { alignItems: "flex-end", marginBottom: 20, marginTop: 4 },
+  forgotPassword: { color: COLORS.textPrimary, fontWeight: "600", fontSize: 13 },
+  footer: { flexDirection: "row", justifyContent: "center", marginTop: 28 },
+  footerText: { fontSize: 15, color: COLORS.textSecondary },
+  signupText: { fontSize: 15, color: COLORS.textPrimary, fontWeight: "700" },
 });
 
 export default LoginScreen;

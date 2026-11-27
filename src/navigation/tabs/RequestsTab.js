@@ -13,8 +13,8 @@ import { COLORS } from "../../constants/colors";
 import { AuthContext } from "../../context/AuthContext";
 import api from "../../services/api";
 import RequestCard from "../../components/RequestCard";
-import { RequestCardSkeleton } from "../../components/SkeletonLoader";
-import { Ionicons } from "@expo/vector-icons";
+import { MyRequestsSkeleton } from "../../components/SkeletonLoader";
+import AnimatedMascot from "../../components/AnimatedMascot";
 
 const RequestsTab = () => {
   const { user } = useContext(AuthContext);
@@ -50,10 +50,10 @@ const RequestsTab = () => {
     if (status === "Matched" || status === "Active") return COLORS.success;
     if (status === "Pending Acceptance") return COLORS.info;
     if (status === "Cancelled") return COLORS.danger;
-    return COLORS.gray;
+    return COLORS.textSecondary;
   };
 
-  const isParent = user.role === "parent";
+  const isParent = user?.role === "parent";
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
@@ -66,12 +66,8 @@ const RequestsTab = () => {
         </Text>
       </View>
 
-      {isLoading ? (
-        <View style={styles.skeletonContainer}>
-          {[1, 2, 3].map((i) => (
-            <RequestCardSkeleton key={i} />
-          ))}
-        </View>
+      {isLoading && items.length === 0 ? (
+        <MyRequestsSkeleton />
       ) : (
         <FlatList
           data={items}
@@ -95,26 +91,24 @@ const RequestsTab = () => {
           )}
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
-              <View style={styles.emptyIconBg}>
-                <Ionicons
-                  name={isParent ? "document-text-outline" : "briefcase-outline"}
-                  size={40}
-                  color={COLORS.primary}
-                />
-              </View>
-              <Text style={styles.emptyTitle}>
-                {isParent ? "No requests yet" : "No assignments yet"}
-              </Text>
-              <Text style={styles.emptyText}>
-                {isParent
-                  ? "Tap 'Request a Tutor' on the Home tab to get started."
-                  : "Browse open requests from the Home tab to find opportunities."}
-              </Text>
+              <AnimatedMascot
+                type="empty"
+                title={isParent ? "No requests yet" : "No assignments yet"}
+                subtitle={
+                  isParent
+                    ? "Tap 'Request a Tutor' on the Home tab to get matched with verified teachers."
+                    : "Browse open requests from the Home tab to accept new opportunities."
+                }
+              />
             </View>
           }
           contentContainerStyle={styles.listContent}
           refreshControl={
-            <RefreshControl refreshing={isLoading} onRefresh={fetchData} tintColor={COLORS.primary} />
+            <RefreshControl
+              refreshing={isLoading}
+              onRefresh={fetchData}
+              tintColor={COLORS.brand}
+            />
           }
           showsVerticalScrollIndicator={false}
         />
@@ -124,45 +118,36 @@ const RequestsTab = () => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background },
+  container: { flex: 1, backgroundColor: COLORS.bg },
   header: {
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    paddingBottom: 16,
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 14,
     borderBottomWidth: 1,
-    borderBottomColor: "#F0F0F0",
+    borderBottomColor: COLORS.border,
+    backgroundColor: COLORS.surface,
   },
-  title: { fontSize: 26, fontWeight: "800", color: COLORS.darkGray, letterSpacing: -0.5 },
-  subtitle: { fontSize: 13, color: COLORS.gray, marginTop: 3 },
-  skeletonContainer: { padding: 20 },
-  listContent: { padding: 20, flexGrow: 1 },
+  title: {
+    fontSize: 24,
+    fontWeight: "800",
+    color: COLORS.textPrimary,
+    letterSpacing: -0.4,
+  },
+  subtitle: {
+    fontSize: 13,
+    color: COLORS.textSecondary,
+    marginTop: 2,
+  },
+  listContent: {
+    padding: 16,
+    paddingBottom: 80,
+    flexGrow: 1,
+  },
   emptyContainer: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    paddingHorizontal: 30,
-    paddingVertical: 60,
-  },
-  emptyIconBg: {
-    width: 80,
-    height: 80,
-    borderRadius: 24,
-    backgroundColor: COLORS.primaryLight,
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: 20,
-  },
-  emptyTitle: {
-    fontSize: 18,
-    fontWeight: "700",
-    color: COLORS.darkGray,
-    marginBottom: 8,
-  },
-  emptyText: {
-    fontSize: 14,
-    color: COLORS.gray,
-    textAlign: "center",
-    lineHeight: 22,
+    paddingTop: 40,
   },
 });
 

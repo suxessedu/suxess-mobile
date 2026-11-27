@@ -7,12 +7,12 @@ import {
   TouchableOpacity,
   ScrollView,
   Alert,
-  ActivityIndicator,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { COLORS } from "../../constants/colors";
 import api from "../../services/api";
 import { Ionicons } from "@expo/vector-icons";
+import NeubrutalistButton from "../../components/NeubrutalistButton";
 
 const SignUpScreen = ({ navigation }) => {
   const [fullName, setFullName] = useState("");
@@ -23,7 +23,7 @@ const SignUpScreen = ({ navigation }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSignUp = async () => {
-    if (!fullName || !email || !password) {
+    if (!fullName.trim() || !email.trim() || !password) {
       Alert.alert("Error", "Please fill in all fields.");
       return;
     }
@@ -31,37 +31,20 @@ const SignUpScreen = ({ navigation }) => {
     setIsSubmitting(true);
     try {
       await api.post("/auth/register", {
-        fullName,
-        email,
+        fullName: fullName.trim(),
+        email: email.trim(),
         password,
         role,
       });
 
       Alert.alert(
-        "Success",
+        "Account Created! 🎉",
         "Your account has been created successfully. Please log in.",
-        [{ text: "OK", onPress: () => navigation.navigate("Login") }]
+        [{ text: "Log In Now", onPress: () => navigation.navigate("Login") }]
       );
     } catch (error) {
-      if (error.response) {
-        console.error("DATA:", error.response.data);
-        console.error("STATUS:", error.response.status);
-        const message =
-          error.response.data.message || "The server responded with an error.";
-        Alert.alert("Registration Failed", message);
-      } else if (error.request) {
-        console.error("REQUEST:", error.request);
-        Alert.alert(
-          "Network Error",
-          "Could not connect to the server. Please check your network and the server IP address."
-        );
-      } else {
-        console.error("Error", error.message);
-        Alert.alert(
-          "Error",
-          "An unknown error occurred while setting up the request."
-        );
-      }
+      const message = error.response?.data?.message || "Registration failed. Please try again.";
+      Alert.alert("Registration Failed", message);
     } finally {
       setIsSubmitting(false);
     }
@@ -69,10 +52,18 @@ const SignUpScreen = ({ navigation }) => {
 
   return (
     <SafeAreaView style={styles.container}>
-      <ScrollView contentContainerStyle={styles.scrollContainer}>
+      <ScrollView
+        contentContainerStyle={styles.scrollContainer}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
+          <Ionicons name="arrow-back" size={22} color={COLORS.textPrimary} />
+        </TouchableOpacity>
+
         <Text style={styles.headerTitle}>Create Account</Text>
         <Text style={styles.headerSubtitle}>
-          Start your journey with Suxess.
+          Join Suxess to connect with verified tutors and students.
         </Text>
 
         <View style={styles.roleSelector}>
@@ -82,6 +73,7 @@ const SignUpScreen = ({ navigation }) => {
               role === "parent" && styles.roleButtonActive,
             ]}
             onPress={() => setRole("parent")}
+            activeOpacity={0.8}
           >
             <Text
               style={[
@@ -89,7 +81,7 @@ const SignUpScreen = ({ navigation }) => {
                 role === "parent" && styles.roleTextActive,
               ]}
             >
-              I'm a Parent
+              I'm a Parent / Student
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
@@ -98,6 +90,7 @@ const SignUpScreen = ({ navigation }) => {
               role === "teacher" && styles.roleButtonActive,
             ]}
             onPress={() => setRole("teacher")}
+            activeOpacity={0.8}
           >
             <Text
               style={[
@@ -105,7 +98,7 @@ const SignUpScreen = ({ navigation }) => {
                 role === "teacher" && styles.roleTextActive,
               ]}
             >
-              I'm a Teacher
+              I'm a Tutor
             </Text>
           </TouchableOpacity>
         </View>
@@ -113,36 +106,51 @@ const SignUpScreen = ({ navigation }) => {
         <View style={styles.formContainer}>
           <View style={styles.inputGroup}>
             <Text style={styles.label}>Full Name</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="John Doe"
-              placeholderTextColor={COLORS.gray}
-              value={fullName}
-              onChangeText={setFullName}
-            />
+            <View style={styles.inputWrapper}>
+              <Ionicons name="person-outline" size={18} color={COLORS.textSecondary} style={styles.inputIcon} />
+              <TextInput
+                style={styles.input}
+                placeholder="e.g. Samuel Ade"
+                placeholderTextColor={COLORS.textPlaceholder}
+                value={fullName}
+                onChangeText={setFullName}
+                cursorColor={COLORS.brandInk}
+                selectionColor="rgba(255, 195, 0, 0.4)"
+              />
+            </View>
           </View>
+
           <View style={styles.inputGroup}>
             <Text style={styles.label}>Email Address</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="you@example.com"
-              keyboardType="email-address"
-              autoCapitalize="none"
-              placeholderTextColor={COLORS.gray}
-              value={email}
-              onChangeText={setEmail}
-            />
+            <View style={styles.inputWrapper}>
+              <Ionicons name="mail-outline" size={18} color={COLORS.textSecondary} style={styles.inputIcon} />
+              <TextInput
+                style={styles.input}
+                placeholder="you@example.com"
+                placeholderTextColor={COLORS.textPlaceholder}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                value={email}
+                onChangeText={setEmail}
+                cursorColor={COLORS.brandInk}
+                selectionColor="rgba(255, 195, 0, 0.4)"
+              />
+            </View>
           </View>
+
           <View style={styles.inputGroup}>
             <Text style={styles.label}>Password</Text>
-            <View style={styles.passwordContainer}>
+            <View style={styles.inputWrapper}>
+              <Ionicons name="lock-closed-outline" size={18} color={COLORS.textSecondary} style={styles.inputIcon} />
               <TextInput
-                style={styles.passwordInput}
+                style={styles.input}
                 placeholder="••••••••"
+                placeholderTextColor={COLORS.textPlaceholder}
                 secureTextEntry={!isPasswordVisible}
-                placeholderTextColor={COLORS.gray}
                 value={password}
                 onChangeText={setPassword}
+                cursorColor={COLORS.brandInk}
+                selectionColor="rgba(255, 195, 0, 0.4)"
               />
               <TouchableOpacity
                 onPress={() => setIsPasswordVisible(!isPasswordVisible)}
@@ -150,23 +158,19 @@ const SignUpScreen = ({ navigation }) => {
               >
                 <Ionicons
                   name={isPasswordVisible ? "eye-off-outline" : "eye-outline"}
-                  size={24}
-                  color={COLORS.gray}
+                  size={20}
+                  color={COLORS.textSecondary}
                 />
               </TouchableOpacity>
             </View>
           </View>
-          <TouchableOpacity
-            style={styles.signupButton}
+
+          <NeubrutalistButton
+            title="Create Account"
             onPress={handleSignUp}
-            disabled={isSubmitting}
-          >
-            {isSubmitting ? (
-              <ActivityIndicator color={COLORS.darkGray} />
-            ) : (
-              <Text style={styles.signupButtonText}>Sign Up</Text>
-            )}
-          </TouchableOpacity>
+            loading={isSubmitting}
+            style={{ marginTop: 10 }}
+          />
         </View>
 
         <View style={styles.footer}>
@@ -183,31 +187,47 @@ const SignUpScreen = ({ navigation }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.bg,
   },
   scrollContainer: {
     flexGrow: 1,
-    padding: 20,
+    paddingHorizontal: 20,
+    paddingTop: 16,
+    paddingBottom: 40,
     justifyContent: "center",
   },
+  backButton: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: COLORS.surfaceAlt,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    justifyContent: "center",
+    alignItems: "center",
+    marginBottom: 20,
+  },
   headerTitle: {
-    fontSize: 32,
-    fontWeight: "bold",
-    color: COLORS.darkGray,
-    marginBottom: 8,
+    fontSize: 30,
+    fontWeight: "800",
+    color: COLORS.textPrimary,
+    marginBottom: 6,
+    letterSpacing: -0.5,
   },
   headerSubtitle: {
-    fontSize: 16,
-    color: COLORS.gray,
-    marginBottom: 30,
+    fontSize: 15,
+    color: COLORS.textSecondary,
+    marginBottom: 24,
+    lineHeight: 22,
   },
   roleSelector: {
     flexDirection: "row",
-    justifyContent: "space-between",
-    backgroundColor: COLORS.lightGray,
-    borderRadius: 12,
+    backgroundColor: COLORS.surfaceAlt,
+    borderRadius: 14,
     padding: 4,
-    marginBottom: 30,
+    marginBottom: 24,
+    borderWidth: 1,
+    borderColor: COLORS.border,
   },
   roleButton: {
     flex: 1,
@@ -216,86 +236,68 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   roleButtonActive: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1.5,
+    borderColor: COLORS.borderStrong,
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 4,
     elevation: 2,
   },
   roleText: {
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: "600",
-    color: COLORS.gray,
+    color: COLORS.textSecondary,
   },
   roleTextActive: {
-    color: COLORS.darkGray,
+    color: COLORS.textPrimary,
+    fontWeight: "700",
   },
   formContainer: {
     width: "100%",
   },
   inputGroup: {
-    marginBottom: 20,
+    marginBottom: 16,
   },
   label: {
-    fontSize: 14,
-    color: COLORS.darkGray,
-    marginBottom: 8,
-    fontWeight: "500",
-  },
-  input: {
-    backgroundColor: COLORS.lightGray,
-    paddingHorizontal: 15,
-    paddingVertical: 15,
-    borderRadius: 12,
-    fontSize: 16,
-    borderWidth: 1,
-    borderColor: "#E0E0E0",
-  },
-  passwordContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: COLORS.lightGray,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: "#E0E0E0",
-    paddingHorizontal: 15,
-  },
-  passwordInput: {
-    flex: 1,
-    paddingVertical: 15,
-    fontSize: 16,
-  },
-  eyeIcon: {
-    padding: 10,
-  },
-  signupButton: {
-    backgroundColor: COLORS.primary,
-    paddingVertical: 16,
-    borderRadius: 12,
-    alignItems: "center",
-    marginTop: 10,
-    height: 55,
-    justifyContent: "center",
-  },
-  signupButtonText: {
-    color: COLORS.darkGray,
-    fontSize: 18,
+    fontSize: 13,
+    color: COLORS.textPrimary,
+    marginBottom: 6,
     fontWeight: "600",
   },
+  inputWrapper: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: COLORS.surface,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: COLORS.border,
+    paddingHorizontal: 14,
+    height: 52,
+  },
+  inputIcon: { marginRight: 10 },
+  input: {
+    flex: 1,
+    height: 48,
+    fontSize: 16,
+    color: COLORS.textPrimary, // Explicit textPrimary color
+    backgroundColor: "transparent",
+  },
+  eyeIcon: { padding: 6 },
   footer: {
     flexDirection: "row",
     justifyContent: "center",
-    marginTop: 40,
+    marginTop: 28,
   },
   footerText: {
-    fontSize: 16,
-    color: COLORS.gray,
+    fontSize: 15,
+    color: COLORS.textSecondary,
   },
   loginText: {
-    fontSize: 16,
-    color: COLORS.primary,
-    fontWeight: "bold",
+    fontSize: 15,
+    color: COLORS.textPrimary,
+    fontWeight: "700",
   },
 });
 

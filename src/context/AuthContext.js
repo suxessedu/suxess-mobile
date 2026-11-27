@@ -9,7 +9,6 @@ export const AuthProvider = ({ children }) => {
   const [isLoading, setIsLoading] = useState(true);
   const [navKey, setNavKey] = useState(0);
 
-  // Restore stored session on app launch
   useEffect(() => {
     const restoreSession = async () => {
       try {
@@ -27,23 +26,30 @@ export const AuthProvider = ({ children }) => {
     restoreSession();
   }, []);
 
+  const clearLocalSession = async () => {
+    setUser(null);
+    await AsyncStorage.multiRemove(["userData", "authToken", "userCookie"]);
+    setNavKey((prevKey) => prevKey + 1);
+  };
+
   const login = async (email, password) => {
-    try {
-      const response = await api.post("/auth/login", { email, password });
-      const userData = response.data.user;
-      
-      // Manually persist session cookie for Android/iOS
-      const setCookie = response.headers["set-cookie"] || response.headers["Set-Cookie"];
-      if (setCookie) {
-        const cookieString = Array.isArray(setCookie) ? setCookie.join("; ") : setCookie;
-        await AsyncStorage.setItem("userCookie", cookieString);
-      }
-      await AsyncStorage.setItem("userData", JSON.stringify(userData));
-      setUser(userData);
-      return response.data;
-    } catch (error) {
-      throw error;
+    const response = await api.post("/auth/login", { email, password });
+    const userData = response.data.user;
+    const token = response.data.token;
+
+    if (token) {
+      await AsyncStorage.setItem("authToken", token);
     }
+
+    const setCookie = response.headers["set-cookie"] || response.headers["Set-Cookie"];
+    if (setCookie) {
+      const cookieString = Array.isArray(setCookie) ? setCookie.join("; ") : setCookie;
+      await AsyncStorage.setItem("userCookie", cookieString);
+    }
+
+    await AsyncStorage.setItem("userData", JSON.stringify(userData));
+    setUser(userData);
+    return response.data;
   };
 
   const logout = async () => {
@@ -53,17 +59,29 @@ export const AuthProvider = ({ children }) => {
     } catch (error) {
       console.error("Logout failed:", error);
     } finally {
-      setUser(null);
-      await AsyncStorage.removeItem("userData");
-      await AsyncStorage.removeItem("userCookie");
-      setNavKey((prevKey) => prevKey + 1);
+      await clearLocalSession();
       setIsLoading(false);
     }
   };
 
-  const refreshUserProfile = useCallback(async () => {
+  const deleteAccount = async () => {
+    await api.delete("/users/account");
+    await clearLocalSession();
+  };
+
+  const refreshUserProfile = useCallback(
+    async (extraFields = {}) => {
+      if (!user) return;
+      const updatedUser = { ...user, profileComplete: true, ...extraFields };
+      setUser(updatedUser);
+      await AsyncStorage.setItem("userData", JSON.stringify(updatedUser));
+    },
+    [user]
+  );
+
+  const markEmailVerified = useCallback(async () => {
     if (!user) return;
-    const updatedUser = { ...user, profileComplete: true };
+    const updatedUser = { ...user, isEmailVerified: true };
     setUser(updatedUser);
     await AsyncStorage.setItem("userData", JSON.stringify(updatedUser));
   }, [user]);
@@ -72,7 +90,6 @@ export const AuthProvider = ({ children }) => {
     if (!token) return;
     try {
       await api.post("/notifications/register-token", { token });
-      console.log("Token registered with backend:", token);
     } catch (error) {
       console.error("Failed to register token with backend:", error);
     }
@@ -96,7 +113,9 @@ export const AuthProvider = ({ children }) => {
         isLoading,
         login,
         logout,
+        deleteAccount,
         refreshUserProfile,
+        markEmailVerified,
         refreshUserVerification,
         registerPushToken,
         navKey,

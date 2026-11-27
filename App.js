@@ -12,6 +12,7 @@ import { Ionicons } from "@expo/vector-icons";
 import WelcomeScreen from "./src/screens/auth/WelcomeScreen";
 import LoginScreen from "./src/screens/auth/LoginScreen";
 import SignUpScreen from "./src/screens/auth/SignUpScreen";
+import ForgotPasswordScreen from "./src/screens/auth/ForgotPasswordScreen";
 import VerificationScreen from "./src/screens/onboarding/VerificationScreen";
 import VerificationSuccessScreen from "./src/screens/onboarding/VerificationSuccessScreen";
 import PendingVerificationScreen from "./src/screens/onboarding/PendingVerificationScreen";
@@ -156,6 +157,7 @@ function AppRouter() {
           <RootStack.Screen name="Welcome" component={WelcomeScreen} />
           <RootStack.Screen name="Login" component={LoginScreen} />
           <RootStack.Screen name="SignUp" component={SignUpScreen} />
+          <RootStack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
         </RootStack.Group>
       );
     }

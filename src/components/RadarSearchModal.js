@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState, useCallback } from "react";
 import {
   View,
   Text,
@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { COLORS } from "../constants/colors";
+import CelebrationBurst from "./CelebrationBurst";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const RADAR_SIZE = SCREEN_WIDTH * 0.75;
@@ -27,8 +28,8 @@ const RadarRing = ({ delay, isCompleted }) => {
         Animated.delay(delay),
         Animated.timing(anim, {
           toValue: 1,
-          duration: 2200,
-          easing: Easing.out(Easing.cubic),
+          duration: 2000,
+          easing: Easing.bezier(0.16, 1, 0.3, 1),
           useNativeDriver: true,
         }),
       ])
@@ -40,12 +41,12 @@ const RadarRing = ({ delay, isCompleted }) => {
 
   const scale = anim.interpolate({
     inputRange: [0, 1],
-    outputRange: [0.2, 1.2],
+    outputRange: [0.2, 1.25],
   });
 
   const opacity = anim.interpolate({
     inputRange: [0, 0.4, 1],
-    outputRange: [0.8, 0.4, 0],
+    outputRange: [0.8, 0.35, 0],
   });
 
   return (
@@ -61,7 +62,7 @@ const RadarRing = ({ delay, isCompleted }) => {
   );
 };
 
-const TutorPin = ({ top, left, delay, isLocked, isFound }) => {
+const TutorPin = ({ top, left, delay, isLocked }) => {
   const scaleAnim = useRef(new Animated.Value(0)).current;
   const opacityAnim = useRef(new Animated.Value(0)).current;
 
@@ -76,7 +77,7 @@ const TutorPin = ({ top, left, delay, isLocked, isFound }) => {
         }),
         Animated.timing(opacityAnim, {
           toValue: 1,
-          duration: 350,
+          duration: 300,
           useNativeDriver: true,
         }),
       ]).start();
@@ -94,7 +95,7 @@ const TutorPin = ({ top, left, delay, isLocked, isFound }) => {
           left,
           opacity: opacityAnim,
           transform: [
-            { scale: isLocked ? Animated.multiply(scaleAnim, 1.3) : scaleAnim },
+            { scale: isLocked ? Animated.multiply(scaleAnim, 1.25) : scaleAnim },
           ],
           backgroundColor: isLocked ? COLORS.brand : COLORS.surface,
           borderColor: isLocked ? COLORS.borderStrong : COLORS.brand,
@@ -102,7 +103,7 @@ const TutorPin = ({ top, left, delay, isLocked, isFound }) => {
       ]}
     >
       <Ionicons
-        name="person"
+        name="school"
         size={14}
         color={isLocked ? COLORS.brandInk : COLORS.textPrimary}
       />
@@ -114,102 +115,148 @@ const RadarSearchModal = ({
   visible,
   studentName = "Student",
   subject = "Tutor",
+  isApiReady = false, // Controlled by parent API response
   onCancel,
-  onComplete,
+  onReadyToNavigate, // Single source of truth callback
 }) => {
   const [statusIndex, setStatusIndex] = useState(0);
-  const [isCompleted, setIsCompleted] = useState(false);
-  const lockAnim = useRef(new Animated.Value(0)).current;
+  const [minTimeElapsed, setMinTimeElapsed] = useState(false);
+  const [isMatchLocked, setIsMatchLocked] = useState(false);
+  const characterBounce = useRef(new Animated.Value(0)).current;
+  const hasTriggeredRef = useRef(false);
 
   const statusMessages = [
     "Searching nearby verified tutors…",
-    "Checking subject match & availability…",
-    "Reviewing ratings and credentials…",
+    "Checking subject match & schedule…",
+    "Reviewing credentials and ratings…",
     `Matching top candidates for ${subject}…`,
-    "Tutor found! Finalizing details…",
+    "Top matching tutors found! 🎉",
   ];
 
+  // Character subtle idle floating / breathing animation
+  useEffect(() => {
+    if (!visible) return;
+
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(characterBounce, {
+          toValue: -6,
+          duration: 1200,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true,
+        }),
+        Animated.timing(characterBounce, {
+          toValue: 0,
+          duration: 1200,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true,
+        }),
+      ])
+    );
+
+    loop.start();
+    return () => loop.stop();
+  }, [visible]);
+
+  // Minimum duration timer (~3.2s)
   useEffect(() => {
     if (!visible) {
       setStatusIndex(0);
-      setIsCompleted(false);
+      setMinTimeElapsed(false);
+      setIsMatchLocked(false);
+      hasTriggeredRef.current = false;
       return;
     }
 
-    // Cycle status messages
     const interval = setInterval(() => {
       setStatusIndex((prev) => {
         if (prev < statusMessages.length - 2) return prev + 1;
         return prev;
       });
-    }, 1200);
+    }, 1100);
 
-    // Minimum sequence time ~3.6s
-    const completeTimer = setTimeout(() => {
-      setStatusIndex(statusMessages.length - 1);
-      setIsCompleted(true);
-
-      Animated.spring(lockAnim, {
-        toValue: 1,
-        friction: 5,
-        tension: 80,
-        useNativeDriver: true,
-      }).start();
-
-      setTimeout(() => {
-        onComplete?.();
-      }, 700);
-    }, 3600);
+    const minTimer = setTimeout(() => {
+      setMinTimeElapsed(true);
+    }, 3200);
 
     return () => {
       clearInterval(interval);
-      clearTimeout(completeTimer);
+      clearTimeout(minTimer);
     };
   }, [visible, subject]);
+
+  // Single Source of Truth Navigation Check:
+  // Trigger only when BOTH minimum animation time has elapsed AND backend API is ready!
+  useEffect(() => {
+    if (visible && minTimeElapsed && isApiReady && !hasTriggeredRef.current) {
+      hasTriggeredRef.current = true;
+      setStatusIndex(statusMessages.length - 1);
+      setIsMatchLocked(true);
+
+      // Short delay for celebration burst, then navigate
+      const navTimer = setTimeout(() => {
+        onReadyToNavigate?.();
+      }, 1000);
+
+      return () => clearTimeout(navTimer);
+    }
+  }, [visible, minTimeElapsed, isApiReady]);
 
   if (!visible) return null;
 
   const initial = studentName ? studentName.charAt(0).toUpperCase() : "S";
 
   return (
-    <Modal visible={visible} animationType="fade" transparent={false}>
+    <Modal visible={visible} animationType="fade" transparent={false} onRequestClose={onCancel}>
       <SafeAreaView style={styles.container}>
-        {/* Top Cancel Button */}
+        {/* Top Cancel */}
         <View style={styles.topBar}>
-          <TouchableOpacity onPress={onCancel} style={styles.cancelBtn}>
-            <Text style={styles.cancelText}>Cancel</Text>
-          </TouchableOpacity>
+          {!isMatchLocked && (
+            <TouchableOpacity onPress={onCancel} style={styles.cancelBtn} activeOpacity={0.7}>
+              <Text style={styles.cancelText}>Cancel</Text>
+            </TouchableOpacity>
+          )}
         </View>
 
         {/* Center Radar Animation Area */}
         <View style={styles.radarContainer}>
-          {/* Pulsing Concentric Rings */}
-          <RadarRing delay={0} isCompleted={isCompleted} />
-          <RadarRing delay={600} isCompleted={isCompleted} />
-          <RadarRing delay={1200} isCompleted={isCompleted} />
+          {!isMatchLocked ? (
+            <>
+              {/* Concentric Pulsing Radar Rings */}
+              <RadarRing delay={0} isCompleted={isMatchLocked} />
+              <RadarRing delay={600} isCompleted={isMatchLocked} />
+              <RadarRing delay={1200} isCompleted={isMatchLocked} />
 
-          {/* Staggered Discovered Tutor Pins */}
-          <TutorPin top={RADAR_SIZE * 0.2} left={RADAR_SIZE * 0.25} delay={900} />
-          <TutorPin top={RADAR_SIZE * 0.28} left={RADAR_SIZE * 0.72} delay={1700} />
-          <TutorPin top={RADAR_SIZE * 0.68} left={RADAR_SIZE * 0.2} delay={2500} />
-          {/* Winning Locked Pin */}
-          <TutorPin
-            top={RADAR_SIZE * 0.65}
-            left={RADAR_SIZE * 0.68}
-            delay={1400}
-            isLocked={isCompleted}
-          />
+              {/* Staggered Discovered Tutor Pins */}
+              <TutorPin top={RADAR_SIZE * 0.18} left={RADAR_SIZE * 0.22} delay={800} />
+              <TutorPin top={RADAR_SIZE * 0.25} left={RADAR_SIZE * 0.72} delay={1600} />
+              <TutorPin top={RADAR_SIZE * 0.72} left={RADAR_SIZE * 0.2} delay={2400} />
+              <TutorPin top={RADAR_SIZE * 0.66} left={RADAR_SIZE * 0.7} delay={1200} />
 
-          {/* Center Student Avatar */}
-          <View style={styles.centerAvatar}>
-            <Text style={styles.initialText}>{initial}</Text>
-          </View>
+              {/* Center Student Character Avatar */}
+              <Animated.View
+                style={[
+                  styles.centerAvatar,
+                  {
+                    transform: [{ translateY: characterBounce }],
+                  },
+                ]}
+              >
+                <Text style={styles.initialText}>{initial}</Text>
+                <View style={styles.characterEyeLeft} />
+                <View style={styles.characterEyeRight} />
+              </Animated.View>
+            </>
+          ) : (
+            /* Match Found Celebration Confetti Burst */
+            <CelebrationBurst />
+          )}
         </View>
 
         {/* Status Text Area */}
         <View style={styles.statusArea}>
           <Text style={styles.searchingTitle}>
-            {isCompleted ? "Match Confirmed!" : "Finding Best Match"}
+            {isMatchLocked ? "Tutors Matched!" : "Finding Best Match"}
           </Text>
           <Text style={styles.statusText}>{statusMessages[statusIndex]}</Text>
         </View>
@@ -230,12 +277,15 @@ const styles = StyleSheet.create({
     width: "100%",
     paddingHorizontal: 20,
     alignItems: "flex-end",
+    height: 44,
   },
   cancelBtn: {
     paddingVertical: 8,
-    paddingHorizontal: 14,
-    borderRadius: 10,
+    paddingHorizontal: 16,
+    borderRadius: 12,
     backgroundColor: COLORS.surfaceAlt,
+    borderWidth: 1,
+    borderColor: COLORS.border,
   },
   cancelText: {
     fontSize: 14,
@@ -268,14 +318,14 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.12,
+    shadowOpacity: 0.1,
     shadowRadius: 4,
     elevation: 3,
   },
   centerAvatar: {
-    width: 68,
-    height: 68,
-    borderRadius: 34,
+    width: 72,
+    height: 72,
+    borderRadius: 36,
     backgroundColor: COLORS.brand,
     borderWidth: 3,
     borderColor: COLORS.borderStrong,
@@ -287,11 +337,30 @@ const styles = StyleSheet.create({
     shadowRadius: 0,
     elevation: 5,
     zIndex: 10,
+    position: "relative",
   },
   initialText: {
-    fontSize: 26,
+    fontSize: 28,
     fontWeight: "800",
     color: COLORS.brandInk,
+  },
+  characterEyeLeft: {
+    position: "absolute",
+    top: 20,
+    left: 22,
+    width: 5,
+    height: 5,
+    borderRadius: 2.5,
+    backgroundColor: COLORS.brandInk,
+  },
+  characterEyeRight: {
+    position: "absolute",
+    top: 20,
+    right: 22,
+    width: 5,
+    height: 5,
+    borderRadius: 2.5,
+    backgroundColor: COLORS.brandInk,
   },
   statusArea: {
     paddingHorizontal: 30,

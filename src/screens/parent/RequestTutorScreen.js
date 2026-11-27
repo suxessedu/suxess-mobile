@@ -72,6 +72,8 @@ const FormInput = ({
           onSubmitEditing={onSubmitEditing}
           onFocus={() => setIsFocused(true)}
           onBlur={() => setIsFocused(false)}
+          cursorColor={COLORS.brandInk}
+          selectionColor="rgba(255, 195, 0, 0.4)"
         />
       </View>
       {!!error && (
@@ -87,19 +89,23 @@ const FormInput = ({
 const RequestTutorScreen = ({ navigation }) => {
   const { user } = useContext(AuthContext);
   const { showToast } = useToast();
-  const [formData, setFormData] = useState({});
+  const [formData, setFormData] = useState({ tutoringMode: "physical" });
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showSubjectPicker, setShowSubjectPicker] = useState(false);
-  const [showRadar, setShowRadar] = useState(false);
-  const [pendingSuggestions, setPendingSuggestions] = useState(null);
 
-  // Input refs for smooth "Next" field focus
+  const [showRadar, setShowRadar] = useState(false);
+  const [isApiReady, setIsApiReady] = useState(false);
+  const pendingSuggestionsRef = useRef(null);
+  const hasNavigatedRef = useRef(false);
+
   const ageInputRef = useRef();
   const gradeInputRef = useRef();
   const styleInputRef = useRef();
   const contactInputRef = useRef();
   const addressInputRef = useRef();
+
+  const isPhysical = formData.tutoringMode !== "online";
 
   const handleInputChange = (field, value) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -115,14 +121,18 @@ const RequestTutorScreen = ({ navigation }) => {
     if (!formData.studentGrade?.trim()) newErrors.studentGrade = "Grade/level is required";
     if (!formData.subjects?.trim()) newErrors.subjects = "Please select at least one subject";
     if (!formData.parentContact?.trim()) newErrors.parentContact = "Contact phone number is required";
-    if (!formData.houseAddress?.trim()) newErrors.houseAddress = "Home address is required";
+    if (isPhysical && !formData.houseAddress?.trim()) {
+      newErrors.houseAddress = "Home address is required for physical home tutoring";
+    }
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
 
   const handleSubmit = async () => {
+    if (isSubmitting) return;
     Keyboard.dismiss();
+
     if (!validateForm()) {
       showToast({
         title: "Incomplete Fields",
@@ -133,7 +143,10 @@ const RequestTutorScreen = ({ navigation }) => {
     }
 
     setIsSubmitting(true);
-    setShowRadar(true); // Launch radar-style search animation immediately
+    setIsApiReady(false);
+    pendingSuggestionsRef.current = null;
+    hasNavigatedRef.current = false;
+    setShowRadar(true);
 
     try {
       const response = await api.post("/parents/request", {
@@ -141,30 +154,41 @@ const RequestTutorScreen = ({ navigation }) => {
         parentId: user.id,
       });
 
-      setPendingSuggestions({
-        suggestions: response.data.suggestions,
-        requestId: response.data.requestId,
-      });
+      pendingSuggestionsRef.current = response.data;
+      setIsApiReady(true);
     } catch (error) {
       setShowRadar(false);
       setIsSubmitting(false);
+      setIsApiReady(false);
       showToast({
-        title: "Request Error",
-        message: "Could not submit your request. Please try again.",
+        title: "Submission Error",
+        message: error.response?.data?.message || "Could not submit your request. Please try again.",
         type: "error",
       });
     }
   };
 
-  const handleRadarComplete = () => {
+  const handleRadarNavigate = () => {
+    if (hasNavigatedRef.current) return;
+    hasNavigatedRef.current = true;
     setShowRadar(false);
     setIsSubmitting(false);
-    if (pendingSuggestions) {
+
+    if (pendingSuggestionsRef.current) {
       navigation.replace("TutorSuggestions", {
-        suggestions: pendingSuggestions.suggestions,
-        requestId: pendingSuggestions.requestId,
+        suggestions: pendingSuggestionsRef.current.suggestions,
+        requestId: pendingSuggestionsRef.current.requestId,
+        amountNgn: pendingSuggestionsRef.current.amountNgn,
+        tutoringMode: pendingSuggestionsRef.current.tutoringMode,
       });
     }
+  };
+
+  const handleRadarCancel = () => {
+    setShowRadar(false);
+    setIsSubmitting(false);
+    setIsApiReady(false);
+    pendingSuggestionsRef.current = null;
   };
 
   return (
@@ -190,6 +214,39 @@ const RequestTutorScreen = ({ navigation }) => {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
+          <Text style={styles.sectionTitle}>Lesson Delivery Mode</Text>
+          <View style={styles.modeToggleRow}>
+            <TouchableOpacity
+              style={[styles.modeOption, isPhysical && styles.modeOptionActive]}
+              onPress={() => handleInputChange("tutoringMode", "physical")}
+              activeOpacity={0.85}
+            >
+              <Ionicons
+                name="home-outline"
+                size={18}
+                color={isPhysical ? COLORS.brandInk : COLORS.textSecondary}
+              />
+              <Text style={[styles.modeOptionText, isPhysical && styles.modeOptionTextActive]}>
+                Physical (Home)
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.modeOption, !isPhysical && styles.modeOptionActive]}
+              onPress={() => handleInputChange("tutoringMode", "online")}
+              activeOpacity={0.85}
+            >
+              <Ionicons
+                name="videocam-outline"
+                size={18}
+                color={!isPhysical ? COLORS.brandInk : COLORS.textSecondary}
+              />
+              <Text style={[styles.modeOptionText, !isPhysical && styles.modeOptionTextActive]}>
+                Online Session
+              </Text>
+            </TouchableOpacity>
+          </View>
+
           <Text style={styles.sectionTitle}>Student Information</Text>
 
           <FormInput
@@ -243,6 +300,7 @@ const RequestTutorScreen = ({ navigation }) => {
                 style={{
                   fontSize: 16,
                   color: formData.subjects ? COLORS.textPrimary : COLORS.textPlaceholder,
+                  flex: 1,
                 }}
               >
                 {formData.subjects || "Tap to select subjects"}
@@ -286,7 +344,7 @@ const RequestTutorScreen = ({ navigation }) => {
 
           <FormInput
             label="Learning Goals (Optional)"
-            placeholder="e.g. Prepare for JSCE exams, improve Math skills"
+            placeholder="e.g. Prepare for WAEC/JSCE exams, improve Math confidence"
             value={formData.learningGoals}
             onChangeText={(v) => handleInputChange("learningGoals", v)}
             multiline
@@ -308,7 +366,9 @@ const RequestTutorScreen = ({ navigation }) => {
             multiline
           />
 
-          <Text style={styles.sectionTitle}>Contact & Location</Text>
+          <Text style={styles.sectionTitle}>
+            {isPhysical ? "Contact & Home Location" : "Parent Contact"}
+          </Text>
 
           <FormInput
             inputRef={contactInputRef}
@@ -318,25 +378,34 @@ const RequestTutorScreen = ({ navigation }) => {
             value={formData.parentContact}
             onChangeText={(v) => handleInputChange("parentContact", v)}
             error={errors.parentContact}
-            returnKeyType="next"
-            onSubmitEditing={() => addressInputRef.current?.focus()}
+            returnKeyType={isPhysical ? "next" : "done"}
+            onSubmitEditing={() => isPhysical && addressInputRef.current?.focus()}
           />
 
-          <FormInput
-            inputRef={addressInputRef}
-            label="Home / Lesson Address *"
-            placeholder="Enter full street address and landmark"
-            value={formData.houseAddress}
-            onChangeText={(v) => handleInputChange("houseAddress", v)}
-            error={errors.houseAddress}
-            multiline
-          />
+          {isPhysical ? (
+            <FormInput
+              inputRef={addressInputRef}
+              label="Home / Lesson Address *"
+              placeholder="Enter street address, neighborhood, and city (e.g. Lekki Phase 1, Lagos)"
+              value={formData.houseAddress}
+              onChangeText={(v) => handleInputChange("houseAddress", v)}
+              error={errors.houseAddress}
+              multiline
+            />
+          ) : (
+            <View style={styles.onlineBanner}>
+              <Ionicons name="laptop-outline" size={18} color={COLORS.brandInk} />
+              <Text style={styles.onlineBannerText}>
+                Online tutoring selected — we'll match you with top-rated virtual tutors nationwide without needing your street address.
+              </Text>
+            </View>
+          )}
 
-          {/* Sticky/Floating Neubrutalist CTA */}
           <View style={styles.ctaContainer}>
             <NeubrutalistButton
               title="Find Tutors Now"
               onPress={handleSubmit}
+              disabled={isSubmitting}
               loading={isSubmitting}
               icon={<Ionicons name="search" size={18} color={COLORS.brandInk} />}
             />
@@ -344,26 +413,20 @@ const RequestTutorScreen = ({ navigation }) => {
         </ScrollView>
       </KeyboardAvoidingView>
 
-      {/* Radar Search Loading Animation */}
       <RadarSearchModal
         visible={showRadar}
         studentName={formData.studentName}
         subject={formData.subjects || "Subject"}
-        onCancel={() => {
-          setShowRadar(false);
-          setIsSubmitting(false);
-        }}
-        onComplete={handleRadarComplete}
+        isApiReady={isApiReady}
+        onCancel={handleRadarCancel}
+        onReadyToNavigate={handleRadarNavigate}
       />
     </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: COLORS.bg,
-  },
+  container: { flex: 1, backgroundColor: COLORS.bg },
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -388,24 +451,64 @@ const styles = StyleSheet.create({
     color: COLORS.textPrimary,
     letterSpacing: -0.3,
   },
-  scrollContainer: {
-    padding: 16,
-    paddingBottom: 40,
-  },
+  scrollContainer: { padding: 16, paddingBottom: 40 },
   sectionTitle: {
     fontSize: 16,
     fontWeight: "700",
     color: COLORS.textPrimary,
-    marginTop: 18,
-    marginBottom: 12,
+    marginTop: 16,
+    marginBottom: 10,
     letterSpacing: -0.2,
   },
-  fieldWrapper: {
-    marginBottom: 14,
-  },
-  twoColumnRow: {
+  modeToggleRow: {
     flexDirection: "row",
+    gap: 10,
+    marginBottom: 6,
   },
+  modeOption: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingVertical: 13,
+    borderRadius: 12,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1.5,
+    borderColor: COLORS.border,
+  },
+  modeOptionActive: {
+    backgroundColor: COLORS.brand,
+    borderColor: COLORS.borderStrong,
+  },
+  modeOptionText: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: COLORS.textSecondary,
+  },
+  modeOptionTextActive: {
+    color: COLORS.brandInk,
+    fontWeight: "800",
+  },
+  onlineBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    backgroundColor: COLORS.primaryLight,
+    borderWidth: 1,
+    borderColor: COLORS.brand,
+    borderRadius: 12,
+    padding: 14,
+    marginTop: 4,
+  },
+  onlineBannerText: {
+    flex: 1,
+    fontSize: 13,
+    color: COLORS.brandInk,
+    lineHeight: 19,
+  },
+  fieldWrapper: { marginBottom: 14 },
+  twoColumnRow: { flexDirection: "row" },
   label: {
     fontSize: 13,
     fontWeight: "600",

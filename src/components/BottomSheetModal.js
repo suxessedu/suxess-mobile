@@ -8,11 +8,10 @@ import {
   TouchableOpacity,
   TouchableWithoutFeedback,
   Dimensions,
-  SafeAreaView,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { COLORS } from "../constants/colors";
 import NeubrutalistButton from "./NeubrutalistButton";
-import { Ionicons } from "@expo/vector-icons";
 
 const { height: SCREEN_HEIGHT } = Dimensions.get("window");
 

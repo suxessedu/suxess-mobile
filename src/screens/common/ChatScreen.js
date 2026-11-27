@@ -6,7 +6,6 @@ import {
   TextInput,
   TouchableOpacity,
   FlatList,
-  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
@@ -16,6 +15,8 @@ import { COLORS } from "../../constants/colors";
 import { AuthContext } from "../../context/AuthContext";
 import api from "../../services/api";
 import { Ionicons } from "@expo/vector-icons";
+import { ChatScreenSkeleton } from "../../components/SkeletonLoader";
+import AnimatedMascot from "../../components/AnimatedMascot";
 
 const ChatScreen = ({ navigation }) => {
   const route = useRoute();
@@ -77,18 +78,14 @@ const ChatScreen = ({ navigation }) => {
         style={styles.keyboardAvoidingView}
       >
         {loading ? (
-          <View style={styles.centerContainer}>
-            <ActivityIndicator size="large" color={COLORS.brand} />
-          </View>
+          <ChatScreenSkeleton />
         ) : messages.length === 0 ? (
           <View style={styles.emptyContainer}>
-            <View style={styles.emptyIconBg}>
-              <Ionicons name="chatbubbles-outline" size={36} color={COLORS.brandInk} />
-            </View>
-            <Text style={styles.emptyTitle}>Start the conversation</Text>
-            <Text style={styles.emptySubtitle}>
-              Say hi to discuss lesson details and schedules.
-            </Text>
+            <AnimatedMascot
+              type="chat"
+              title="Start the conversation"
+              subtitle="Say hi to discuss lesson details, goals, and schedule."
+            />
           </View>
         ) : (
           <FlatList
@@ -128,6 +125,8 @@ const ChatScreen = ({ navigation }) => {
             placeholder="Type a message..."
             placeholderTextColor={COLORS.textPlaceholder}
             multiline
+            cursorColor={COLORS.brandInk}
+            selectionColor="rgba(255, 195, 0, 0.4)"
           />
           <TouchableOpacity
             style={[
@@ -166,6 +165,8 @@ const styles = StyleSheet.create({
     height: 36,
     borderRadius: 10,
     backgroundColor: COLORS.surfaceAlt,
+    borderWidth: 1,
+    borderColor: COLORS.border,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -186,39 +187,10 @@ const styles = StyleSheet.create({
   keyboardAvoidingView: {
     flex: 1,
   },
-  centerContainer: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-  },
   emptyContainer: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    paddingHorizontal: 40,
-  },
-  emptyIconBg: {
-    width: 70,
-    height: 70,
-    borderRadius: 35,
-    backgroundColor: COLORS.primaryLight,
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: 16,
-    borderWidth: 1,
-    borderColor: "rgba(255, 195, 0, 0.3)",
-  },
-  emptyTitle: {
-    fontSize: 18,
-    fontWeight: "700",
-    color: COLORS.textPrimary,
-    marginBottom: 6,
-  },
-  emptySubtitle: {
-    fontSize: 14,
-    color: COLORS.textSecondary,
-    textAlign: "center",
-    lineHeight: 20,
   },
   messageList: {
     paddingHorizontal: 16,
@@ -227,7 +199,7 @@ const styles = StyleSheet.create({
   messageBubble: {
     paddingVertical: 12,
     paddingHorizontal: 16,
-    borderRadius: 14, // 14px radius token to match buttons
+    borderRadius: 14,
     maxWidth: "80%",
     marginBottom: 10,
     shadowColor: "#000",
@@ -274,14 +246,14 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: 44,
     maxHeight: 100,
-    backgroundColor: COLORS.surfaceAlt,
+    backgroundColor: COLORS.surface, // Explicit white surface
     borderRadius: 14,
     paddingHorizontal: 16,
     paddingVertical: 10,
     marginRight: 10,
     fontSize: 16,
-    color: COLORS.textPrimary,
-    borderWidth: 1,
+    color: COLORS.textPrimary, // Explicit text color #14171A
+    borderWidth: 1.5,
     borderColor: COLORS.border,
   },
   sendButton: {

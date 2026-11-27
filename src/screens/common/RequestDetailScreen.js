@@ -4,7 +4,6 @@ import {
   Text,
   StyleSheet,
   ScrollView,
-  ActivityIndicator,
   TouchableOpacity,
   Modal,
   TextInput,
@@ -18,6 +17,7 @@ import api from "../../services/api";
 import { Ionicons } from "@expo/vector-icons";
 import NeubrutalistButton from "../../components/NeubrutalistButton";
 import BottomSheetModal from "../../components/BottomSheetModal";
+import { RequestDetailSkeleton } from "../../components/SkeletonLoader";
 
 const DetailRow = ({ label, value, isHighlight }) => (
   <View style={styles.detailRow}>
@@ -39,9 +39,7 @@ const LogLessonModal = ({ visible, onClose, onSubmit }) => {
   const [notes, setNotes] = useState("");
 
   const handleSubmit = () => {
-    if (!date || !duration) {
-      return;
-    }
+    if (!date || !duration) return;
     onSubmit({
       lessonDate: date,
       durationHours: duration,
@@ -101,28 +99,86 @@ const LogLessonModal = ({ visible, onClose, onSubmit }) => {
   );
 };
 
+const RateTutorModal = ({ visible, initialReview, onClose, onSubmit }) => {
+  const [rating, setRating] = useState(initialReview?.rating || 5);
+  const [comment, setComment] = useState(initialReview?.comment || "");
+
+  return (
+    <Modal visible={visible} animationType="fade" transparent={true}>
+      <View style={styles.modalOverlay}>
+        <View style={styles.modalCard}>
+          <Text style={styles.modalTitle}>Rate Your Tutor</Text>
+          <Text style={styles.modalSubtitle}>How has your child's learning experience been?</Text>
+
+          <View style={styles.starRow}>
+            {[1, 2, 3, 4, 5].map((star) => (
+              <TouchableOpacity key={star} onPress={() => setRating(star)} style={{ padding: 6 }}>
+                <Ionicons
+                  name={star <= rating ? "star" : "star-outline"}
+                  size={32}
+                  color={COLORS.brand}
+                />
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          <Text style={styles.inputLabel}>Feedback (Optional)</Text>
+          <TextInput
+            style={[styles.modalInput, { height: 80, textAlignVertical: "top" }]}
+            value={comment}
+            onChangeText={setComment}
+            placeholder="Share feedback on punctuality, clarity, and results..."
+            placeholderTextColor={COLORS.textPlaceholder}
+            multiline
+          />
+
+          <View style={styles.modalButtons}>
+            <TouchableOpacity style={styles.modalCancelBtn} onPress={onClose}>
+              <Text style={styles.modalCancelText}>Cancel</Text>
+            </TouchableOpacity>
+            <NeubrutalistButton
+              title="Save Rating"
+              onPress={() => onSubmit({ rating, comment })}
+              style={{ flex: 1, marginLeft: 8 }}
+            />
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+};
+
 const RequestDetailScreen = ({ navigation }) => {
   const route = useRoute();
-  const { requestId } = route.params;
+  const requestId = route.params?.requestId || route.params?.id;
   const { user } = useContext(AuthContext);
   const { showToast } = useToast();
 
   const [details, setDetails] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [fetchError, setFetchError] = useState(false);
   const [logModalVisible, setLogModalVisible] = useState(false);
+  const [rateModalVisible, setRateModalVisible] = useState(false);
 
-  // Bottom Sheet States
-  const [activeSheet, setActiveSheet] = useState(null); // 'cancel' | 'accept_parent' | 'reject_parent' | 'accept_teacher' | 'decline_teacher'
+  const [activeSheet, setActiveSheet] = useState(null);
   const [isProcessingAction, setIsProcessingAction] = useState(false);
 
   const fetchData = useCallback(() => {
+    if (!requestId) {
+      setIsLoading(false);
+      setFetchError(true);
+      return;
+    }
+
     const getData = async () => {
       setIsLoading(true);
+      setFetchError(false);
       try {
         const response = await api.get(`/requests/${requestId}`);
         setDetails(response.data);
       } catch (error) {
         console.error("Failed to fetch request details:", error);
+        setFetchError(true);
         showToast({
           title: "Error",
           message: "Could not load request details.",
@@ -148,12 +204,8 @@ const RequestDetailScreen = ({ navigation }) => {
         type: "info",
       });
       navigation.goBack();
-    } catch (error) {
-      showToast({
-        title: "Error",
-        message: "Could not cancel the request.",
-        type: "error",
-      });
+    } catch {
+      showToast({ title: "Error", message: "Could not cancel the request.", type: "error" });
     } finally {
       setIsProcessingAction(false);
     }
@@ -162,20 +214,16 @@ const RequestDetailScreen = ({ navigation }) => {
   const handleConfirmParentMatch = async () => {
     setIsProcessingAction(true);
     try {
-      await api.post(`/requests/${requestId}/confirm-match`);
+      const res = await api.post(`/requests/${requestId}/confirm-match`);
       setActiveSheet(null);
       fetchData();
       showToast({
-        title: "Tutor Confirmed! 🎉",
-        message: "You can now message your tutor directly.",
+        title: res.data?.status === "Matched" ? "Tutor Confirmed! 🎉" : "Approval Saved!",
+        message: res.data?.message || "Your confirmation has been recorded.",
         type: "success",
       });
-    } catch (error) {
-      showToast({
-        title: "Error",
-        message: "Failed to confirm tutor match.",
-        type: "error",
-      });
+    } catch {
+      showToast({ title: "Error", message: "Failed to confirm tutor match.", type: "error" });
     } finally {
       setIsProcessingAction(false);
     }
@@ -192,12 +240,8 @@ const RequestDetailScreen = ({ navigation }) => {
         message: "We are looking for another tutor for you.",
         type: "info",
       });
-    } catch (error) {
-      showToast({
-        title: "Error",
-        message: "Failed to decline match.",
-        type: "error",
-      });
+    } catch {
+      showToast({ title: "Error", message: "Failed to decline match.", type: "error" });
     } finally {
       setIsProcessingAction(false);
     }
@@ -206,20 +250,16 @@ const RequestDetailScreen = ({ navigation }) => {
   const handleAcceptTeacherOffer = async () => {
     setIsProcessingAction(true);
     try {
-      await api.post(`/teachers/assignments/${requestId}/accept`);
+      const res = await api.post(`/teachers/assignments/${requestId}/accept`);
       setActiveSheet(null);
       fetchData();
       showToast({
-        title: "Assignment Accepted! 🎓",
-        message: "You can now contact the student/parent.",
+        title: res.data?.status === "Matched" ? "Match Active! 🎓" : "Offer Accepted!",
+        message: res.data?.message || "Your acceptance has been recorded.",
         type: "success",
       });
-    } catch (error) {
-      showToast({
-        title: "Error",
-        message: "Failed to accept assignment.",
-        type: "error",
-      });
+    } catch {
+      showToast({ title: "Error", message: "Failed to accept assignment.", type: "error" });
     } finally {
       setIsProcessingAction(false);
     }
@@ -236,12 +276,8 @@ const RequestDetailScreen = ({ navigation }) => {
         type: "info",
       });
       navigation.goBack();
-    } catch (error) {
-      showToast({
-        title: "Error",
-        message: "Failed to decline assignment.",
-        type: "error",
-      });
+    } catch {
+      showToast({ title: "Error", message: "Failed to decline assignment.", type: "error" });
     } finally {
       setIsProcessingAction(false);
     }
@@ -251,15 +287,53 @@ const RequestDetailScreen = ({ navigation }) => {
     try {
       await api.post("/teachers/log-lesson", { ...logData, requestId });
       setLogModalVisible(false);
+      fetchData();
       showToast({
         title: "Lesson Logged",
-        message: "Your completed lesson was logged successfully.",
+        message: "Parent has been notified to confirm the session.",
         type: "success",
       });
+    } catch {
+      showToast({ title: "Logging Error", message: "Failed to log lesson.", type: "error" });
+    }
+  };
+
+  const handleConfirmLesson = async (logId) => {
+    try {
+      await api.post(`/requests/lessons/${logId}/confirm`);
+      fetchData();
+      showToast({ title: "Lesson Confirmed", message: "Session hours verified.", type: "success" });
+    } catch {
+      showToast({ title: "Error", message: "Could not confirm lesson.", type: "error" });
+    }
+  };
+
+  const handleDisputeLesson = async (logId) => {
+    try {
+      await api.post(`/requests/lessons/${logId}/dispute`, {
+        reason: "Parent flagged session hours/attendance for review.",
+      });
+      fetchData();
+      showToast({
+        title: "Lesson Flagged",
+        message: "Suxess admin has been notified to review.",
+        type: "info",
+      });
+    } catch {
+      showToast({ title: "Error", message: "Could not flag lesson.", type: "error" });
+    }
+  };
+
+  const handleSaveReview = async (reviewData) => {
+    try {
+      await api.post(`/requests/${requestId}/review`, reviewData);
+      setRateModalVisible(false);
+      fetchData();
+      showToast({ title: "Rating Saved ⭐", message: "Thank you for your feedback!", type: "success" });
     } catch (error) {
       showToast({
-        title: "Logging Error",
-        message: "Failed to log lesson. Please check all fields.",
+        title: "Error",
+        message: error.response?.data?.message || "Could not submit rating.",
         type: "error",
       });
     }
@@ -267,39 +341,56 @@ const RequestDetailScreen = ({ navigation }) => {
 
   if (isLoading) {
     return (
-      <View style={styles.centered}>
-        <ActivityIndicator size="large" color={COLORS.brand} />
-      </View>
+      <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
+        <View style={styles.header}>
+          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+            <Ionicons name="arrow-back" size={22} color={COLORS.textPrimary} />
+          </TouchableOpacity>
+          <Text style={styles.title}>Request Details</Text>
+          <View style={{ width: 36 }} />
+        </View>
+        <RequestDetailSkeleton />
+      </SafeAreaView>
     );
   }
 
-  if (!details) {
+  if (fetchError || !details) {
     return (
-      <View style={styles.centered}>
-        <Text style={{ color: COLORS.textSecondary }}>Could not load details.</Text>
-      </View>
+      <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
+        <View style={styles.header}>
+          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+            <Ionicons name="arrow-back" size={22} color={COLORS.textPrimary} />
+          </TouchableOpacity>
+          <Text style={styles.title}>Request Details</Text>
+          <View style={{ width: 36 }} />
+        </View>
+        <View style={styles.errorContainer}>
+          <Ionicons name="alert-circle-outline" size={48} color={COLORS.error} />
+          <Text style={styles.errorTitle}>Could not load details</Text>
+          <Text style={styles.errorSubtitle}>Please check your connection and try again.</Text>
+          <NeubrutalistButton title="Retry" onPress={fetchData} style={{ marginTop: 16, width: 140 }} />
+        </View>
+      </SafeAreaView>
     );
   }
+
+  const isParent = user?.role === "parent";
+  const isTeacher = user?.role === "teacher";
+  const waitingForCounterparty =
+    details.status === "Pending Acceptance" &&
+    ((isParent && details.parentAccepted) || (isTeacher && details.teacherAccepted));
 
   return (
     <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
       <View style={styles.header}>
-        <TouchableOpacity
-          onPress={() => navigation.goBack()}
-          style={styles.backButton}
-          activeOpacity={0.7}
-        >
+        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
           <Ionicons name="arrow-back" size={22} color={COLORS.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.title}>Request Details</Text>
         <View style={{ width: 36 }} />
       </View>
 
-      <ScrollView
-        contentContainerStyle={styles.scrollContainer}
-        showsVerticalScrollIndicator={false}
-      >
-        {/* Status Badge Card */}
+      <ScrollView contentContainerStyle={styles.scrollContainer} showsVerticalScrollIndicator={false}>
         <View style={styles.statusCard}>
           <View style={styles.statusHeader}>
             <Text style={styles.statusLabel}>Current Status</Text>
@@ -313,25 +404,38 @@ const RequestDetailScreen = ({ navigation }) => {
                   : styles.statusPending,
               ]}
             >
-              <Text style={styles.statusBadgeText}>{details.status}</Text>
+              <Text style={styles.statusBadgeText}>{details.status || "Pending"}</Text>
             </View>
           </View>
           <Text style={styles.subjectHighlight}>{details.subjects}</Text>
           <Text style={styles.studentSubtext}>
-            For {details.studentName} ({details.studentGrade})
+            For {details.studentName} ({details.studentGrade}) •{" "}
+            {details.tutoringMode === "online" ? "Online" : "Physical Home"}
           </Text>
         </View>
 
-        {/* Tuition Details Card */}
+        {waitingForCounterparty && (
+          <View style={styles.waitingBanner}>
+            <Ionicons name="time-outline" size={20} color={COLORS.brandInk} />
+            <Text style={styles.waitingBannerText}>
+              You've confirmed! Waiting for the {isParent ? "tutor" : "parent"} to confirm so chat unlocks.
+            </Text>
+          </View>
+        )}
+
         <View style={styles.card}>
           <Text style={styles.sectionTitle}>Tuition Requirements</Text>
+          <DetailRow
+            label="Delivery Mode"
+            value={details.tutoringMode === "online" ? "Online Session" : "Physical (Home)"}
+            isHighlight
+          />
           <DetailRow label="Schedule" value={details.schedule} />
           <DetailRow label="Duration" value={details.duration} />
-          <DetailRow label="Address" value={details.location} />
+          <DetailRow label="Location" value={details.location} />
           <DetailRow label="Learning Goals" value={details.learningGoals} />
         </View>
 
-        {/* Matched Tutor Card (if available) */}
         {details.assignedTeacher && (
           <View style={[styles.card, styles.highlightCard]}>
             <View style={styles.tutorHeader}>
@@ -342,18 +446,20 @@ const RequestDetailScreen = ({ navigation }) => {
                 <Text style={styles.tutorTitle}>Matched Tutor</Text>
                 <Text style={styles.tutorName}>{details.assignedTeacher.name}</Text>
               </View>
+              {details.assignedTeacher.averageRating > 0 && (
+                <View style={styles.ratingTag}>
+                  <Ionicons name="star" size={13} color="#B45309" />
+                  <Text style={styles.ratingTagText}>{details.assignedTeacher.averageRating}</Text>
+                </View>
+              )}
             </View>
             <DetailRow label="Email" value={details.assignedTeacher.email} />
             <DetailRow label="Phone" value={details.assignedTeacher.phone} />
-            <DetailRow
-              label="Qualification"
-              value={details.assignedTeacher.qualification}
-            />
+            <DetailRow label="Qualification" value={details.assignedTeacher.qualification} />
           </View>
         )}
 
-        {/* Parent Details (for teachers) */}
-        {details.parentName && user.role === "teacher" && (
+        {details.parentName && isTeacher && (
           <View style={styles.card}>
             <Text style={styles.sectionTitle}>Parent Contact</Text>
             <DetailRow label="Parent Name" value={details.parentName} />
@@ -361,46 +467,92 @@ const RequestDetailScreen = ({ navigation }) => {
           </View>
         )}
 
-        {/* Actions */}
+        {details.lessonLogs?.length > 0 && (
+          <View style={styles.card}>
+            <Text style={styles.sectionTitle}>Logged Lessons ({details.lessonLogs.length})</Text>
+            {details.lessonLogs.map((log) => (
+              <View key={log.id} style={styles.lessonItem}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.lessonDateText}>
+                    {log.date} • {log.durationHours}h
+                  </Text>
+                  {!!log.notes && <Text style={styles.lessonNotesText}>{log.notes}</Text>}
+                  <Text
+                    style={[
+                      styles.lessonStatusText,
+                      log.status === "Confirmed"
+                        ? { color: COLORS.success }
+                        : log.status === "Disputed"
+                        ? { color: COLORS.error }
+                        : { color: "#B45309" },
+                    ]}
+                  >
+                    {log.status}
+                  </Text>
+                </View>
+                {isParent && log.status === "Pending" && (
+                  <View style={styles.lessonActions}>
+                    <TouchableOpacity
+                      style={styles.confirmPill}
+                      onPress={() => handleConfirmLesson(log.id)}
+                    >
+                      <Text style={styles.confirmPillText}>Confirm</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={styles.disputePill}
+                      onPress={() => handleDisputeLesson(log.id)}
+                    >
+                      <Text style={styles.disputePillText}>Flag</Text>
+                    </TouchableOpacity>
+                  </View>
+                )}
+              </View>
+            ))}
+          </View>
+        )}
+
         {details.status === "Matched" && (
           <NeubrutalistButton
-            title={`Message ${user.role === "parent" ? "Tutor" : "Parent"}`}
+            title={`Message ${isParent ? "Tutor" : "Parent"}`}
             onPress={() =>
               navigation.navigate("Chat", {
                 requestId,
-                otherUserName:
-                  user.role === "parent"
-                    ? details.assignedTeacher?.name
-                    : details.parentName,
+                otherUserName: isParent ? details.assignedTeacher?.name : details.parentName,
               })
             }
             icon={<Ionicons name="chatbubbles" size={18} color={COLORS.brandInk} />}
-            style={{ marginTop: 10 }}
+            style={{ marginTop: 6 }}
           />
         )}
 
-        {user.role === "teacher" && details.status === "Matched" && (
+        {isTeacher && details.status === "Matched" && (
           <NeubrutalistButton
             title="Log Completed Lesson"
             variant="secondary"
             onPress={() => setLogModalVisible(true)}
             icon={<Ionicons name="checkmark-done-circle" size={18} color={COLORS.textPrimary} />}
-            style={{ marginTop: 6 }}
+            style={{ marginTop: 8 }}
           />
         )}
 
-        {user.role === "parent" && details.status === "Pending" && (
-          <TouchableOpacity
-            style={styles.cancelLink}
-            onPress={() => setActiveSheet("cancel")}
-          >
+        {isParent && (details.status === "Matched" || details.status === "Completed") && (
+          <NeubrutalistButton
+            title={details.review ? `Update Rating (${details.review.rating}★)` : "Rate Your Tutor"}
+            variant="secondary"
+            onPress={() => setRateModalVisible(true)}
+            icon={<Ionicons name="star-outline" size={18} color={COLORS.textPrimary} />}
+            style={{ marginTop: 8 }}
+          />
+        )}
+
+        {isParent && (details.status === "Pending" || details.status === "Confirming Payment") && (
+          <TouchableOpacity style={styles.cancelLink} onPress={() => setActiveSheet("cancel")}>
             <Text style={styles.cancelLinkText}>Cancel This Request</Text>
           </TouchableOpacity>
         )}
       </ScrollView>
 
-      {/* Floating Action Bars for Decision States */}
-      {user.role === "parent" && details.status === "Pending Acceptance" && (
+      {isParent && details.status === "Pending Acceptance" && !details.parentAccepted && (
         <View style={styles.bottomBar}>
           <Text style={styles.bottomBarTitle}>A Tutor is Ready!</Text>
           <View style={styles.bottomBarButtons}>
@@ -419,7 +571,7 @@ const RequestDetailScreen = ({ navigation }) => {
         </View>
       )}
 
-      {user.role === "teacher" && details.status === "Pending Acceptance" && (
+      {isTeacher && details.status === "Pending Acceptance" && !details.teacherAccepted && (
         <View style={styles.bottomBar}>
           <Text style={styles.bottomBarTitle}>New Tuition Job Offer!</Text>
           <View style={styles.bottomBarButtons}>
@@ -438,7 +590,6 @@ const RequestDetailScreen = ({ navigation }) => {
         </View>
       )}
 
-      {/* Modern Bottom Sheets for Confirmation Decisions */}
       <BottomSheetModal
         visible={activeSheet === "accept_parent"}
         onClose={() => setActiveSheet(null)}
@@ -449,15 +600,7 @@ const RequestDetailScreen = ({ navigation }) => {
           onPress: handleConfirmParentMatch,
           loading: isProcessingAction,
         }}
-        secondaryAction={{
-          label: "Review Details Again",
-          onPress: () => setActiveSheet(null),
-        }}
-        icon={
-          <View style={styles.sheetIconBg}>
-            <Ionicons name="checkmark-circle" size={32} color={COLORS.success} />
-          </View>
-        }
+        secondaryAction={{ label: "Review Details Again", onPress: () => setActiveSheet(null) }}
       />
 
       <BottomSheetModal
@@ -471,10 +614,7 @@ const RequestDetailScreen = ({ navigation }) => {
           onPress: handleRejectParentMatch,
           loading: isProcessingAction,
         }}
-        secondaryAction={{
-          label: "Keep Current Match",
-          onPress: () => setActiveSheet(null),
-        }}
+        secondaryAction={{ label: "Keep Current Match", onPress: () => setActiveSheet(null) }}
       />
 
       <BottomSheetModal
@@ -487,10 +627,7 @@ const RequestDetailScreen = ({ navigation }) => {
           onPress: handleAcceptTeacherOffer,
           loading: isProcessingAction,
         }}
-        secondaryAction={{
-          label: "Not Now",
-          onPress: () => setActiveSheet(null),
-        }}
+        secondaryAction={{ label: "Not Now", onPress: () => setActiveSheet(null) }}
       />
 
       <BottomSheetModal
@@ -504,10 +641,7 @@ const RequestDetailScreen = ({ navigation }) => {
           onPress: handleDeclineTeacherOffer,
           loading: isProcessingAction,
         }}
-        secondaryAction={{
-          label: "Go Back",
-          onPress: () => setActiveSheet(null),
-        }}
+        secondaryAction={{ label: "Go Back", onPress: () => setActiveSheet(null) }}
       />
 
       <BottomSheetModal
@@ -521,10 +655,7 @@ const RequestDetailScreen = ({ navigation }) => {
           onPress: handleCancelRequest,
           loading: isProcessingAction,
         }}
-        secondaryAction={{
-          label: "Keep Request Active",
-          onPress: () => setActiveSheet(null),
-        }}
+        secondaryAction={{ label: "Keep Request Active", onPress: () => setActiveSheet(null) }}
       />
 
       <LogLessonModal
@@ -532,13 +663,22 @@ const RequestDetailScreen = ({ navigation }) => {
         onClose={() => setLogModalVisible(false)}
         onSubmit={handleLogLesson}
       />
+
+      <RateTutorModal
+        visible={rateModalVisible}
+        initialReview={details.review}
+        onClose={() => setRateModalVisible(false)}
+        onSubmit={handleSaveReview}
+      />
     </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.bg },
-  centered: { flex: 1, justifyContent: "center", alignItems: "center" },
+  errorContainer: { flex: 1, justifyContent: "center", alignItems: "center", padding: 24 },
+  errorTitle: { fontSize: 18, fontWeight: "700", color: COLORS.textPrimary, marginTop: 12 },
+  errorSubtitle: { fontSize: 14, color: COLORS.textSecondary, textAlign: "center", marginTop: 4 },
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -554,16 +694,13 @@ const styles = StyleSheet.create({
     height: 36,
     borderRadius: 10,
     backgroundColor: COLORS.surfaceAlt,
+    borderWidth: 1,
+    borderColor: COLORS.border,
     alignItems: "center",
     justifyContent: "center",
   },
-  title: {
-    fontSize: 18,
-    fontWeight: "700",
-    color: COLORS.textPrimary,
-    letterSpacing: -0.3,
-  },
-  scrollContainer: { padding: 16, paddingBottom: 100 },
+  title: { fontSize: 18, fontWeight: "700", color: COLORS.textPrimary },
+  scrollContainer: { padding: 16, paddingBottom: 110 },
   statusCard: {
     backgroundColor: COLORS.surface,
     borderRadius: 16,
@@ -571,45 +708,28 @@ const styles = StyleSheet.create({
     marginBottom: 14,
     borderWidth: 1,
     borderColor: COLORS.border,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    elevation: 2,
   },
-  statusHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 8,
-  },
-  statusLabel: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: COLORS.textSecondary,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-  },
-  statusBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 8,
-  },
+  statusHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 8 },
+  statusLabel: { fontSize: 12, fontWeight: "600", color: COLORS.textSecondary, textTransform: "uppercase" },
+  statusBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },
   statusMatched: { backgroundColor: "#E8F5E9" },
   statusPending: { backgroundColor: "#FFF8E1" },
   statusCompleted: { backgroundColor: "#EDE7F6" },
   statusBadgeText: { fontSize: 12, fontWeight: "700", color: COLORS.textPrimary },
-  subjectHighlight: {
-    fontSize: 20,
-    fontWeight: "800",
-    color: COLORS.textPrimary,
-    letterSpacing: -0.4,
+  subjectHighlight: { fontSize: 20, fontWeight: "800", color: COLORS.textPrimary },
+  studentSubtext: { fontSize: 14, color: COLORS.textSecondary, marginTop: 2 },
+  waitingBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    backgroundColor: COLORS.primaryLight,
+    borderWidth: 1.5,
+    borderColor: COLORS.brand,
+    borderRadius: 14,
+    padding: 14,
+    marginBottom: 14,
   },
-  studentSubtext: {
-    fontSize: 14,
-    color: COLORS.textSecondary,
-    marginTop: 2,
-  },
+  waitingBannerText: { flex: 1, fontSize: 13, fontWeight: "600", color: COLORS.brandInk, lineHeight: 18 },
   card: {
     backgroundColor: COLORS.surface,
     borderRadius: 16,
@@ -617,17 +737,8 @@ const styles = StyleSheet.create({
     marginBottom: 14,
     borderWidth: 1,
     borderColor: COLORS.border,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    elevation: 2,
   },
-  highlightCard: {
-    borderWidth: 2,
-    borderColor: COLORS.brand,
-    backgroundColor: "#FFFEFA",
-  },
+  highlightCard: { borderWidth: 2, borderColor: COLORS.brand, backgroundColor: "#FFFEFA" },
   tutorHeader: {
     flexDirection: "row",
     alignItems: "center",
@@ -646,24 +757,19 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  tutorTitle: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: COLORS.textSecondary,
-    textTransform: "uppercase",
+  tutorTitle: { fontSize: 12, fontWeight: "600", color: COLORS.textSecondary, textTransform: "uppercase" },
+  tutorName: { fontSize: 17, fontWeight: "700", color: COLORS.textPrimary },
+  ratingTag: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: COLORS.primaryLight,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
   },
-  tutorName: {
-    fontSize: 17,
-    fontWeight: "700",
-    color: COLORS.textPrimary,
-  },
-  sectionTitle: {
-    fontSize: 15,
-    fontWeight: "700",
-    color: COLORS.textPrimary,
-    marginBottom: 12,
-    letterSpacing: -0.2,
-  },
+  ratingTagText: { fontSize: 13, fontWeight: "800", color: "#92400E" },
+  sectionTitle: { fontSize: 15, fontWeight: "700", color: COLORS.textPrimary, marginBottom: 12 },
   detailRow: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -671,28 +777,35 @@ const styles = StyleSheet.create({
     borderBottomWidth: 0.5,
     borderBottomColor: "#F5F3EC",
   },
-  detailLabel: {
-    fontSize: 14,
-    color: COLORS.textSecondary,
-    fontWeight: "500",
-  },
-  detailValue: {
-    fontSize: 14,
-    color: COLORS.textPrimary,
-    fontWeight: "600",
-    maxWidth: "60%",
-    textAlign: "right",
-  },
-  cancelLink: {
+  detailLabel: { fontSize: 14, color: COLORS.textSecondary, fontWeight: "500" },
+  detailValue: { fontSize: 14, color: COLORS.textPrimary, fontWeight: "600", maxWidth: "60%", textAlign: "right" },
+  lessonItem: {
+    flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 14,
-    marginTop: 6,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: "#F5F3EC",
   },
-  cancelLinkText: {
-    fontSize: 14,
-    color: COLORS.error,
-    fontWeight: "600",
+  lessonDateText: { fontSize: 14, fontWeight: "700", color: COLORS.textPrimary },
+  lessonNotesText: { fontSize: 13, color: COLORS.textSecondary, marginTop: 2 },
+  lessonStatusText: { fontSize: 12, fontWeight: "700", marginTop: 4 },
+  lessonActions: { flexDirection: "row", gap: 6, marginLeft: 8 },
+  confirmPill: {
+    backgroundColor: COLORS.successLight,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
   },
+  confirmPillText: { fontSize: 12, fontWeight: "700", color: COLORS.success },
+  disputePill: {
+    backgroundColor: "#FEE2E2",
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+  },
+  disputePillText: { fontSize: 12, fontWeight: "700", color: COLORS.error },
+  cancelLink: { alignItems: "center", paddingVertical: 14, marginTop: 6 },
+  cancelLinkText: { fontSize: 14, color: COLORS.error, fontWeight: "600" },
   bottomBar: {
     position: "absolute",
     bottom: 0,
@@ -703,23 +816,9 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderTopWidth: 1,
     borderTopColor: COLORS.border,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: -3 },
-    shadowOpacity: 0.08,
-    shadowRadius: 10,
-    elevation: 8,
   },
-  bottomBarTitle: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: COLORS.textPrimary,
-    textAlign: "center",
-    marginBottom: 8,
-  },
-  bottomBarButtons: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
+  bottomBarTitle: { fontSize: 14, fontWeight: "700", color: COLORS.textPrimary, textAlign: "center", marginBottom: 8 },
+  bottomBarButtons: { flexDirection: "row", alignItems: "center" },
   barSecondaryBtn: {
     paddingVertical: 14,
     paddingHorizontal: 20,
@@ -728,85 +827,42 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
     backgroundColor: COLORS.surfaceAlt,
   },
-  barSecondaryText: {
-    fontSize: 15,
-    fontWeight: "700",
-    color: COLORS.textPrimary,
-  },
-  sheetIconBg: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: "#E8F5E9",
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 6,
-  },
+  barSecondaryText: { fontSize: 15, fontWeight: "700", color: COLORS.textPrimary },
   modalOverlay: {
     flex: 1,
-    backgroundColor: "rgba(20, 23, 26, 0.45)",
+    backgroundColor: "rgba(0,0,0,0.5)",
     justifyContent: "center",
-    paddingHorizontal: 20,
+    padding: 20,
   },
   modalCard: {
     backgroundColor: COLORS.surface,
-    borderRadius: 20,
+    borderRadius: 18,
     padding: 20,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: COLORS.border,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.12,
-    shadowRadius: 12,
-    elevation: 6,
   },
-  modalTitle: {
-    fontSize: 18,
-    fontWeight: "700",
-    color: COLORS.textPrimary,
-    marginBottom: 2,
-  },
-  modalSubtitle: {
-    fontSize: 13,
-    color: COLORS.textSecondary,
-    marginBottom: 14,
-  },
-  inputLabel: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: COLORS.textSecondary,
-    marginBottom: 4,
-    marginLeft: 2,
-  },
+  modalTitle: { fontSize: 19, fontWeight: "800", color: COLORS.textPrimary },
+  modalSubtitle: { fontSize: 13, color: COLORS.textSecondary, marginTop: 4, marginBottom: 14 },
+  starRow: { flexDirection: "row", justifyContent: "center", marginVertical: 10 },
+  inputLabel: { fontSize: 13, fontWeight: "600", color: COLORS.textPrimary, marginBottom: 6, marginTop: 8 },
   modalInput: {
-    backgroundColor: COLORS.surfaceAlt,
-    borderRadius: 12,
-    borderWidth: 1,
+    backgroundColor: COLORS.bg,
+    borderWidth: 1.5,
     borderColor: COLORS.border,
+    borderRadius: 12,
     paddingHorizontal: 14,
-    height: 46,
+    paddingVertical: 10,
     fontSize: 15,
     color: COLORS.textPrimary,
-    marginBottom: 12,
   },
-  modalButtons: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginTop: 8,
-  },
+  modalButtons: { flexDirection: "row", alignItems: "center", marginTop: 18 },
   modalCancelBtn: {
     paddingVertical: 14,
     paddingHorizontal: 18,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: COLORS.border,
+    borderRadius: 12,
     backgroundColor: COLORS.surfaceAlt,
   },
-  modalCancelText: {
-    fontSize: 15,
-    fontWeight: "600",
-    color: COLORS.textSecondary,
-  },
+  modalCancelText: { fontSize: 14, fontWeight: "700", color: COLORS.textSecondary },
 });
 
 export default RequestDetailScreen;

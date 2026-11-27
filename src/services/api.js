@@ -1,7 +1,7 @@
 import axios from "axios";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-// Live Backend URL
+// Live Backend URL (Update to https://api.suxessedu.com/api upon Hostinger VPS cutover)
 const PROD_URL = "https://suxessedu.pythonanywhere.com/api";
 const DEV_URL = "http://192.168.137.82:5000/api";
 
@@ -15,18 +15,20 @@ const api = axios.create({
   withCredentials: true,
 });
 
-// Add a request interceptor to inject the session cookie
+// Attach Stateless Bearer JWT Token (primary) + Session Cookie fallback
 api.interceptors.request.use(
   async (config) => {
+    const token = await AsyncStorage.getItem("authToken");
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
     const cookie = await AsyncStorage.getItem("userCookie");
     if (cookie) {
       config.headers.Cookie = cookie;
     }
     return config;
   },
-  (error) => {
-    return Promise.reject(error);
-  }
+  (error) => Promise.reject(error)
 );
 
 export default api;
