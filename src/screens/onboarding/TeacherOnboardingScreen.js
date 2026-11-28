@@ -146,6 +146,14 @@ const TeacherOnboardingScreen = ({ navigation }) => {
   };
 
   const handleSubmit = async () => {
+    if (!avatarUrl) {
+      showToast({
+        title: "Profile Photo Required",
+        message: "Upload your portrait photo so parents can see your profile card.",
+        type: "error",
+      });
+      return;
+    }
     if (!formData.highestQualification?.trim() || !formData.relevantSubjects?.trim()) {
       showToast({
         title: "Incomplete Profile",
@@ -260,14 +268,21 @@ const TeacherOnboardingScreen = ({ navigation }) => {
                 onPress={handleUploadPhoto}
               />
               <View style={{ flex: 1, marginLeft: SPACE.md }}>
-                <Text style={styles.photoTitle}>Your Tutor Portrait</Text>
+                <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                  <Text style={styles.photoTitle}>Your Tutor Portrait</Text>
+                  <Chip
+                    label={avatarUrl ? "Uploaded" : "Required *"}
+                    tone={avatarUrl ? "green" : "yellow"}
+                    size="sm"
+                  />
+                </View>
                 <Text style={styles.photoSub}>
                   Upload a clear, friendly headshot—parents see this on your tutor card before booking.
                 </Text>
                 <Button
                   title={avatarUrl ? "Change Photo" : "Upload Photo"}
                   size="sm"
-                  variant="secondary"
+                  variant={avatarUrl ? "secondary" : "primary"}
                   loading={uploadingPhoto}
                   onPress={handleUploadPhoto}
                   style={{ alignSelf: "flex-start", marginTop: 10 }}

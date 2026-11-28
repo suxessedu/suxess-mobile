@@ -14,7 +14,18 @@ export const AuthProvider = ({ children }) => {
       try {
         const storedUserData = await AsyncStorage.getItem("userData");
         if (storedUserData) {
-          setUser(JSON.parse(storedUserData));
+          const parsed = JSON.parse(storedUserData);
+          setUser(parsed);
+          // Silently sync live user fields (avatarUrl, verificationStatus, profileComplete)
+          api
+            .get("/auth/me")
+            .then(async (res) => {
+              if (res.data?.user) {
+                setUser(res.data.user);
+                await AsyncStorage.setItem("userData", JSON.stringify(res.data.user));
+              }
+            })
+            .catch(() => {});
         }
       } catch (error) {
         console.error("Failed to restore session from storage:", error);
@@ -69,6 +80,20 @@ export const AuthProvider = ({ children }) => {
     await clearLocalSession();
   };
 
+  const syncCurrentUser = useCallback(async () => {
+    try {
+      const res = await api.get("/auth/me");
+      if (res.data?.user) {
+        setUser(res.data.user);
+        await AsyncStorage.setItem("userData", JSON.stringify(res.data.user));
+        return res.data.user;
+      }
+    } catch (error) {
+      console.error("Failed to sync user:", error);
+    }
+    return null;
+  }, []);
+
   const refreshUserProfile = useCallback(
     async (extraFields = {}) => {
       if (!user) return;
@@ -106,9 +131,9 @@ export const AuthProvider = ({ children }) => {
   };
 
   const refreshUserVerification = useCallback(
-    async (newStatus) => {
+    async (newStatus, extraFields = {}) => {
       if (!user) return;
-      const updatedUser = { ...user, verificationStatus: newStatus };
+      const updatedUser = { ...user, verificationStatus: newStatus, ...extraFields };
       setUser(updatedUser);
       await AsyncStorage.setItem("userData", JSON.stringify(updatedUser));
       setNavKey((prevKey) => prevKey + 1);
@@ -124,6 +149,7 @@ export const AuthProvider = ({ children }) => {
         login,
         logout,
         deleteAccount,
+        syncCurrentUser,
         refreshUserProfile,
         updateUserFields,
         markEmailVerified,

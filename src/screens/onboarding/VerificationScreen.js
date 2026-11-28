@@ -5,9 +5,13 @@ import { COLORS, SPACE, TYPE } from "../../theme/tokens";
 import api from "../../services/api";
 import { AuthContext } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
+import { pickAndUploadAvatar } from "../../utils/avatarUpload";
 import {
+  AmbientGlowBackdrop,
+  Avatar,
   Button,
   Card,
+  Chip,
   DecoCard,
   Input,
   StepPath,
@@ -17,9 +21,12 @@ import SuxessIcon from "../../components/icons/SuxessIcon";
 import KeyboardSafeScrollView from "../../components/KeyboardSafeScrollView";
 
 const VerificationScreen = ({ navigation }) => {
-  const { user, refreshUserVerification, markEmailVerified } = useContext(AuthContext);
+  const { user, refreshUserVerification, updateUserFields, markEmailVerified } =
+    useContext(AuthContext);
   const { showToast, showAlert } = useToast();
 
+  const [avatarUrl, setAvatarUrl] = useState(user?.avatarUrl || null);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [phoneNumber, setPhoneNumber] = useState("");
   const [nin, setNin] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -27,6 +34,33 @@ const VerificationScreen = ({ navigation }) => {
   const [emailOtp, setEmailOtp] = useState("");
   const [otpSent, setOtpSent] = useState(false);
   const [verifyingEmail, setVerifyingEmail] = useState(false);
+
+  const isParent = user?.role === "parent";
+
+  const handleUploadPhoto = async () => {
+    setUploadingPhoto(true);
+    try {
+      const uploadedUrl = await pickAndUploadAvatar({ showToast });
+      if (uploadedUrl) {
+        setAvatarUrl(uploadedUrl);
+        await updateUserFields({ avatarUrl: uploadedUrl });
+        showToast({
+          title: "Profile Photo Saved!",
+          message: "Your portrait photo is set.",
+          type: "success",
+        });
+      }
+    } catch (error) {
+      showToast({
+        title: "Upload Failed",
+        message:
+          error.response?.data?.message || "Could not upload photo right now.",
+        type: "error",
+      });
+    } finally {
+      setUploadingPhoto(false);
+    }
+  };
 
   const handleSendEmailOtp = async () => {
     setVerifyingEmail(true);
@@ -72,6 +106,14 @@ const VerificationScreen = ({ navigation }) => {
   };
 
   const handleSubmit = async () => {
+    if (!avatarUrl) {
+      showToast({
+        title: "Profile Photo Required",
+        message: "Please upload a clear profile photo before continuing.",
+        type: "error",
+      });
+      return;
+    }
     if (!phoneNumber.trim() || !nin.trim()) {
       showToast({
         title: "Missing Info",
@@ -99,8 +141,8 @@ const VerificationScreen = ({ navigation }) => {
       const returnedStatus = response.data?.verificationStatus || "Pending";
       const autoVerified = response.data?.autoVerified;
 
-      if (user.role === "parent") {
-        await refreshUserVerification(returnedStatus);
+      if (isParent) {
+        await refreshUserVerification(returnedStatus, { avatarUrl });
         navigation.replace("VerificationSuccess");
       } else {
         showAlert({
@@ -110,7 +152,7 @@ const VerificationScreen = ({ navigation }) => {
             response.data?.message ||
             "Our safety team is reviewing your details. We will unlock your tutor dashboard once approved!",
           buttonText: "Continue",
-          onConfirm: () => refreshUserVerification(returnedStatus),
+          onConfirm: () => refreshUserVerification(returnedStatus, { avatarUrl }),
         });
       }
     } catch (error) {
@@ -126,6 +168,8 @@ const VerificationScreen = ({ navigation }) => {
 
   return (
     <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
+      <AmbientGlowBackdrop tone="green" height={210} />
+
       <KeyboardSafeScrollView contentContainerStyle={styles.content}>
         {navigation.canGoBack() ? (
           <StaggerItem index={0}>
@@ -144,26 +188,65 @@ const VerificationScreen = ({ navigation }) => {
 
         <StaggerItem index={1}>
           <DecoCard tone="green" style={{ marginBottom: SPACE.md }}>
-            <Text style={styles.overline}>1-MINUTE SAFETY CHECK</Text>
-            <Text style={styles.title}>Verify Your Identity</Text>
+            <Text style={styles.overline}>1-MINUTE PROFILE & SAFETY SETUP</Text>
+            <Text style={styles.title}>Complete Your Profile</Text>
             <Text style={styles.subtitle}>
-              Every parent and tutor completes a quick NIN check so families and educators connect with total peace of mind.
+              Add a clear profile photo and quick NIN safety check so families and educators connect with complete confidence.
             </Text>
           </DecoCard>
 
           <StepPath
-            style={{ marginBottom: SPACE.lg }}
+            style={{ marginBottom: SPACE.md }}
             steps={[
-              { label: "Account", icon: "check", state: "done" },
-              { label: "NIN Check", icon: "shield", state: "active" },
+              { label: "Photo", icon: "account", state: avatarUrl ? "done" : "active" },
+              { label: "NIN Check", icon: "shield", state: avatarUrl ? "active" : "locked" },
               { label: "Trusted", icon: "check", state: "locked" },
             ]}
           />
         </StaggerItem>
 
+        {/* Required Profile Photo Upload Card for BOTH Parents & Tutors */}
+        <StaggerItem index={2}>
+          <Card style={styles.photoCard}>
+            <View style={styles.photoRow}>
+              <Avatar
+                name={user?.fullName}
+                uri={avatarUrl}
+                size={80}
+                editable
+                verified={Boolean(avatarUrl)}
+                onPress={handleUploadPhoto}
+              />
+              <View style={{ flex: 1, marginLeft: SPACE.md }}>
+                <View style={styles.photoHeaderRow}>
+                  <Text style={styles.photoTitle}>Profile Photo</Text>
+                  <Chip
+                    label={avatarUrl ? "Uploaded" : "Required *"}
+                    tone={avatarUrl ? "green" : "yellow"}
+                    size="sm"
+                  />
+                </View>
+                <Text style={styles.photoSub}>
+                  {isParent
+                    ? "Upload a clear photo so matched tutors recognize your family account."
+                    : "Upload a clear headshot—parents see this on your tutor profile card."}
+                </Text>
+                <Button
+                  title={avatarUrl ? "Change Photo" : "Upload Photo"}
+                  size="sm"
+                  variant={avatarUrl ? "secondary" : "primary"}
+                  loading={uploadingPhoto}
+                  onPress={handleUploadPhoto}
+                  style={{ alignSelf: "flex-start", marginTop: 10 }}
+                />
+              </View>
+            </View>
+          </Card>
+        </StaggerItem>
+
         {user && user.isEmailVerified === false && (
-          <StaggerItem index={2}>
-            <Card tone="yellow" style={{ marginBottom: SPACE.lg }}>
+          <StaggerItem index={3}>
+            <Card tone="yellow" style={{ marginBottom: SPACE.md }}>
               <View style={styles.emailHeaderRow}>
                 <SuxessIcon
                   name="mail"
@@ -207,9 +290,9 @@ const VerificationScreen = ({ navigation }) => {
           </StaggerItem>
         )}
 
-        <StaggerItem index={3}>
+        <StaggerItem index={4}>
           <Input
-            label="Phone Number"
+            label="Phone Number *"
             placeholder="e.g. 08012345678"
             icon="phone"
             keyboardType="phone-pad"
@@ -218,7 +301,7 @@ const VerificationScreen = ({ navigation }) => {
           />
 
           <Input
-            label="11-Digit NIN (Encrypted)"
+            label="11-Digit NIN (Encrypted) *"
             placeholder="Enter your 11-digit NIN"
             icon="id-card"
             keyboardType="number-pad"
@@ -228,7 +311,7 @@ const VerificationScreen = ({ navigation }) => {
           />
 
           <Button
-            title="Verify Identity"
+            title="Save Photo & Verify Identity"
             variant="green"
             onPress={handleSubmit}
             loading={isSubmitting}
@@ -243,7 +326,7 @@ const VerificationScreen = ({ navigation }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.cream,
+    backgroundColor: COLORS.white,
   },
   content: {
     paddingHorizontal: SPACE.lg,
@@ -269,6 +352,27 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     ...TYPE.body,
+  },
+  photoCard: {
+    marginBottom: SPACE.md,
+  },
+  photoRow: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  photoHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+  },
+  photoTitle: {
+    ...TYPE.h3,
+  },
+  photoSub: {
+    ...TYPE.caption,
+    marginTop: 4,
+    lineHeight: 17,
   },
   emailHeaderRow: {
     flexDirection: "row",

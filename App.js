@@ -32,6 +32,7 @@ import VerificationScreen from "./src/screens/onboarding/VerificationScreen";
 import VerificationSuccessScreen from "./src/screens/onboarding/VerificationSuccessScreen";
 import PendingVerificationScreen from "./src/screens/onboarding/PendingVerificationScreen";
 import TeacherOnboardingScreen from "./src/screens/onboarding/TeacherOnboardingScreen";
+import ProfilePhotoSetupScreen from "./src/screens/onboarding/ProfilePhotoSetupScreen";
 import RequestTutorScreen from "./src/screens/parent/RequestTutorScreen";
 import RequestSuccessScreen from "./src/screens/parent/RequestSuccessScreen";
 import TutorSuggestionsScreen from "./src/screens/parent/TutorSuggestionsScreen";
@@ -284,6 +285,12 @@ function AppRouter({ fontsLoaded }) {
           <RootStack.Screen name="TeacherOnboarding" component={TeacherOnboardingScreen} />
         );
       }
+    }
+
+    if (!user.avatarUrl && user.role !== "admin") {
+      return (
+        <RootStack.Screen name="ProfilePhotoSetup" component={ProfilePhotoSetupScreen} />
+      );
     }
 
     return (
