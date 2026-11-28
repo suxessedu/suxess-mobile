@@ -6,8 +6,8 @@ import SuxessIcon from "../icons/SuxessIcon";
 import { hapticTap } from "../../utils/haptics";
 
 /**
- * Image 2 Conjoined Top-Right Notification + Menu Pill Cluster:
- * White rounded capsule holding [ SoftGreyCircle(Bell + unread dot) | MenuLines (News/Updates) ]
+ * Top-Right Conjoined Notification + Posts/Articles Pill Cluster:
+ * Borderless soft capsule holding [ Bell (Notifications) | Article Card (Posts & Guides) ]
  */
 export const NotificationBellPill = ({
   unreadCount = 0,
@@ -34,10 +34,15 @@ export const NotificationBellPill = ({
           hapticTap();
           onPressMenu?.();
         }}
-        style={styles.menuCircle}
+        style={styles.articleCircle}
         hitSlop={6}
       >
-        <SuxessIcon name="menu-lines" size={19} color={COLORS.ink} />
+        <SuxessIcon
+          name="article"
+          size={19}
+          color={COLORS.ink}
+          accentColor={COLORS.yellow}
+        />
         {unreadNewsCount > 0 && <View style={styles.newsDot} />}
       </Pressable>
     </View>
@@ -45,48 +50,48 @@ export const NotificationBellPill = ({
 };
 
 /**
- * Airy Top Brand Wash Backdrop (Fluentify / Deen Connect soft pastel wash melting into cream)
+ * Whisper-Light Top Brand Wash Backdrop fading seamlessly into pure #FFFFFF white
  */
-export const AmbientGlowBackdrop = ({ tone = "yellow", height = 230 }) => {
+export const AmbientGlowBackdrop = ({ tone = "yellow", height = 210 }) => {
   const topColor =
     tone === "green"
-      ? "#D5F5E0"
+      ? "#E6FAEE"
       : tone === "blue"
-      ? "#DDF1FE"
+      ? "#E8F5FF"
       : tone === "purple"
-      ? "#EAE0FF"
-      : "#FFF0B8";
+      ? "#F1EBFF"
+      : "#FFF7D6";
 
   const sideColor =
     tone === "green"
-      ? "#FFF4C7"
+      ? "#FFF9E2"
       : tone === "blue"
-      ? "#FFF5CC"
-      : "#DFF3FE";
+      ? "#F3EEFF"
+      : "#EAF8F0";
 
   return (
     <View pointerEvents="none" style={[styles.backdropHost, { height }]}>
-      <Svg width="100%" height="100%" viewBox="0 0 400 230" preserveAspectRatio="none">
+      <Svg width="100%" height="100%" viewBox="0 0 400 210" preserveAspectRatio="none">
         <Defs>
           <LinearGradient id={`wash-v-${tone}`} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0%" stopColor={topColor} stopOpacity="0.88" />
-            <Stop offset="58%" stopColor={topColor} stopOpacity="0.32" />
-            <Stop offset="100%" stopColor={COLORS.cream} stopOpacity="0" />
+            <Stop offset="0%" stopColor={topColor} stopOpacity="0.72" />
+            <Stop offset="55%" stopColor={topColor} stopOpacity="0.22" />
+            <Stop offset="100%" stopColor={COLORS.white} stopOpacity="0" />
           </LinearGradient>
-          <RadialGradient id={`wash-r-${tone}`} cx="18%" cy="15%" rx="55%" ry="60%">
-            <Stop offset="0%" stopColor={sideColor} stopOpacity="0.65" />
-            <Stop offset="100%" stopColor={COLORS.cream} stopOpacity="0" />
+          <RadialGradient id={`wash-r-${tone}`} cx="18%" cy="12%" rx="55%" ry="55%">
+            <Stop offset="0%" stopColor={sideColor} stopOpacity="0.5" />
+            <Stop offset="100%" stopColor={COLORS.white} stopOpacity="0" />
           </RadialGradient>
         </Defs>
-        <Rect x="0" y="0" width="400" height="230" fill={`url(#wash-v-${tone})`} />
-        <Rect x="0" y="0" width="400" height="230" fill={`url(#wash-r-${tone})`} />
+        <Rect x="0" y="0" width="400" height="210" fill={`url(#wash-v-${tone})`} />
+        <Rect x="0" y="0" width="400" height="210" fill={`url(#wash-r-${tone})`} />
       </Svg>
     </View>
   );
 };
 
 /**
- * Clean Circular Back Header used across secondary screens (Fluentify right-phone style)
+ * Clean Circular Back Header on Pure White Canvas
  */
 export const CleanScreenHeader = ({ title, onBack, rightElement }) => {
   return (
@@ -119,23 +124,21 @@ const styles = StyleSheet.create({
   conjoinedCapsule: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surfaceCard,
     borderRadius: RADII.pill,
     padding: 4,
     gap: 4,
-    borderWidth: 1,
-    borderColor: COLORS.border,
   },
   bellCircle: {
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: COLORS.surfaceSoft,
+    backgroundColor: COLORS.white,
     alignItems: "center",
     justifyContent: "center",
     position: "relative",
   },
-  menuCircle: {
+  articleCircle: {
     width: 38,
     height: 38,
     borderRadius: 19,
@@ -152,7 +155,7 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     backgroundColor: COLORS.danger,
     borderWidth: 1.5,
-    borderColor: COLORS.surfaceSoft,
+    borderColor: COLORS.white,
   },
   newsDot: {
     position: "absolute",
@@ -176,15 +179,12 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: SPACE.md,
     paddingVertical: 10,
-    backgroundColor: COLORS.cream,
   },
   circleBtn: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: COLORS.white,
-    borderWidth: 1,
-    borderColor: COLORS.border,
+    backgroundColor: COLORS.surfaceCard,
     alignItems: "center",
     justifyContent: "center",
   },

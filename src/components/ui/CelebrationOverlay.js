@@ -103,9 +103,6 @@ const styles = StyleSheet.create({
   },
   badge: {
     backgroundColor: COLORS.green,
-    borderWidth: 3,
-    borderBottomWidth: 5,
-    borderColor: COLORS.greenEdge,
     alignItems: "center",
     justifyContent: "center",
   },

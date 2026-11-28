@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from "react";
-import { View, Text, StyleSheet, Pressable, ScrollView } from "react-native";
+import { View, Text, Image, StyleSheet, Pressable, ScrollView } from "react-native";
 import { COLORS, FONTS, RADII, SPACE } from "../theme/tokens";
 import SuxessIcon, { resolveSubjectIconName } from "./icons/SuxessIcon";
+import { getSubjectCover } from "../utils/subjectAssets";
 import BottomSheet from "./ui/BottomSheet";
 import Chip from "./ui/Chip";
 import { SkeletonBar } from "./SkeletonLoader";
@@ -75,20 +76,22 @@ const SubjectPicker = ({
     >
       {loading ? (
         <View style={{ gap: 10, paddingVertical: 8 }}>
-          <SkeletonBar height={50} borderRadius={RADII.md} />
-          <SkeletonBar height={50} borderRadius={RADII.md} />
-          <SkeletonBar height={50} borderRadius={RADII.md} />
+          <SkeletonBar height={54} borderRadius={RADII.md} />
+          <SkeletonBar height={54} borderRadius={RADII.md} />
+          <SkeletonBar height={54} borderRadius={RADII.md} />
         </View>
       ) : (
         <ScrollView style={styles.listContainer} showsVerticalScrollIndicator={false}>
           {Object.entries(categories).map(([category, subjects]) => {
             const isOpen = expandedCategory === category;
+            const thumbSource = getSubjectCover(`${category} ${(subjects || []).join(" ")}`);
             return (
               <View key={category} style={styles.categoryCard}>
                 <Pressable
                   style={styles.categoryHeader}
                   onPress={() => toggleCategory(category)}
                 >
+                  <Image source={thumbSource} style={styles.categoryThumb} resizeMode="cover" />
                   <Text style={styles.categoryTitle}>{category}</Text>
                   <SuxessIcon
                     name={isOpen ? "chevron-up" : "chevron-down"}
@@ -129,19 +132,23 @@ const styles = StyleSheet.create({
   },
   categoryCard: {
     marginBottom: SPACE.xs,
-    borderWidth: 2,
-    borderColor: COLORS.border,
-    borderRadius: RADII.md,
-    backgroundColor: COLORS.surface,
+    borderRadius: RADII.lg,
+    backgroundColor: COLORS.surfaceCard,
     overflow: "hidden",
   },
   categoryHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    paddingVertical: 13,
-    paddingHorizontal: 14,
-    backgroundColor: COLORS.surfaceMuted,
+    paddingVertical: 11,
+    paddingHorizontal: 12,
+    gap: 10,
+  },
+  categoryThumb: {
+    width: 36,
+    height: 36,
+    borderRadius: 11,
+    backgroundColor: COLORS.white,
   },
   categoryTitle: {
     fontFamily: FONTS.extraBold,
@@ -153,8 +160,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 8,
-    padding: 12,
-    backgroundColor: COLORS.surface,
+    paddingHorizontal: 12,
+    paddingBottom: 14,
+    paddingTop: 4,
   },
 });
 

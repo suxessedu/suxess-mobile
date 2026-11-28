@@ -91,9 +91,7 @@ const styles = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: RADII.md,
-    borderWidth: 2,
-    borderColor: COLORS.yellowEdge,
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.surfaceCard,
     overflow: "hidden",
   },
   logo: {

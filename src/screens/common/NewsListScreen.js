@@ -174,8 +174,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 5,
     backgroundColor: COLORS.yellowTint,
-    borderWidth: 1.5,
-    borderColor: COLORS.yellowBorder,
     paddingHorizontal: 12,
     paddingVertical: 5,
     borderRadius: RADII.pill,

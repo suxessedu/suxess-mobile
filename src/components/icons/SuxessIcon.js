@@ -686,6 +686,36 @@ const SuxessIcon = ({
           />
         );
 
+      case "article":
+        return (
+          <G>
+            <Rect
+              x="4.5"
+              y="3.8"
+              width="15"
+              height="16.4"
+              rx="3.4"
+              stroke={color}
+              strokeWidth={1.8}
+              fill="none"
+            />
+            <Rect
+              x="7.4"
+              y="6.8"
+              width="9.2"
+              height="3.4"
+              rx="1.2"
+              fill={accentColor}
+            />
+            <Path
+              d="M7.6 13H16.4M7.6 16H13.4"
+              stroke={color}
+              strokeWidth={1.8}
+              strokeLinecap="round"
+            />
+          </G>
+        );
+
       case "filter":
         return (
           <Path

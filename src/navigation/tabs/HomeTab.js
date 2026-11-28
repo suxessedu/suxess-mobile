@@ -17,7 +17,8 @@ import Animated, {
 import { AuthContext } from "../../context/AuthContext";
 import { COLORS, FONTS, RADII, SPACE, TYPE } from "../../theme/tokens";
 import api from "../../services/api";
-import RequestCard from "../../components/RequestCard";
+import RequestCard, { SubjectSquareTile } from "../../components/RequestCard";
+import { FEATURED_SUBJECT_TILES } from "../../utils/subjectAssets";
 import TutorProfileSheet from "../../components/TutorProfileSheet";
 import { HomeScreenSkeleton } from "../../components/SkeletonLoader";
 import {
@@ -122,7 +123,7 @@ function buildFallbackTeacherCards(kpis = []) {
 }
 
 /**
- * Bold Fluentify Promo Card ('Talk Your Way to Fluency' pattern from Image 3)
+ * Borderless Swirl Promo Card ("Suxess Assured" signature box)
  */
 const SwirlPromoCard = ({ eyebrow, title, subtitle, bg, textColor = COLORS.white, onPress }) => (
   <Pressable
@@ -159,6 +160,33 @@ const SwirlPromoCard = ({ eyebrow, title, subtitle, bg, textColor = COLORS.white
   </Pressable>
 );
 
+/**
+ * Companion 1:1 Square Action Card paired beside Active Student / Current Booking
+ */
+const CompanionSquareCard = ({ badge, title, subtitle, tone = "green", onPress }) => (
+  <DecoCard
+    tone={tone}
+    onPress={onPress}
+    padding={12}
+    style={styles.companionSquare}
+  >
+    <View style={styles.companionTopRow}>
+      <Chip label={badge} tone="white" size="sm" />
+      <View style={styles.companionArrow}>
+        <SuxessIcon name="arrow-up-right" size={14} color={COLORS.ink} />
+      </View>
+    </View>
+    <View>
+      <Text style={styles.companionTitle} numberOfLines={2}>
+        {title}
+      </Text>
+      <Text style={styles.companionSub} numberOfLines={2}>
+        {subtitle}
+      </Text>
+    </View>
+  </DecoCard>
+);
+
 const ParentHomeContent = ({
   user,
   navigation,
@@ -187,7 +215,7 @@ const ParentHomeContent = ({
 
   return (
     <>
-      {/* Deen Connect Pill Search Bar */}
+      {/* Soft Borderless Pill Search Bar */}
       <StaggerItem index={0}>
         <Pressable
           onPress={() => {
@@ -208,7 +236,7 @@ const ParentHomeContent = ({
         </Pressable>
       </StaggerItem>
 
-      {/* Deen Connect Featured Tutors Circular Photo Strip */}
+      {/* Featured Tutors Circular Photo Strip */}
       {featuredTutors.length > 0 && (
         <StaggerItem index={1}>
           <View style={styles.sectionHeader}>
@@ -276,7 +304,7 @@ const ParentHomeContent = ({
         </StaggerItem>
       )}
 
-      {/* Fluentify Diagonal-Hatched Main CTA Card */}
+      {/* Main CTA Card */}
       <StaggerItem index={3}>
         <DecoCard tone="yellow" scrollY={scrollY} style={styles.heroCard}>
           <View style={styles.heroTopRow}>
@@ -284,7 +312,7 @@ const ParentHomeContent = ({
           </View>
           <Text style={styles.heroTitle}>Request a Specialist Tutor</Text>
           <Text style={styles.heroSub}>
-            Share your child's grade, subjects, and schedule—Koko shortlists vetted educators in minutes.
+            Share your child's grade, subjects, and schedule—get matched with vetted educators in minutes.
           </Text>
           <Button
             title="Start Tutor Request"
@@ -295,8 +323,38 @@ const ParentHomeContent = ({
         </DecoCard>
       </StaggerItem>
 
-      {/* Bento Sparkline KPIs */}
+      {/* 1:1 Square Subject Cover Grid (6 subjects visible at once) */}
       <StaggerItem index={4}>
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Explore Subjects</Text>
+          <Pressable
+            onPress={() => navigation.navigate("RequestTutor")}
+            hitSlop={8}
+          >
+            <Text style={styles.seeAllLink}>Request</Text>
+          </Pressable>
+        </View>
+
+        <View style={styles.subjectGrid}>
+          {FEATURED_SUBJECT_TILES.map((tile) => (
+            <SubjectSquareTile
+              key={tile.key}
+              title={tile.title}
+              tag={tile.tag}
+              image={tile.image}
+              style={styles.subjectGridCell}
+              onPress={() =>
+                navigation.navigate("RequestTutor", {
+                  initialSubject: tile.key === "general" ? "" : tile.title,
+                })
+              }
+            />
+          ))}
+        </View>
+      </StaggerItem>
+
+      {/* Borderless Sparkline KPIs */}
+      <StaggerItem index={5}>
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Learning Analytics</Text>
           <Pressable
@@ -321,7 +379,7 @@ const ParentHomeContent = ({
       </StaggerItem>
 
       {data.latestItem && (
-        <StaggerItem index={5}>
+        <StaggerItem index={6}>
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Current Booking</Text>
             <Pressable
@@ -331,26 +389,36 @@ const ParentHomeContent = ({
               <Text style={styles.seeAllLink}>All</Text>
             </Pressable>
           </View>
-          <RequestCard
-            subject={data.latestItem.subject}
-            level={data.latestItem.level}
-            status={
-              data.latestItem.status === "Pending"
-                ? "In Progress"
-                : data.latestItem.status
-            }
-            submittedTime={data.latestItem.submittedTime}
-            onPress={() =>
-              navigation.navigate("RequestDetails", {
-                requestId: data.latestItem.id,
-              })
-            }
-          />
+          <View style={styles.squarePairRow}>
+            <RequestCard
+              subject={data.latestItem.subject}
+              level={data.latestItem.level}
+              status={
+                data.latestItem.status === "Pending"
+                  ? "In Progress"
+                  : data.latestItem.status
+              }
+              submittedTime={data.latestItem.submittedTime}
+              style={styles.squarePairCell}
+              onPress={() =>
+                navigation.navigate("RequestDetails", {
+                  requestId: data.latestItem.id,
+                })
+              }
+            />
+            <CompanionSquareCard
+              badge="Bookings"
+              title="Add Another Subject"
+              subtitle="Book a second specialist or view all lessons"
+              tone="green"
+              onPress={() => navigation.navigate("RequestTutor")}
+            />
+          </View>
         </StaggerItem>
       )}
 
       {!user?.isPremium && (
-        <StaggerItem index={6}>
+        <StaggerItem index={7}>
           <SwirlPromoCard
             eyebrow="SUXESS ASSURED"
             title={"Priority Tutor Vetting\n& Advisor Support"}
@@ -434,7 +502,30 @@ const TeacherHomeContent = ({ user, navigation, data, scrollY }) => {
         </DecoCard>
       </StaggerItem>
 
+      {/* 1:1 Square Subject Demand Grid */}
       <StaggerItem index={3}>
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>In-Demand Subjects</Text>
+          <Pressable onPress={() => navigation.navigate("Browse")} hitSlop={8}>
+            <Text style={styles.seeAllLink}>Explore</Text>
+          </Pressable>
+        </View>
+
+        <View style={styles.subjectGrid}>
+          {FEATURED_SUBJECT_TILES.map((tile) => (
+            <SubjectSquareTile
+              key={tile.key}
+              title={tile.title}
+              tag={tile.tag}
+              image={tile.image}
+              style={styles.subjectGridCell}
+              onPress={() => navigation.navigate("Browse")}
+            />
+          ))}
+        </View>
+      </StaggerItem>
+
+      <StaggerItem index={4}>
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Educator Analytics</Text>
           <Pressable
@@ -461,7 +552,7 @@ const TeacherHomeContent = ({ user, navigation, data, scrollY }) => {
       </StaggerItem>
 
       {data.latestItem && (
-        <StaggerItem index={4}>
+        <StaggerItem index={5}>
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Active Student</Text>
             <Pressable
@@ -471,21 +562,31 @@ const TeacherHomeContent = ({ user, navigation, data, scrollY }) => {
               <Text style={styles.seeAllLink}>All</Text>
             </Pressable>
           </View>
-          <RequestCard
-            subject={data.latestItem.subject}
-            level={data.latestItem.level}
-            status={data.latestItem.status}
-            schedule={data.latestItem.schedule}
-            onPress={() =>
-              navigation.navigate("RequestDetails", {
-                requestId: data.latestItem.id,
-              })
-            }
-          />
+          <View style={styles.squarePairRow}>
+            <RequestCard
+              subject={data.latestItem.subject}
+              level={data.latestItem.level}
+              status={data.latestItem.status}
+              schedule={data.latestItem.schedule}
+              style={styles.squarePairCell}
+              onPress={() =>
+                navigation.navigate("RequestDetails", {
+                  requestId: data.latestItem.id,
+                })
+              }
+            />
+            <CompanionSquareCard
+              badge="Live Pool"
+              title="Find More Students"
+              subtitle="Browse open parent requests in your subjects"
+              tone="blue"
+              onPress={() => navigation.navigate("Browse")}
+            />
+          </View>
         </StaggerItem>
       )}
 
-      <StaggerItem index={5}>
+      <StaggerItem index={6}>
         <SwirlPromoCard
           eyebrow="PUBLIC TUTOR CARD"
           title={"Update Subjects,\nPhoto & Payouts"}
@@ -543,7 +644,6 @@ const HomeTab = () => {
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
-      {/* Soft Airy Brand Wash Backdrop (Image 2 & Image 3) */}
       <AmbientGlowBackdrop tone={isParent ? "yellow" : "blue"} height={245} />
 
       <Animated.ScrollView
@@ -557,11 +657,11 @@ const HomeTab = () => {
             onRefresh={fetchData}
             tintColor={COLORS.green}
             colors={[COLORS.green, COLORS.yellowEdge]}
-            progressBackgroundColor={COLORS.surface}
+            progressBackgroundColor={COLORS.white}
           />
         }
       >
-        {/* Top Header Row: Avatar + Brand on left, Image 2 Conjoined Notification Pill on right */}
+        {/* Top Header Row: Avatar + Brand on left, Notification + Article/Post Pill on right */}
         <View style={styles.topUtilityRow}>
           <Pressable
             onPress={() => {
@@ -587,7 +687,7 @@ const HomeTab = () => {
           />
         </View>
 
-        {/* Image 2 Editorial Greeting */}
+        {/* Editorial Greeting */}
         <View style={styles.greetingBlock}>
           <Text style={styles.greetingLine}>
             Hi, <Text style={styles.greetingBold}>{firstName}</Text>
@@ -636,7 +736,7 @@ const HomeTab = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.cream,
+    backgroundColor: COLORS.white,
   },
   scrollContent: {
     paddingHorizontal: SPACE.md,
@@ -683,12 +783,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surfaceCard,
     borderRadius: RADII.pill,
     height: 50,
     paddingHorizontal: 18,
-    borderWidth: 1,
-    borderColor: COLORS.border,
     marginBottom: SPACE.md,
   },
   searchPlaceholder: {
@@ -741,6 +839,58 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.bold,
     fontSize: 13.5,
     color: COLORS.green,
+  },
+  subjectGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    rowGap: 10,
+    marginBottom: SPACE.md,
+  },
+  subjectGridCell: {
+    width: "31.5%",
+  },
+  squarePairRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "stretch",
+    marginBottom: SPACE.xs,
+  },
+  squarePairCell: {
+    width: "48.2%",
+  },
+  companionSquare: {
+    width: "48.2%",
+    aspectRatio: 0.9,
+    borderRadius: RADII.xl,
+    justifyContent: "space-between",
+    marginBottom: SPACE.sm,
+  },
+  companionTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  companionArrow: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: "rgba(255, 255, 255, 0.9)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  companionTitle: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 15.5,
+    lineHeight: 19.5,
+    color: COLORS.ink,
+  },
+  companionSub: {
+    fontFamily: FONTS.body,
+    fontSize: 11.5,
+    lineHeight: 16,
+    color: COLORS.inkSoft,
+    marginTop: 3,
   },
   swirlCard: {
     borderRadius: RADII.xl,

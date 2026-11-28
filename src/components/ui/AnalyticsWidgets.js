@@ -8,44 +8,40 @@ import Animated, {
   useReducedMotion,
 } from "react-native-reanimated";
 import { COLORS, TONES, FONTS, RADII, SPACE, TYPE, SPRINGS } from "../../theme/tokens";
-import Card from "./Card";
-import { hapticSelect } from "../../utils/haptics";
+import { hapticSelect, hapticTap } from "../../utils/haptics";
 
 const CHART_PALETTES = {
   green: {
+    cardBg: "#EFFBF3",
     stroke: COLORS.green,
     fillTop: COLORS.green,
-    badgeBg: COLORS.greenTint,
-    badgeBorder: COLORS.greenBorder,
+    badgeBg: COLORS.white,
     badgeText: COLORS.greenEdge,
   },
   yellow: {
+    cardBg: "#FFFBEB",
     stroke: COLORS.yellowEdge,
     fillTop: COLORS.yellow,
-    badgeBg: COLORS.yellowTint,
-    badgeBorder: COLORS.yellowBorder,
+    badgeBg: COLORS.white,
     badgeText: TONES.yellow.subInk,
   },
   purple: {
+    cardBg: "#F5F2FF",
     stroke: COLORS.purple,
     fillTop: COLORS.purple,
-    badgeBg: COLORS.purpleTint,
-    badgeBorder: COLORS.purpleBorder,
+    badgeBg: COLORS.white,
     badgeText: COLORS.purpleEdge,
   },
   blue: {
+    cardBg: "#EFF8FF",
     stroke: COLORS.blue,
     fillTop: COLORS.blue,
-    badgeBg: COLORS.blueTint,
-    badgeBorder: COLORS.blueBorder,
+    badgeBg: COLORS.white,
     badgeText: COLORS.blueEdge,
   },
 };
 
-/**
- * Generates a smooth cubic Bezier SVG path + closed area path from numeric points.
- */
-function buildSmoothWavePaths(points = [], width = 132, height = 42) {
+function buildSmoothWavePaths(points = [], width = 136, height = 42) {
   const safe =
     Array.isArray(points) && points.length >= 2
       ? points.map((n) => Number(n) || 0)
@@ -80,6 +76,9 @@ function buildSmoothWavePaths(points = [], width = 132, height = 42) {
   return { lineD, areaD };
 }
 
+/**
+ * Airy Borderless Sparkline KPI Card (Suxess Assured box style — zero borders, soft pastel surface + corner swirl)
+ */
 export const SparklineKpiCard = ({
   label,
   value,
@@ -90,56 +89,84 @@ export const SparklineKpiCard = ({
   onPress,
 }) => {
   const palette = CHART_PALETTES[tone] || CHART_PALETTES.green;
+  const pressed = useSharedValue(0);
   const gradId = `spark-${tone}-${label.replace(/\s+/g, "")}`;
-  const { lineD, areaD } = buildSmoothWavePaths(points, 136, 44);
+  const { lineD, areaD } = buildSmoothWavePaths(points, 136, 42);
+
+  const animStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: 1 - pressed.value * 0.02 }],
+  }));
 
   return (
-    <Card onPress={onPress} padding={SPACE.sm + 2} radius={RADII.lg} style={styles.kpiCard}>
-      <View style={styles.sparkWrap}>
-        <Svg width="100%" height={44} viewBox="0 0 136 44" preserveAspectRatio="none">
-          <Defs>
-            <LinearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0%" stopColor={palette.fillTop} stopOpacity="0.28" />
-              <Stop offset="100%" stopColor={palette.fillTop} stopOpacity="0.0" />
-            </LinearGradient>
-          </Defs>
-          <Path d={areaD} fill={`url(#${gradId})`} />
+    <Pressable
+      onPressIn={() => {
+        pressed.value = withSpring(1, SPRINGS.snappy);
+      }}
+      onPressOut={() => {
+        pressed.value = withSpring(0, SPRINGS.snappy);
+      }}
+      onPress={() => {
+        hapticTap();
+        onPress?.();
+      }}
+    >
+      <Animated.View
+        style={[
+          styles.kpiCard,
+          { backgroundColor: palette.cardBg },
+          animStyle,
+        ]}
+      >
+        {/* Subtle Suxess Assured corner loop */}
+        <Svg width={72} height={72} viewBox="0 0 72 72" style={styles.kpiSwirl}>
           <Path
-            d={lineD}
-            fill="none"
+            d="M18 2C36 4 50 18 46 32C42 42 28 40 28 30C28 18 46 14 64 26"
             stroke={palette.stroke}
-            strokeWidth="2.8"
+            strokeWidth={3.5}
             strokeLinecap="round"
+            fill="none"
+            opacity={0.14}
           />
         </Svg>
-      </View>
 
-      <View style={styles.valueRow}>
-        <Text style={styles.bigValue} numberOfLines={1}>
-          {value}
-          {suffix}
+        <View style={styles.sparkWrap}>
+          <Svg width="100%" height={42} viewBox="0 0 136 42" preserveAspectRatio="none">
+            <Defs>
+              <LinearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0%" stopColor={palette.fillTop} stopOpacity="0.22" />
+                <Stop offset="100%" stopColor={palette.fillTop} stopOpacity="0.0" />
+              </LinearGradient>
+            </Defs>
+            <Path d={areaD} fill={`url(#${gradId})`} />
+            <Path
+              d={lineD}
+              fill="none"
+              stroke={palette.stroke}
+              strokeWidth="2.2"
+              strokeLinecap="round"
+            />
+          </Svg>
+        </View>
+
+        <View style={styles.valueRow}>
+          <Text style={styles.bigValue} numberOfLines={1}>
+            {value}
+            {suffix}
+          </Text>
+          {badge ? (
+            <View style={[styles.trendBadge, { backgroundColor: palette.badgeBg }]}>
+              <Text style={[styles.trendBadgeText, { color: palette.badgeText }]} numberOfLines={1}>
+                {badge}
+              </Text>
+            </View>
+          ) : null}
+        </View>
+
+        <Text style={styles.kpiLabel} numberOfLines={1}>
+          {label}
         </Text>
-        {badge ? (
-          <View
-            style={[
-              styles.trendBadge,
-              {
-                backgroundColor: palette.badgeBg,
-                borderColor: palette.badgeBorder,
-              },
-            ]}
-          >
-            <Text style={[styles.trendBadgeText, { color: palette.badgeText }]} numberOfLines={1}>
-              {badge}
-            </Text>
-          </View>
-        ) : null}
-      </View>
-
-      <Text style={styles.kpiLabel} numberOfLines={1}>
-        {label}
-      </Text>
-    </Card>
+      </Animated.View>
+    </Pressable>
   );
 };
 
@@ -166,7 +193,6 @@ export const SparklineKpiGrid = ({ cards = [], onCardPress }) => {
 const BarColumn = ({ item, maxVal, isSelected, onSelect }) => {
   const reduceMotion = useReducedMotion();
   const rawRatio = maxVal > 0 ? item.value / maxVal : 0;
-  // Give zero-hour days a subtle base pill height so the chart stays visually balanced
   const targetPct = item.value > 0 ? Math.max(0.24, rawRatio) : 0.14;
   const fillPct = useSharedValue(reduceMotion ? targetPct : 0.08);
 
@@ -198,24 +224,22 @@ const BarColumn = ({ item, maxVal, isSelected, onSelect }) => {
       )}
 
       <View style={styles.barTrack}>
-        {/* Diagonal Hatch Background inside Rounded Track */}
-        <Svg width="100%" height="100%" viewBox="0 0 36 128" style={StyleSheet.absoluteFill}>
+        <Svg width="100%" height="100%" viewBox="0 0 36 124" style={StyleSheet.absoluteFill}>
           <Defs>
             <ClipPath id={clipId}>
-              <Rect x="0" y="0" width="36" height="128" rx="10" />
+              <Rect x="0" y="0" width="36" height="124" rx="10" />
             </ClipPath>
           </Defs>
-          <Rect x="0" y="0" width="36" height="128" rx="10" fill={COLORS.greenTint} />
-          {[0, 18, 36, 54, 72, 90, 108, 126, 144].map((yPos) => (
+          <Rect x="0" y="0" width="36" height="124" rx="10" fill={COLORS.white} />
+          {[0, 20, 40, 60, 80, 100, 120, 140].map((yPos) => (
             <Line
               key={yPos}
               x1="-8"
               y1={yPos}
               x2="44"
               y2={yPos - 28}
-              stroke={COLORS.greenBorder}
-              strokeWidth="1.6"
-              opacity={0.55}
+              stroke={COLORS.greenTint}
+              strokeWidth="2.5"
               clipPath={`url(#${clipId})`}
             />
           ))}
@@ -229,8 +253,7 @@ const BarColumn = ({ item, maxVal, isSelected, onSelect }) => {
                 ? COLORS.yellow
                 : item.value > 0
                 ? COLORS.green
-                : COLORS.greenSoft,
-              borderColor: isSelected ? COLORS.yellowEdge : COLORS.greenEdge,
+                : "#DDF5E5",
             },
             fillAnimStyle,
           ]}
@@ -274,7 +297,18 @@ export const WeeklyActivityChart = ({
   const maxVal = Math.max(...safeBars.map((b) => Number(b.value) || 0), 2);
 
   return (
-    <Card style={styles.weeklyCard}>
+    <View style={styles.weeklyCard}>
+      <Svg width={130} height={120} viewBox="0 0 130 120" style={styles.weeklySwirl}>
+        <Path
+          d="M36 4C68 8 90 32 82 54C75 72 50 70 50 52C50 34 80 26 108 46"
+          stroke={COLORS.green}
+          strokeWidth={5}
+          strokeLinecap="round"
+          fill="none"
+          opacity={0.12}
+        />
+      </Svg>
+
       <View style={styles.weeklyHeader}>
         <View>
           <Text style={styles.weeklyOverline}>7-DAY ACTIVITY</Text>
@@ -298,7 +332,7 @@ export const WeeklyActivityChart = ({
           />
         ))}
       </View>
-    </Card>
+    </View>
   );
 };
 
@@ -315,11 +349,20 @@ const styles = StyleSheet.create({
   },
   kpiCard: {
     minHeight: 122,
+    borderRadius: RADII.xl,
+    padding: 15,
     justifyContent: "space-between",
+    overflow: "hidden",
+    position: "relative",
+  },
+  kpiSwirl: {
+    position: "absolute",
+    top: -6,
+    right: -6,
   },
   sparkWrap: {
     width: "100%",
-    height: 44,
+    height: 42,
     marginBottom: 6,
   },
   valueRow: {
@@ -329,19 +372,18 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   bigValue: {
-    fontFamily: FONTS.black,
-    fontSize: 26,
+    fontFamily: FONTS.extraBold,
+    fontSize: 25,
     color: COLORS.ink,
-    lineHeight: 30,
+    lineHeight: 29,
   },
   trendBadge: {
-    paddingHorizontal: 7,
-    paddingVertical: 2,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
     borderRadius: RADII.pill,
-    borderWidth: 1.5,
   },
   trendBadgeText: {
-    fontFamily: FONTS.black,
+    fontFamily: FONTS.bold,
     fontSize: 10,
   },
   kpiLabel: {
@@ -350,7 +392,17 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   weeklyCard: {
+    backgroundColor: COLORS.surfaceCard,
+    borderRadius: RADII.xl,
+    padding: SPACE.lg,
     marginBottom: SPACE.md,
+    overflow: "hidden",
+    position: "relative",
+  },
+  weeklySwirl: {
+    position: "absolute",
+    top: -10,
+    right: -10,
   },
   weeklyHeader: {
     flexDirection: "row",
@@ -366,16 +418,14 @@ const styles = StyleSheet.create({
     ...TYPE.h2,
   },
   totalPill: {
-    backgroundColor: COLORS.yellowTint,
-    borderWidth: 1,
-    borderColor: COLORS.yellowBorder,
+    backgroundColor: COLORS.white,
     borderRadius: RADII.pill,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
+    paddingHorizontal: 13,
+    paddingVertical: 6,
   },
   totalText: {
-    fontFamily: FONTS.black,
-    fontSize: 14,
+    fontFamily: FONTS.extraBold,
+    fontSize: 13.5,
     color: COLORS.ink,
   },
   barsRow: {
@@ -406,33 +456,30 @@ const styles = StyleSheet.create({
     color: COLORS.inkSoft,
   },
   calloutValue: {
-    fontFamily: FONTS.black,
+    fontFamily: FONTS.extraBold,
     fontSize: 10,
     color: COLORS.ink,
   },
   barTrack: {
     width: "100%",
     maxWidth: 36,
-    height: 124,
+    height: 120,
     borderRadius: 10,
     overflow: "hidden",
     justifyContent: "flex-end",
-    borderWidth: 1.5,
-    borderColor: COLORS.greenBorder,
   },
   barFill: {
     width: "100%",
-    borderRadius: 9,
-    borderTopWidth: 2,
+    borderRadius: 10,
   },
   dayLabel: {
-    fontFamily: FONTS.bold,
+    fontFamily: FONTS.body,
     fontSize: 11,
     color: COLORS.inkMuted,
     marginTop: 7,
   },
   dayLabelActive: {
-    fontFamily: FONTS.black,
+    fontFamily: FONTS.extraBold,
     color: COLORS.ink,
   },
 });

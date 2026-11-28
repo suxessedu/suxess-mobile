@@ -52,6 +52,7 @@ const BrowseRequestsScreen = () => {
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       <AmbientGlowBackdrop tone="blue" height={190} />
+
       <View style={styles.header}>
         <View style={{ flex: 1 }}>
           <Text style={styles.overline}>OPEN OPPORTUNITIES</Text>
@@ -60,7 +61,7 @@ const BrowseRequestsScreen = () => {
         <Chip
           label="Scan Live"
           icon="search"
-          tone="white"
+          tone="blue"
           size="sm"
           onPress={() => fetchData(true)}
         />
@@ -70,23 +71,28 @@ const BrowseRequestsScreen = () => {
         <MyRequestsSkeleton />
       ) : (
         <Animated.FlatList
+          key="explore-2col"
+          numColumns={2}
+          columnWrapperStyle={styles.gridRow}
           data={requests}
           keyExtractor={(item) => item.id.toString()}
           itemLayoutAnimation={LinearTransition.springify()
             .damping(SPRINGS.smooth.damping)
             .stiffness(SPRINGS.smooth.stiffness)}
           renderItem={({ item }) => (
-            <RequestCard
-              subject={item.subject}
-              level={item.level}
-              status={item.tutoringMode === "online" ? "ONLINE" : "HOME"}
-              location={item.location}
-              schedule={item.schedule}
-              submittedTime="Tap to inspect & accept"
-              onPress={() =>
-                navigation.navigate("RequestDetails", { requestId: item.id })
-              }
-            />
+            <View style={styles.gridCell}>
+              <RequestCard
+                subject={item.subject}
+                level={item.level}
+                status={item.tutoringMode === "online" ? "Online" : "Home"}
+                location={item.location}
+                schedule={item.schedule}
+                submittedTime="Inspect"
+                onPress={() =>
+                  navigation.navigate("RequestDetails", { requestId: item.id })
+                }
+              />
+            </View>
           )}
           ListEmptyComponent={
             <EmptyState
@@ -103,8 +109,8 @@ const BrowseRequestsScreen = () => {
             <RefreshControl
               refreshing={isLoading && requests.length > 0 && !showBookScanner}
               onRefresh={() => fetchData(false)}
-              tintColor={COLORS.blueEdge}
-              colors={[COLORS.blueEdge, COLORS.yellowEdge]}
+              tintColor={COLORS.blue}
+              colors={[COLORS.blue, COLORS.green]}
             />
           }
           showsVerticalScrollIndicator={false}
@@ -114,7 +120,7 @@ const BrowseRequestsScreen = () => {
       <RadarSearchModal
         visible={showBookScanner}
         mode="tutor"
-        minDurationMs={2500}
+        minDurationMs={2400}
         isApiReady={scanApiDone}
         onCancel={() => setShowBookScanner(false)}
         onReadyToNavigate={() => setShowBookScanner(false)}
@@ -126,7 +132,7 @@ const BrowseRequestsScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.cream,
+    backgroundColor: COLORS.white,
   },
   header: {
     flexDirection: "row",
@@ -146,6 +152,12 @@ const styles = StyleSheet.create({
     padding: SPACE.md,
     paddingBottom: SPACE.xxl,
     flexGrow: 1,
+  },
+  gridRow: {
+    justifyContent: "space-between",
+  },
+  gridCell: {
+    width: "48.2%",
   },
 });
 

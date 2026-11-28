@@ -47,7 +47,7 @@ const StepPath = ({ steps = [], title, actionLabel, onPress, style }) => {
   const ratio = steps.length > 0 ? (doneCount + activeCount * 0.5) / steps.length : 0;
 
   const content = (
-    <View style={[styles.container, typeof onPress === "function" && styles.tappableBorder, style]}>
+    <View style={[styles.container, style]}>
       {title ? (
         <View style={styles.topHeader}>
           <Text style={styles.title}>{title}</Text>
@@ -115,14 +115,9 @@ const StepPath = ({ steps = [], title, actionLabel, onPress, style }) => {
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.surfaceCard,
     borderRadius: RADII.lg,
-    borderWidth: 1,
-    borderColor: COLORS.border,
     padding: SPACE.md,
-  },
-  tappableBorder: {
-    borderColor: COLORS.yellowBorder,
   },
   topHeader: {
     flexDirection: "row",
@@ -151,7 +146,7 @@ const styles = StyleSheet.create({
   },
   barTrack: {
     width: "100%",
-    backgroundColor: COLORS.surfaceSoft,
+    backgroundColor: COLORS.white,
     justifyContent: "center",
     paddingHorizontal: 2,
   },
@@ -171,20 +166,16 @@ const styles = StyleSheet.create({
     width: 30,
     height: 30,
     borderRadius: 15,
-    backgroundColor: COLORS.surfaceSoft,
-    borderWidth: 1,
-    borderColor: COLORS.border,
+    backgroundColor: COLORS.white,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 4,
   },
   nodeDone: {
     backgroundColor: COLORS.green,
-    borderColor: COLORS.greenEdge,
   },
   nodeActive: {
     backgroundColor: COLORS.yellow,
-    borderColor: COLORS.yellowEdge,
   },
   nodeLabel: {
     fontFamily: FONTS.bold,

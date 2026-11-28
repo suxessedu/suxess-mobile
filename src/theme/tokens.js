@@ -1,45 +1,46 @@
 /**
- * Suxess Design System Tokens — Airy Modern Editorial (Fluentify + Deen Connect Pattern)
- * Preserves Suxess brand colors (Yellow, Green, Purple, Blue, Warm Cream)
- * with sleek full-pill actions, soft 1px hairline borders, and subtle ambient washes.
+ * Suxess Design System Tokens — Pure White Airy Editorial
+ * Pure white background (#FFFFFF) with featherlight borderless tinted surfaces,
+ * sleek full-pill actions, and Suxess brand accents.
  */
 
 export const COLORS = {
-  // Airy Warm Canvas & Crisp Surfaces
-  cream: "#FAF9F5",
-  bg: "#FAF9F5",
+  // Pure Crisp White Canvas & Featherlight Card Surfaces
+  cream: "#FFFFFF",
+  bg: "#FFFFFF",
   surface: "#FFFFFF",
-  surfaceMuted: "#F2F0E8",
-  surfaceSoft: "#F6F5F0",
+  surfaceCard: "#F6F8FB",
+  surfaceMuted: "#F1F4F9",
+  surfaceSoft: "#F5F7FA",
 
   // Primary Brand Yellow
   yellow: "#FFC300",
   yellowEdge: "#D9A400",
-  yellowTint: "#FFF8DB",
-  yellowBorder: "#F3E19B",
-  yellowSoft: "#FFEC9E",
+  yellowTint: "#FFFBEB",
+  yellowBorder: "#FDE68A",
+  yellowSoft: "#FEF08A",
 
-  // Brand Green (Deen Connect active / Verified / Book CTA)
+  // Brand Green
   green: "#2EB85C",
   greenEdge: "#1F9246",
-  greenTint: "#EAF8EF",
-  greenBorder: "#CBEBD6",
-  greenSoft: "#C2F0D1",
-  limeSpine: "#A3E635",
+  greenTint: "#EFFBF3",
+  greenBorder: "#D1F4DE",
+  greenSoft: "#BBF7D0",
+  limeSpine: "#86EFAC",
 
-  // Brand Purple (Fluentify accent / Suxess Assured)
+  // Brand Purple
   purple: "#8B5CF6",
   purpleEdge: "#6D28D9",
-  purpleTint: "#F3EEFF",
-  purpleBorder: "#DFD2FE",
-  purpleSoft: "#E4D7FF",
+  purpleTint: "#F5F2FF",
+  purpleBorder: "#E4DCFF",
+  purpleSoft: "#DDD6FE",
 
   // Brand Blue
   blue: "#1CB0F6",
   blueEdge: "#0E8AC8",
-  blueTint: "#EAF7FE",
-  blueBorder: "#CBE9FC",
-  blueSoft: "#C4E9FD",
+  blueTint: "#EFF8FF",
+  blueBorder: "#D1ECFF",
+  blueSoft: "#BAE6FD",
 
   // Semantic Danger / Warning
   danger: "#EF4444",
@@ -52,14 +53,14 @@ export const COLORS = {
   warningTint: "#FEF3C7",
   warningBorder: "#FDE68A",
 
-  // Editorial Ink & Hairline Borders
+  // Editorial Ink & Subtle Hairlines (used only for text inputs / dividers)
   ink: "#15171A",
-  inkSoft: "#4A5058",
-  inkMuted: "#767B82",
-  placeholder: "#9CA0A6",
+  inkSoft: "#4B5563",
+  inkMuted: "#717A86",
+  placeholder: "#9CA3AF",
 
-  border: "#EAE7DC",
-  borderStrong: "#DCD7C8",
+  border: "#EEF0F4",
+  borderStrong: "#E2E6ED",
   white: "#FFFFFF",
 
   // Legacy compatibility aliases
@@ -67,59 +68,59 @@ export const COLORS = {
   brandDark: "#D9A400",
   brandInk: "#15171A",
   primary: "#FFC300",
-  primaryLight: "#FFF8DB",
-  background: "#FAF9F5",
+  primaryLight: "#FFFBEB",
+  background: "#FFFFFF",
   textPrimary: "#15171A",
-  textSecondary: "#767B82",
-  textPlaceholder: "#9CA0A6",
-  surfaceAlt: "#F2F0E8",
-  cardLip: "#EAE7DC",
+  textSecondary: "#717A86",
+  textPlaceholder: "#9CA3AF",
+  surfaceAlt: "#F5F7FA",
+  cardLip: "#EEF0F4",
   success: "#1F9246",
   error: "#EF4444",
 };
 
 export const TONES = {
   yellow: {
-    bg: COLORS.yellowTint,
-    border: COLORS.yellowBorder,
+    bg: "#FFFBEB",
+    border: "transparent",
     edge: COLORS.yellowEdge,
     accent: COLORS.yellow,
-    accentSecondary: "#FFE27A",
+    accentSecondary: "#FDE68A",
     ink: COLORS.ink,
-    subInk: "#6E5200",
+    subInk: "#856200",
   },
   green: {
-    bg: COLORS.greenTint,
-    border: COLORS.greenBorder,
+    bg: "#EFFBF3",
+    border: "transparent",
     edge: COLORS.greenEdge,
     accent: COLORS.green,
-    accentSecondary: "#86E6A6",
+    accentSecondary: "#A7F3D0",
     ink: COLORS.ink,
     subInk: "#186A34",
   },
   purple: {
-    bg: COLORS.purpleTint,
-    border: COLORS.purpleBorder,
+    bg: "#F5F2FF",
+    border: "transparent",
     edge: COLORS.purpleEdge,
     accent: COLORS.purple,
-    accentSecondary: "#C4B5FD",
+    accentSecondary: "#DDD6FE",
     ink: COLORS.ink,
     subInk: "#5B21B6",
   },
   blue: {
-    bg: COLORS.blueTint,
-    border: COLORS.blueBorder,
+    bg: "#EFF8FF",
+    border: "transparent",
     edge: COLORS.blueEdge,
     accent: COLORS.blue,
-    accentSecondary: "#93DCFD",
+    accentSecondary: "#BAE6FD",
     ink: COLORS.ink,
     subInk: "#0C6999",
   },
   cream: {
-    bg: COLORS.surfaceSoft,
-    border: COLORS.border,
+    bg: "#F6F8FB",
+    border: "transparent",
     edge: COLORS.borderStrong,
-    accent: COLORS.yellow,
+    accent: COLORS.blue,
     accentSecondary: COLORS.borderStrong,
     ink: COLORS.ink,
     subInk: COLORS.inkMuted,
@@ -131,7 +132,7 @@ export const RADII = {
   sm: 14,
   md: 18,
   lg: 24,
-  xl: 28,
+  xl: 26,
   pill: 999,
 };
 
@@ -205,7 +206,6 @@ export const TYPE = {
   },
 };
 
-// Strictly 3 shared spring presets and 3 durations
 export const SPRINGS = {
   snappy: {
     damping: 20,

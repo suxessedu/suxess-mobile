@@ -103,19 +103,17 @@ const DuoTabBar = ({ state, navigation }) => {
 
 const styles = StyleSheet.create({
   outerWrap: {
-    backgroundColor: COLORS.cream,
+    backgroundColor: COLORS.white,
     paddingHorizontal: 16,
     paddingTop: 6,
   },
   capsule: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.surfaceCard,
     borderRadius: 30,
     paddingVertical: 10,
     paddingHorizontal: 8,
-    borderWidth: 1,
-    borderColor: COLORS.border,
   },
   tabItem: {
     flex: 1,

@@ -102,7 +102,7 @@ const RadarSearchModal = ({
       <SafeAreaView style={styles.container}>
         <View style={styles.topBar}>
           <Chip
-            label={mode === "tutor" ? "KOKO STUDENT SCANNER" : "KOKO MATCH ENGINE"}
+            label={mode === "tutor" ? "LIVE REQUEST SCAN" : "SMART TUTOR MATCH"}
             icon="book"
             tone="green"
             size="sm"

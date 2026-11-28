@@ -47,45 +47,39 @@ export const SkeletonBar = ({ width = "100%", height = 16, borderRadius = RADII.
 };
 
 export const RequestCardSkeleton = () => (
-  <View style={styles.flatCard}>
+  <View style={styles.squareSkeleton}>
     <View style={styles.rowBetween}>
-      <View style={{ flexDirection: "row", alignItems: "center", flex: 1 }}>
-        <SkeletonBar width={42} height={42} borderRadius={14} style={{ marginRight: 12 }} />
-        <View style={{ flex: 1 }}>
-          <SkeletonBar width="65%" height={17} style={{ marginBottom: 6 }} />
-          <SkeletonBar width="40%" height={12} />
-        </View>
-      </View>
-      <SkeletonBar width={68} height={24} borderRadius={RADII.pill} />
+      <SkeletonBar width={64} height={22} borderRadius={RADII.pill} />
+      <SkeletonBar width={28} height={28} borderRadius={14} />
     </View>
-    <View style={{ flexDirection: "row", gap: 8, marginTop: 14 }}>
-      <SkeletonBar width={82} height={26} borderRadius={RADII.pill} />
-      <SkeletonBar width={96} height={26} borderRadius={RADII.pill} />
+    <View>
+      <SkeletonBar width="78%" height={16} style={{ marginBottom: 6 }} />
+      <SkeletonBar width="52%" height={12} />
     </View>
   </View>
 );
 
 export const HomeScreenSkeleton = () => (
   <View style={{ paddingTop: 6 }}>
-    {/* Hero DecoCard Skeleton */}
-    <View style={[styles.flatCard, { backgroundColor: COLORS.yellowTint, borderColor: COLORS.yellowBorder, padding: SPACE.lg }]}>
+    <View style={[styles.flatCard, { backgroundColor: COLORS.yellowTint, padding: SPACE.lg }]}>
       <SkeletonBar width={110} height={12} style={{ marginBottom: 10 }} />
       <SkeletonBar width="78%" height={26} style={{ marginBottom: 10 }} />
       <SkeletonBar width="90%" height={14} style={{ marginBottom: 18 }} />
       <SkeletonBar width="100%" height={52} borderRadius={RADII.md} />
     </View>
 
-    {/* 2x2 Analytics Grid Skeleton */}
+    <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 12 }}>
+      <SkeletonBar width="31.5%" height={106} borderRadius={RADII.lg} />
+      <SkeletonBar width="31.5%" height={106} borderRadius={RADII.lg} />
+      <SkeletonBar width="31.5%" height={106} borderRadius={RADII.lg} />
+    </View>
+
     <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 12 }}>
       <SkeletonBar width="48%" height={116} borderRadius={RADII.lg} />
       <SkeletonBar width="48%" height={116} borderRadius={RADII.lg} />
     </View>
-    <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 14 }}>
-      <SkeletonBar width="48%" height={116} borderRadius={RADII.lg} />
-      <SkeletonBar width="48%" height={116} borderRadius={RADII.lg} />
-    </View>
 
-    <SkeletonBar width="100%" height={180} borderRadius={RADII.lg} />
+    <SkeletonBar width="100%" height={170} borderRadius={RADII.lg} />
   </View>
 );
 
@@ -114,7 +108,7 @@ export const ChatScreenSkeleton = () => (
       <SkeletonBar width="100%" height={14} style={{ marginBottom: 6 }} />
       <SkeletonBar width="65%" height={14} />
     </View>
-    <View style={[styles.flatCard, { width: "72%", alignSelf: "flex-end", backgroundColor: COLORS.yellowTint, borderColor: COLORS.yellowBorder }]}>
+    <View style={[styles.flatCard, { width: "72%", alignSelf: "flex-end", backgroundColor: COLORS.yellowTint }]}>
       <SkeletonBar width="100%" height={14} style={{ marginBottom: 6 }} />
       <SkeletonBar width="50%" height={14} />
     </View>
@@ -122,8 +116,8 @@ export const ChatScreenSkeleton = () => (
 );
 
 export const MyRequestsSkeleton = () => (
-  <View style={{ padding: SPACE.md }}>
-    {[1, 2, 3].map((i) => (
+  <View style={styles.squareGrid}>
+    {[1, 2, 3, 4].map((i) => (
       <RequestCardSkeleton key={i} />
     ))}
   </View>
@@ -153,12 +147,25 @@ export const FormScreenSkeleton = () => (
 
 const styles = StyleSheet.create({
   flatCard: {
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.surfaceCard,
     borderRadius: RADII.lg,
     padding: SPACE.md,
     marginBottom: 12,
-    borderWidth: 1,
-    borderColor: COLORS.border,
+  },
+  squareGrid: {
+    padding: SPACE.md,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    rowGap: 12,
+  },
+  squareSkeleton: {
+    width: "48.2%",
+    aspectRatio: 0.9,
+    borderRadius: RADII.xl,
+    backgroundColor: COLORS.surfaceCard,
+    padding: 12,
+    justifyContent: "space-between",
   },
   rowBetween: {
     flexDirection: "row",

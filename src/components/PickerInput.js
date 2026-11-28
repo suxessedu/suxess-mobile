@@ -162,18 +162,15 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.surfaceCard,
     borderRadius: RADII.md,
-    borderWidth: 1,
-    borderColor: COLORS.border,
     minHeight: 54,
     paddingHorizontal: 16,
   },
   triggerBoxActive: {
-    borderColor: COLORS.yellowEdge,
+    backgroundColor: COLORS.yellowTint,
   },
   triggerBoxError: {
-    borderColor: COLORS.danger,
     backgroundColor: COLORS.dangerTint,
   },
   triggerText: {
@@ -210,13 +207,10 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     paddingHorizontal: 14,
     borderRadius: RADII.md,
-    borderWidth: 2,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.surfaceCard,
   },
   optionRowSelected: {
     backgroundColor: COLORS.yellowTint,
-    borderColor: COLORS.yellowEdge,
   },
   optionText: {
     fontFamily: FONTS.bold,

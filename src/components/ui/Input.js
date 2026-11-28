@@ -104,10 +104,8 @@ const styles = StyleSheet.create({
   fieldBox: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.surfaceCard,
     borderRadius: RADII.md,
-    borderWidth: 1,
-    borderColor: COLORS.border,
     minHeight: 54,
     paddingHorizontal: 16,
   },
@@ -117,12 +115,9 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   fieldFocused: {
-    borderColor: COLORS.yellowEdge,
-    borderWidth: 1.5,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.yellowTint,
   },
   fieldError: {
-    borderColor: COLORS.danger,
     backgroundColor: COLORS.dangerTint,
   },
   iconWrap: {

@@ -1,28 +1,34 @@
 import React from "react";
-import { View, Text, StyleSheet } from "react-native";
-import { COLORS, FONTS, RADII, SPACE } from "../theme/tokens";
-import { DecoCard, Chip } from "./ui";
+import { View, Text, Image, Pressable, StyleSheet } from "react-native";
+import Svg, { Defs, LinearGradient, Stop, Rect } from "react-native-svg";
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withSpring,
+} from "react-native-reanimated";
+import { COLORS, FONTS, RADII, SPACE, SPRINGS } from "../theme/tokens";
 import SuxessIcon from "./icons/SuxessIcon";
+import { getSubjectCover } from "../utils/subjectAssets";
+import { hapticTap } from "../utils/haptics";
 
-const getStatusMeta = (status) => {
+const getStatusBadge = (status) => {
   const s = (status || "").toLowerCase();
   if (s.includes("active") || s.includes("matched") || s.includes("completed")) {
-    return { tone: "green", actionBg: COLORS.green, actionIcon: COLORS.white };
+    return { bg: COLORS.green, text: COLORS.white };
   }
   if (s.includes("online")) {
-    return { tone: "blue", actionBg: COLORS.blue, actionIcon: COLORS.white };
+    return { bg: COLORS.blue, text: COLORS.white };
   }
   if (s.includes("wait") || s.includes("accept") || s.includes("confirm")) {
-    return { tone: "purple", actionBg: COLORS.purple, actionIcon: COLORS.white };
+    return { bg: COLORS.purple, text: COLORS.white };
   }
-  return { tone: "cream", actionBg: COLORS.yellow, actionIcon: COLORS.ink };
+  return { bg: COLORS.yellow, text: COLORS.ink };
 };
 
 /**
- * Fluentify Diagonal-Hatched Lesson / Request Card (Image 3 'English Listening Made Easy' pattern):
- * - Diagonal-striped soft tinted DecoCard surface
- * - Clean title + concise metadata subtitle (zero uniform icon-tile rows)
- * - Soft status pill bottom-left + circular '↗' action button bottom-right
+ * 1:1 / Portrait Square Subject Image Request Card (Zero borders, editorial cover art):
+ * Designed for 2-column grids on Bookings, Explore Requests, and Active Student sections
+ * so multiple subjects & bookings are visible at a glance.
  */
 const RequestCard = ({
   subject,
@@ -32,79 +38,225 @@ const RequestCard = ({
   schedule,
   location,
   onPress,
+  style,
 }) => {
-  const meta = getStatusMeta(status);
-  const subParts = [level, schedule || location || submittedTime].filter(Boolean);
+  const pressed = useSharedValue(0);
+  const badge = getStatusBadge(status);
+  const coverSource = getSubjectCover(subject);
+
+  const metaLine = [
+    level,
+    location === "Online Session" ? "Online" : schedule || location || submittedTime,
+  ]
+    .filter(Boolean)
+    .join(" • ");
+
+  const animStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: 1 - pressed.value * 0.025 }],
+  }));
 
   return (
-    <DecoCard
-      tone={meta.tone}
-      onPress={onPress}
-      padding={18}
-      radius={RADII.xl}
-      style={styles.card}
+    <Pressable
+      onPressIn={() => {
+        pressed.value = withSpring(1, SPRINGS.snappy);
+      }}
+      onPressOut={() => {
+        pressed.value = withSpring(0, SPRINGS.snappy);
+      }}
+      onPress={() => {
+        hapticTap();
+        onPress?.();
+      }}
+      style={[styles.cardHost, style]}
     >
-      <Text style={styles.subjectTitle} numberOfLines={2}>
-        {subject || "Tutoring Session"}
-      </Text>
+      <Animated.View style={[styles.squareCard, animStyle]}>
+        <Image source={coverSource} style={styles.coverImage} resizeMode="cover" />
 
-      <Text style={styles.subtitle} numberOfLines={1}>
-        {subParts.join(" • ") || "Tap to inspect lesson details"}
-      </Text>
-
-      <View style={styles.bottomRow}>
-        <Chip
-          label={status || "In Progress"}
-          tone={meta.tone === "cream" ? "yellow" : meta.tone}
-          size="sm"
-        />
-
-        <View
-          style={[
-            styles.arrowCircle,
-            { backgroundColor: meta.actionBg },
-          ]}
+        {/* Soft bottom legibility fade so text stays ultra-crisp over the illustration */}
+        <Svg
+          width="100%"
+          height="100%"
+          viewBox="0 0 200 216"
+          preserveAspectRatio="none"
+          style={StyleSheet.absoluteFill}
         >
-          <SuxessIcon
-            name="arrow-up-right"
-            size={17}
-            color={meta.actionIcon}
-          />
+          <Defs>
+            <LinearGradient id="card-scrim" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.0" />
+              <Stop offset="48%" stopColor="#FFFFFF" stopOpacity="0.12" />
+              <Stop offset="78%" stopColor="#FFFFFF" stopOpacity="0.88" />
+              <Stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.97" />
+            </LinearGradient>
+          </Defs>
+          <Rect x="0" y="0" width="200" height="216" fill="url(#card-scrim)" />
+        </Svg>
+
+        {/* Top Row: Status Pill + Arrow Circle */}
+        <View style={styles.topRow}>
+          <View style={[styles.statusPill, { backgroundColor: badge.bg }]}>
+            <Text style={[styles.statusText, { color: badge.text }]} numberOfLines={1}>
+              {status || "Active"}
+            </Text>
+          </View>
+
+          <View style={styles.arrowCircle}>
+            <SuxessIcon name="arrow-up-right" size={14} color={COLORS.ink} />
+          </View>
         </View>
-      </View>
-    </DecoCard>
+
+        {/* Bottom Subject + Student/Mode Info */}
+        <View style={styles.bottomInfo}>
+          <Text style={styles.subjectTitle} numberOfLines={2}>
+            {subject || "Tutoring"}
+          </Text>
+          <Text style={styles.metaText} numberOfLines={1}>
+            {metaLine || "View details"}
+          </Text>
+        </View>
+      </Animated.View>
+    </Pressable>
+  );
+};
+
+/**
+ * Compact 1:1 Square Subject Tile for Home & Discovery grids
+ */
+export const SubjectSquareTile = ({ title, tag, image, onPress, style }) => {
+  const pressed = useSharedValue(0);
+
+  const animStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: 1 - pressed.value * 0.03 }],
+  }));
+
+  return (
+    <Pressable
+      onPressIn={() => {
+        pressed.value = withSpring(1, SPRINGS.snappy);
+      }}
+      onPressOut={() => {
+        pressed.value = withSpring(0, SPRINGS.snappy);
+      }}
+      onPress={() => {
+        hapticTap();
+        onPress?.();
+      }}
+      style={[styles.tileHost, style]}
+    >
+      <Animated.View style={[styles.tileSquare, animStyle]}>
+        <Image source={image} style={styles.coverImage} resizeMode="cover" />
+        <Svg
+          width="100%"
+          height="100%"
+          viewBox="0 0 160 160"
+          preserveAspectRatio="none"
+          style={StyleSheet.absoluteFill}
+        >
+          <Defs>
+            <LinearGradient id="tile-scrim" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.0" />
+              <Stop offset="55%" stopColor="#FFFFFF" stopOpacity="0.18" />
+              <Stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.95" />
+            </LinearGradient>
+          </Defs>
+          <Rect x="0" y="0" width="160" height="160" fill="url(#tile-scrim)" />
+        </Svg>
+
+        <View style={styles.tileBottom}>
+          <Text style={styles.tileTitle} numberOfLines={1}>
+            {title}
+          </Text>
+          {tag ? (
+            <Text style={styles.tileTag} numberOfLines={1}>
+              {tag}
+            </Text>
+          ) : null}
+        </View>
+      </Animated.View>
+    </Pressable>
   );
 };
 
 const styles = StyleSheet.create({
-  card: {
+  cardHost: {
     marginBottom: SPACE.sm,
   },
-  subjectTitle: {
-    fontFamily: FONTS.extraBold,
-    fontSize: 19,
-    lineHeight: 24,
-    color: COLORS.ink,
-    paddingRight: 20,
+  squareCard: {
+    width: "100%",
+    aspectRatio: 0.9,
+    borderRadius: RADII.xl,
+    backgroundColor: COLORS.surfaceCard,
+    overflow: "hidden",
+    padding: 12,
+    justifyContent: "space-between",
   },
-  subtitle: {
-    fontFamily: FONTS.body,
-    fontSize: 13.5,
-    color: COLORS.inkMuted,
-    marginTop: 4,
-    marginBottom: SPACE.md,
+  coverImage: {
+    ...StyleSheet.absoluteFillObject,
+    width: "100%",
+    height: "100%",
   },
-  bottomRow: {
+  topRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    zIndex: 2,
+  },
+  statusPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: RADII.pill,
+    maxWidth: "74%",
+  },
+  statusText: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 10.5,
   },
   arrowCircle: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: "rgba(255, 255, 255, 0.9)",
     alignItems: "center",
     justifyContent: "center",
+  },
+  bottomInfo: {
+    zIndex: 2,
+  },
+  subjectTitle: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 15.5,
+    lineHeight: 19.5,
+    color: COLORS.ink,
+  },
+  metaText: {
+    fontFamily: FONTS.body,
+    fontSize: 11.5,
+    color: COLORS.inkSoft,
+    marginTop: 2,
+  },
+  tileHost: {
+    width: 124,
+  },
+  tileSquare: {
+    width: "100%",
+    aspectRatio: 1,
+    borderRadius: RADII.lg,
+    backgroundColor: COLORS.surfaceCard,
+    overflow: "hidden",
+    padding: 11,
+    justifyContent: "flex-end",
+  },
+  tileBottom: {
+    zIndex: 2,
+  },
+  tileTitle: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 13.5,
+    color: COLORS.ink,
+  },
+  tileTag: {
+    fontFamily: FONTS.body,
+    fontSize: 11,
+    color: COLORS.inkMuted,
   },
 });
 

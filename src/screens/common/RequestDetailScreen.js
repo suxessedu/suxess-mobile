@@ -1030,14 +1030,11 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 14,
-    borderWidth: 2,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.surfaceMuted,
+    backgroundColor: COLORS.surfaceCard,
     alignItems: "center",
     justifyContent: "center",
   },
   starButtonActive: {
-    borderColor: COLORS.yellowEdge,
     backgroundColor: COLORS.yellowTint,
   },
 });

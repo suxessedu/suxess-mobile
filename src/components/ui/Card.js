@@ -9,8 +9,8 @@ import { COLORS, TONES, RADII, SPACE, SPRINGS } from "../../theme/tokens";
 import { hapticTap } from "../../utils/haptics";
 
 /**
- * Fluentify Clean Editorial Card:
- * - Soft rounded corners (24px), crisp 1px warm border, zero chunky 3D lip, zero drop shadow.
+ * Featherlight Borderless Card (matching Suxess Assured surface style):
+ * - Zero border, soft off-white (#F6F8FB) or airy pastel fill on pure #FFFFFF canvas.
  * - Tappable cards compress gently with a 0.982 spring scale + haptic tap.
  */
 const Card = ({
@@ -25,13 +25,7 @@ const Card = ({
   const isTappable = typeof onPress === "function";
   const pressed = useSharedValue(0);
 
-  const palette =
-    tone && TONES[tone]
-      ? TONES[tone]
-      : {
-          bg: COLORS.surface,
-          border: COLORS.border,
-        };
+  const bg = tone && TONES[tone] ? TONES[tone].bg : COLORS.surfaceCard;
 
   const faceStyle = useAnimatedStyle(() => {
     if (!isTappable) return {};
@@ -46,8 +40,7 @@ const Card = ({
         style={[
           styles.cardBase,
           {
-            backgroundColor: palette.bg,
-            borderColor: palette.border,
+            backgroundColor: bg,
             borderRadius: radius,
             padding,
           },
@@ -78,8 +71,7 @@ const Card = ({
         style={[
           styles.cardBase,
           {
-            backgroundColor: palette.bg,
-            borderColor: palette.border,
+            backgroundColor: bg,
             borderRadius: radius,
             padding,
           },
@@ -95,7 +87,6 @@ const Card = ({
 
 const styles = StyleSheet.create({
   cardBase: {
-    borderWidth: 1,
     overflow: "hidden",
   },
 });
